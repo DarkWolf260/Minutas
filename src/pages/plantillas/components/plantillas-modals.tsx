@@ -97,6 +97,7 @@ export const PlantillasModals = ({ hook }: PlantillasModalsProps) => {
                     <li>{`{Descripción:textarea}`}</li>
                     <li>{`{Fecha:date}`}</li>
                     <li>{`{Ubicación:dropdown(Pto 1|Pto 2)}`}</li>
+                    <li>{`{Municipio:municipios}`} (corto) / {`{Municipio:municipios:largo}`} (oficial)</li>
                   </ul>
                 </div>
 

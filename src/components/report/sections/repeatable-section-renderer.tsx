@@ -78,7 +78,7 @@ export function RepeatableSectionRenderer(props: SectionRendererProps) {
                 className={cn(
                     'space-y-4',
                     !isNested && 'pt-4',
-                    isNested && isFullWidth && 'sm:col-span-2',
+                    isNested && isFullWidth && 'report-form-full',
                     props.wrapperClassName
                 )}
             >
@@ -154,14 +154,14 @@ export function RepeatableSectionRenderer(props: SectionRendererProps) {
             className={cn(
                 'space-y-4',
                 !isNested && 'pt-4',
-                isNested && isFullWidth && 'sm:col-span-2',
+                isNested && isFullWidth && 'report-form-full',
                 props.wrapperClassName
             )}
         >
             {section.label && (
-                <div className="flex items-center gap-2.5 pb-2 mb-2 border-b border-border/70">
-                    <span className="w-1 h-3.5 bg-primary rounded-full shrink-0" />
-                    <h3 className="text-sm font-bold tracking-tight text-foreground">
+                <div className="flex items-center gap-2.5 pb-2.5 mb-1 border-b border-border/70">
+                    <span className="w-1 h-4 bg-primary rounded-full shrink-0" />
+                    <h3 className="text-base md:text-sm font-bold tracking-tight text-primary">
                         {section.label}
                     </h3>
                 </div>
@@ -170,7 +170,7 @@ export function RepeatableSectionRenderer(props: SectionRendererProps) {
                 {fields.map((field, index) => (
                     <div
                         key={field.id}
-                        className="p-4 rounded-md border bg-muted/30 flex flex-col gap-4"
+                        className="p-3.5 md:p-3 rounded-md border bg-muted/30 flex flex-col gap-3"
                     >
                         <div className="flex items-center justify-between">
                             <h4 className="font-medium">
@@ -194,7 +194,7 @@ export function RepeatableSectionRenderer(props: SectionRendererProps) {
                                 </Button>
                             )}
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-6">
+                        <div className="report-form-grid">
                             {(section.layout && section.layout.length > 0 ? section.layout : section.field_ids).map(
                                 (field_id: string, fIdx: number) => {
                                     if (
@@ -211,7 +211,7 @@ export function RepeatableSectionRenderer(props: SectionRendererProps) {
                                         return (
                                             <div
                                                 key={`${field_id}-${fIdx}`}
-                                                className="sm:col-span-2 3xl:col-span-3"
+                                                className="report-form-full"
                                             >
                                                 <SectionRenderer
                                                     section={nestedSection}
@@ -249,8 +249,8 @@ export function RepeatableSectionRenderer(props: SectionRendererProps) {
                                         <div
                                             key={field_id}
                                             className={cn(
-                                                'space-y-2',
-                                                isFullWidth && 'sm:col-span-2'
+                                                'space-y-2 md:space-y-1.5',
+                                                isFullWidth && 'report-form-full'
                                             )}
                                         >
                                             {(() => {

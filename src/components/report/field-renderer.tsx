@@ -24,10 +24,12 @@ import {
 } from '@/components/ui/select';
 import { AddressInput } from '@/components/ui/custom/address-input';
 import { isAddressField } from '@/lib/constants/addresses';
+import { isMunicipiosField } from '@/lib/constants/venezuela';
 import { CedulaInput } from '@/components/ui/custom/cedula-input';
 import { formatStaffMemberForAutocomplete } from '@/lib/formatters';
 import { getReportingPersonnelOptions } from '@/lib/constants/roles';
 import { EstadisticasField } from './fields/estadisticas-field';
+import { MunicipiosField } from './fields/municipios-field';
 
 interface FieldRendererProps {
     field_id: string;
@@ -242,6 +244,21 @@ export const FieldRenderer = memo(
                         settings={settings}
                         staffOptions={staffOptions}
                         roles={roles}
+                    />
+                );
+            }
+
+            if (isMunicipiosField(fieldConfig)) {
+                return (
+                    <MunicipiosField
+                        name={name}
+                        fieldConfig={fieldConfig}
+                        value={value}
+                        onChange={onChange}
+                        onBlur={onBlur}
+                        disabled={disabled}
+                        className={className}
+                        ref={ref}
                     />
                 );
             }

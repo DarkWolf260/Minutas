@@ -149,7 +149,7 @@ export const FormLayout = ({
           return (
             <div
               key={`chunk-${index}`}
-              className="grid grid-cols-1 sm:grid-cols-2 3xl:grid-cols-3 gap-x-4 gap-y-6"
+              className="report-form-grid"
             >
               {chunk.map((field_id) => {
                 const fieldConfig = finalConfig.fields[field_id];
@@ -160,7 +160,7 @@ export const FormLayout = ({
                 return (
                   <div
                     key={field_id}
-                    className={cn('space-y-2', isFullWidth && 'sm:col-span-2 3xl:col-span-3')}
+                    className={cn('space-y-2 md:space-y-1.5', isFullWidth && 'report-form-full')}
                   >
                     {(() => {
                       const normalized = field_id.toLowerCase().replace(/_/g, ' ').trim();

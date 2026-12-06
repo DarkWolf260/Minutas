@@ -199,10 +199,10 @@ export const ReportForm = forwardRef<ReportFormRef, ReportFormProps>(
 
     return (
       <FormProvider {...methods}>
-        <div className="space-y-8">
+        <div className="report-form-container space-y-7 md:space-y-5">
           <form
             onSubmit={handleSubmit(handleFormSubmit)}
-            className="space-y-6"
+            className="space-y-7 md:space-y-5"
             autoComplete="off"
             onFocusCapture={() => {
               isFocused.current = true;

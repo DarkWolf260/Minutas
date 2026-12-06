@@ -35,7 +35,7 @@ export const MobileHeader = ({
   if (!creandoReporte && !reporteSeleccionado) return null;
 
   return (
-    <div className="sm:hidden border-b p-3 bg-card flex items-center justify-between sticky top-0 z-10 h-16 shrink-0">
+    <div className="sm:hidden border-b px-2.5 py-1.5 bg-card flex items-center justify-between sticky top-0 z-10 h-11 shrink-0">
       <div className="flex items-center min-w-0 mr-2">
         <Button
           variant="ghost"
@@ -47,12 +47,12 @@ export const MobileHeader = ({
               manejarSeleccionarReporte(null, true);
             }
           }}
-          className="mr-1"
+          className="mr-1 h-8 px-2 text-xs font-medium"
         >
-          <ChevronLeft className="mr-1 h-4 w-4" />
+          <ChevronLeft className="mr-0.5 h-4 w-4" />
           Volver
         </Button>
-        <div className="text-sm font-medium truncate">
+        <div className="text-sm font-semibold truncate">
           {creandoReporte ? creandoReporte.name : reporteSeleccionado?.title}
         </div>
       </div>

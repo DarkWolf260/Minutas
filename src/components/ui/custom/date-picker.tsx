@@ -44,7 +44,7 @@ export const DatePicker = React.forwardRef<HTMLButtonElement, DatePickerProps>(
             ref={ref}
             variant={'outline'}
             className={cn(
-              'w-full justify-start text-left font-normal',
+              'report-date-trigger w-full justify-start text-left font-normal',
               !date && 'text-muted-foreground',
               className
             )}

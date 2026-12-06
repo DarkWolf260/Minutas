@@ -438,7 +438,7 @@ export const NovedadSidebar = ({
     <aside
       id="novedades-sidebar"
       className={cn(
-        'h-full w-full sm:w-80 lg:w-96 flex-col border-r bg-card flex gap-0 animate-in fade-in slide-in-from-left-4 duration-300 sm:animate-none',
+        'h-full w-full sm:w-64 lg:w-72 shrink-0 flex-col border-r bg-card flex gap-0 animate-in fade-in slide-in-from-left-4 duration-300 sm:animate-none',
         idReporteSeleccionado || creandoReporte ? 'hidden sm:flex' : 'flex'
       )}
     >

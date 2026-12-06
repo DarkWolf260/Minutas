@@ -601,11 +601,15 @@ function renderSection(
                         ? mappedVal
                         : (baseVal !== undefined && baseVal !== '' ? baseVal : defaultVal);
 
-                    const isLargoModifier = (config.fieldModifiers?.get(id) || []).some(
+                    const fieldMods = config.fieldModifiers?.get(id) || [];
+                    const isLargoModifier = fieldMods.some(
                         m => m.toLowerCase() === 'largo' || m.toLowerCase() === 'long'
                     );
+                    const isMunicipioField = lowerId === 'municipio' || fieldMods.some(
+                        m => m.toLowerCase() === 'municipios' || m.toLowerCase() === 'municipio'
+                    );
                     let effectiveVal = val;
-                    if (lowerId === 'municipio' && isLargoModifier && typeof effectiveVal === 'string') {
+                    if (isMunicipioField && isLargoModifier && typeof effectiveVal === 'string') {
                         effectiveVal = obtenerNombreLargoMunicipio(effectiveVal);
                     }
 
@@ -803,7 +807,15 @@ export function renderContentWithSections(
                 ? mappingResults[lowerfield_id]
                 : (baseVal !== undefined && baseVal !== '' ? baseVal : defaultVal);
 
-            if (lowerfield_id === 'municipio' && modifierStr && (modifierStr.toLowerCase().includes(':largo') || modifierStr.toLowerCase().includes(':long')) && typeof formValue === 'string') {
+            const lowerModStr = modifierStr?.toLowerCase() || '';
+            const isMunicipioField =
+                lowerfield_id === 'municipio' ||
+                lowerModStr.includes(':municipios') ||
+                lowerModStr.includes(':municipio') ||
+                (config.fieldModifiers?.get(field_id) || []).some(
+                    (m) => m.toLowerCase() === 'municipios' || m.toLowerCase() === 'municipio'
+                );
+            if (isMunicipioField && (lowerModStr.includes(':largo') || lowerModStr.includes(':long')) && typeof formValue === 'string') {
                 formValue = obtenerNombreLargoMunicipio(formValue);
             }
 

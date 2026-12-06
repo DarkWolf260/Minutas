@@ -817,6 +817,14 @@ export function TemplateSyntaxEditor({
                 <Building2 className="mr-2 h-3.5 w-3.5 text-emerald-500" />
                 <span>Municipio Largo Oficial ({'{Municipio:largo}'})</span>
               </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => insertSnippet('{Municipio:municipios}')}>
+                <Building2 className="mr-2 h-3.5 w-3.5 text-emerald-500" />
+                <span>Lista de Municipios ({'{Municipio:municipios}'})</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => insertSnippet('{Municipio:municipios:largo}')}>
+                <Building2 className="mr-2 h-3.5 w-3.5 text-emerald-500" />
+                <span>Lista de Municipios Largos ({':municipios:largo'})</span>
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => insertSnippet('{Estado:upper}\\*')}>
                 <Calendar className="mr-2 h-3.5 w-3.5 text-emerald-500" />
                 <span>Estado ({'{Estado}\\*'})</span>

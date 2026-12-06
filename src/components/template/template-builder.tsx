@@ -95,7 +95,7 @@ export function TemplateBuilder({
   // Creates a temporary config for the preview
   const previewConfig = useMemo<TemplateConfig>(() => {
     const parsed = parseTemplate(debouncedContent);
-    const { sections, layout, fieldNames, fieldTypes, templateOptions, defaultValues } = parsed;
+    const { sections, layout, fieldNames, fieldTypes, templateOptions, defaultValues, fieldModifiers, fieldWidths, requiredFields } = parsed;
 
     const fields: Record<string, any> = {};
     
@@ -109,6 +109,9 @@ export function TemplateBuilder({
         label: fieldName,
         default_value: defaultValue || '',
         snippet_options: optionsFromTemplate || undefined,
+        modifiers: fieldModifiers.get(fieldName) || [],
+        is_full_width: fieldWidths.get(fieldName) || false,
+        required: requiredFields.has(fieldName),
       };
     });
 

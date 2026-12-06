@@ -180,7 +180,11 @@ export type TextModifier =
   | 'direcciones'
   | 'direccion'
   | 'dirección'
-  | 'dir';
+  | 'dir'
+  | 'municipios'
+  | 'municipio'
+  | 'corto'
+  | 'short';
 
 export interface SnippetOption {
   id: string;

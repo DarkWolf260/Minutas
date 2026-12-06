@@ -334,7 +334,10 @@ export function useReportForm({
             const isLargoModifier = mods.some(
               (m: string) => m.toLowerCase() === 'largo' || m.toLowerCase() === 'long'
             );
-            if (keyLower === 'municipio' && isLargoModifier && typeof initialVal === 'string') {
+            const isMunicipioField = keyLower === 'municipio' || mods.some(
+              (m: string) => m.toLowerCase() === 'municipios' || m.toLowerCase() === 'municipio'
+            );
+            if (isMunicipioField && isLargoModifier && typeof initialVal === 'string') {
               initialVal = obtenerNombreLargoMunicipio(initialVal);
             }
             if (typeof initialVal === 'string' && mods.length > 0) {
@@ -352,7 +355,10 @@ export function useReportForm({
             const isLargoModifier = mods.some(
               (m: string) => m.toLowerCase() === 'largo' || m.toLowerCase() === 'long'
             );
-            if (keyLower === 'municipio' && isLargoModifier && typeof defaultVal === 'string') {
+            const isMunicipioField = keyLower === 'municipio' || mods.some(
+              (m: string) => m.toLowerCase() === 'municipios' || m.toLowerCase() === 'municipio'
+            );
+            if (isMunicipioField && isLargoModifier && typeof defaultVal === 'string') {
               defaultVal = obtenerNombreLargoMunicipio(defaultVal);
             }
             if (typeof defaultVal === 'string' && mods.length > 0) {

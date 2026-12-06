@@ -30,6 +30,10 @@ const VALID_TEXT_MODS = new Set([
     'hidden',
     'largo',
     'long',
+    'corto',
+    'short',
+    'municipios',
+    'municipio',
     'direcciones',
     'direccion',
     'dirección',
@@ -37,6 +41,19 @@ const VALID_TEXT_MODS = new Set([
     'ubicaciones',
     'ubicacion',
     'ubicación',
+]);
+
+const PRESERVED_FIELD_MODIFIERS = new Set([
+    'municipios',
+    'municipio',
+    'direcciones',
+    'direccion',
+    'dirección',
+    'dir',
+    'ubicaciones',
+    'ubicacion',
+    'ubicación',
+    'single',
 ]);
 
 /**
@@ -206,7 +223,13 @@ export function parse(tokens: Token[]): TemplateParserResult {
                 if (!currentType || (currentType === 'text' && config.field_type !== 'text')) {
                     fieldTypes.set(field_id, config.field_type);
                 }
-                if (config.modifiers.length > 0) fieldModifiers.set(field_id, config.modifiers);
+                if (config.modifiers.length > 0) {
+                    const existingMods = fieldModifiers.get(field_id) || [];
+                    const preserved = existingMods.filter(
+                        (m) => PRESERVED_FIELD_MODIFIERS.has(m.toLowerCase()) && !config.modifiers.includes(m)
+                    );
+                    fieldModifiers.set(field_id, [...preserved, ...config.modifiers]);
+                }
                 if (config.is_full_width) fieldWidths.set(field_id, true);
                 if (config.is_required) requiredFields.set(field_id, true);
                 if (config.default_value !== undefined) defaultValues.set(field_id, config.default_value);
