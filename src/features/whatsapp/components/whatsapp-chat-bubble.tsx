@@ -335,7 +335,13 @@ function AlbumGridSlot({
   if (!message) return null;
   const { src, isLoading } = useSafeMediaSrc(message.mediaUrl, message.thumbnail);
   const [imgError, setImgError] = useState(false);
-  const resolvedSrc = src || message.thumbnail || message.mediaUrl || '';
+
+  useEffect(() => {
+    setImgError(false);
+  }, [src, message.mediaUrl, message.thumbnail]);
+
+  const displaySrc = (!imgError && (src || message.thumbnail)) ? (src || message.thumbnail) : (message.thumbnail || '');
+  const resolvedSrc = displaySrc || message.mediaUrl || '';
 
   return (
     <div className={cn('relative overflow-hidden bg-black/10 dark:bg-black/30 group/slot select-none', className)}>
@@ -485,7 +491,13 @@ function AlbumStackedCard({
 }) {
   const { src, isLoading } = useSafeMediaSrc(message.mediaUrl, message.thumbnail);
   const [imgError, setImgError] = useState(false);
-  const resolvedSrc = src || message.thumbnail || message.mediaUrl || '';
+
+  useEffect(() => {
+    setImgError(false);
+  }, [src, message.mediaUrl, message.thumbnail]);
+
+  const displaySrc = (!imgError && (src || message.thumbnail)) ? (src || message.thumbnail) : (message.thumbnail || '');
+  const resolvedSrc = displaySrc || message.mediaUrl || '';
 
   return (
     <div className="relative rounded-xl overflow-hidden bg-black/5 dark:bg-black/30 border border-black/5 dark:border-white/5 group/stackCard">
@@ -635,9 +647,12 @@ function WhatsAppImagePreview({
 
   useEffect(() => {
     setImgError(false);
-  }, [mediaUrl, thumbnail]);
+  }, [mediaUrl, thumbnail, src]);
 
-  if (!src || (hasError && !thumbnail) || imgError) {
+  // Si la imagen en resolución completa falla pero hay miniatura (o mientras carga), mostrar miniatura
+  const displaySrc = (!imgError && src) ? src : (thumbnail || null);
+
+  if (!displaySrc || (hasError && !thumbnail)) {
     return (
       <div
         onClick={() => onClick(src || thumbnail || undefined)}
@@ -651,7 +666,7 @@ function WhatsAppImagePreview({
 
   return (
     <div
-      onClick={() => onClick(src)}
+      onClick={() => onClick(displaySrc || undefined)}
       className="relative overflow-hidden rounded-xl max-h-80 sm:max-h-96 flex items-center justify-center bg-black/5 dark:bg-black/30 group cursor-pointer"
     >
       {/* Indicador de carga progresiva */}
@@ -662,11 +677,15 @@ function WhatsAppImagePreview({
       )}
 
       <img
-        src={src}
+        src={displaySrc}
         alt={alt || 'Imagen de WhatsApp'}
         draggable={true}
-        onDragStart={(e) => handlePhotoDragStart(e, src, `whatsapp-${Date.now()}.jpg`)}
-        onError={() => setImgError(true)}
+        onDragStart={(e) => handlePhotoDragStart(e, displaySrc, `whatsapp-${Date.now()}.jpg`)}
+        onError={() => {
+          if (displaySrc === src && thumbnail) {
+            setImgError(true);
+          }
+        }}
         loading="lazy"
         className={cn(
           'w-full max-h-80 sm:max-h-96 object-cover rounded-xl transition-all duration-300 cursor-grab active:cursor-grabbing',
@@ -681,7 +700,7 @@ function WhatsAppImagePreview({
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            onClick(src);
+            onClick(displaySrc || undefined);
           }}
           className="p-1.5 rounded-full bg-black/60 hover:bg-black/85 text-white backdrop-blur-md shadow-md transition-all hover:scale-110 active:scale-95"
           title="Ampliar imagen"
@@ -692,8 +711,8 @@ function WhatsAppImagePreview({
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            if (src) {
-              downloadMedia(src, `whatsapp-${Date.now()}.jpg`);
+            if (displaySrc) {
+              downloadMedia(displaySrc, `whatsapp-${Date.now()}.jpg`);
             }
           }}
           className="p-1.5 rounded-full bg-black/60 hover:bg-black/85 text-white backdrop-blur-md shadow-md transition-all hover:scale-110 active:scale-95"

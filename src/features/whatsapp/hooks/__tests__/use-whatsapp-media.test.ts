@@ -76,8 +76,13 @@ describe('use-whatsapp-media', () => {
         });
       });
 
-      it('does not force safe fetch for http:// URLs', () => {
-        expect(isNeedsSafeFetch('http://localhost:3001/api/whatsapp/messages/123/media')).toBe(false);
+      it('does not force safe fetch for external http:// URLs', () => {
+        expect(isNeedsSafeFetch('http://example.com/photo.jpg')).toBe(false);
+      });
+
+      it('forces safe fetch for whatsapp bot media endpoints to enable blob caching and 503 retry', () => {
+        expect(isNeedsSafeFetch('http://localhost:3001/api/whatsapp/messages/123/media')).toBe(true);
+        expect(isNeedsSafeFetch('/api/whatsapp/messages/123/media')).toBe(true);
       });
     });
   });

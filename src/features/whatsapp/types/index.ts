@@ -95,15 +95,4 @@ export interface UseWhatsAppChatOptions {
   onChatChange?: (id: string) => void;
 }
 
-export interface ScheduledMessage {
-  id: string;
-  chatId: string;
-  message: string;
-  title: string;
-  scheduledTime: string; // ISO string
-  status: 'pending' | 'sent' | 'failed';
-  error?: string;
-  media?: { url: string; name?: string; description?: string }[];
-}
-
 export type { WhatsAppRecipientGroup };

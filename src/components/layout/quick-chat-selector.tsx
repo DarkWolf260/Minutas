@@ -314,6 +314,17 @@ export function QuickChatSelector({ className, showLabel }: QuickChatSelectorPro
                   </Button>
                 </div>
               </div>
+            ) : bot.isLoading ? (
+              /* ESTADO DE CARGA INICIAL */
+              <div className="flex flex-col items-center justify-center py-10 gap-3">
+                <Loader2 className="h-8 w-8 animate-spin text-emerald-600 dark:text-emerald-400" />
+                <p className="text-xs font-semibold text-foreground">
+                  {bot.status.statusMessage || 'Conectando con WhatsApp...'}
+                </p>
+                <p className="text-[11px] text-muted-foreground text-center max-w-[260px]">
+                  Comprobando el estado del servidor de WhatsApp...
+                </p>
+              </div>
             ) : (!bot.isAvailable && !bot.isCloudActive) || bot.status.statusMessage === 'Bot desconectado' ? (
               /* ESTADO 3: SERVIDOR LOCAL O EN LA NUBE DESCONECTADO */
               <div className="flex flex-col items-center text-center py-4 gap-3">

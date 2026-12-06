@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import type { Report, Template } from '@/lib/types';
-import { useWhatsAppBot, useScheduledMessages } from '../hooks';
+import { useWhatsAppBot } from '../hooks';
 import { useSettings } from '@/hooks/configuracion';
 import { WhatsAppChatView } from './whatsapp-chat-view';
 import { WhatsAppChatList } from './whatsapp-chat-list';
@@ -57,9 +57,7 @@ export function WhatsAppRightPanel({
   };
 
   const { settings } = useSettings();
-  const { scheduledMessages } = useScheduledMessages();
   const selectedCount = (settings?.whatsapp_default_chat_ids || []).length;
-  const pendingCount = scheduledMessages.filter(m => m.status === 'pending').length;
 
   const isBotReady = (bot.isAvailable && bot.status.isReady) || bot.isCloudActive;
 
@@ -82,20 +80,14 @@ export function WhatsAppRightPanel({
           size="icon"
           onClick={onToggleCollapse}
           title={
-            pendingCount > 0
-              ? `WhatsApp: ${pendingCount} envíos programados pendientes`
-              : selectedCount > 0
+            selectedCount > 0
               ? `WhatsApp: ${selectedCount} destinatarios configurados`
               : 'Expandir panel de WhatsApp'
           }
           className="h-9 w-9 rounded-xl hover:bg-emerald-500/15 text-muted-foreground hover:text-emerald-600 dark:hover:text-emerald-400 relative"
         >
           <MessageSquare className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-          {pendingCount > 0 ? (
-            <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-[9px] font-bold text-white shadow-2xs animate-pulse">
-              {pendingCount}
-            </span>
-          ) : isBotReady ? (
+          {isBotReady ? (
             <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
           ) : null}
         </Button>

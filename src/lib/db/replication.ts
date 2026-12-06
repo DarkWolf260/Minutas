@@ -156,8 +156,7 @@ async function startCollectionReplication(
           templates: ['id', 'workspace_id', 'name', 'content', 'type', 'is_active', 'statistics_category', 'statistics_sub_categories', 'statistics_rules', '_deleted'],
           lookups: ['id', 'workspace_id', 'type', 'name', 'data', '_deleted'],
           configs: ['id', 'workspace_id', 'type', 'name', 'data', '_deleted'],
-          history: ['id', 'workspace_id', 'type', 'date', 'personnel_id', 'data', '_deleted'],
-          scheduled_messages: ['id', 'workspace_id', 'chatId', 'message', 'title', 'scheduledTime', 'status', 'error', 'media', '_deleted']
+          history: ['id', 'workspace_id', 'type', 'date', 'personnel_id', 'data', '_deleted']
         };
 
         const columns = allowedColumns[collectionName] || [];
@@ -314,7 +313,7 @@ export async function startWorkspaceReplication(db: MinutasDatabase, workspace_i
 
   const collectionsToSync: (keyof typeof db.collections)[] = isLocalOnly 
     ? ['templates'] 
-    : ['personnel', 'reports', 'templates', 'lookups', 'configs', 'history', 'scheduled_messages'];
+    : ['personnel', 'reports', 'templates', 'lookups', 'configs', 'history'];
 
   if (isLocalOnly) {
     logger.info('Starting community-only replication for local workspace');

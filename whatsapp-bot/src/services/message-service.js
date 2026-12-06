@@ -703,9 +703,19 @@ const MAX_MEDIA_CACHE = 100;
 
   async function getMessageMedia(decodedMsgId) {
     if (!state.isReady || !state.client) {
-      const error = new Error('WhatsApp client is not ready');
-      error.status = 503;
-      throw error;
+      // Si el cliente está en proceso de arranque o sincronización inicial, esperar unos segundos antes de fallar
+      if (state.isInitializing) {
+        let waited = 0;
+        while (state.isInitializing && !state.isReady && waited < 12000) {
+          await new Promise(r => setTimeout(r, 600));
+          waited += 600;
+        }
+      }
+      if (!state.isReady || !state.client) {
+        const error = new Error('WhatsApp client is not ready');
+        error.status = 503;
+        throw error;
+      }
     }
 
     // 1. Revisar caché en memoria

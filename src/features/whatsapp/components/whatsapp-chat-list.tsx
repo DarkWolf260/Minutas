@@ -12,9 +12,7 @@ import {
   Check,
   PanelRightClose,
   Send,
-  Clock,
   Trash2,
-  Calendar,
   X,
   Plus,
   Edit2,
@@ -37,7 +35,6 @@ import type { WhatsAppChat } from '../types';
 import { type useWhatsAppBot, getCleanAvatarUrl, useSafeMediaSrc } from '../hooks';
 import { useSettings } from '@/hooks/configuracion';
 import { useWorkspaceManager } from '@/lib/db/db-context';
-import { useScheduledMessages } from '../hooks';
 import type { Report, WhatsAppRecipientGroup } from '@/lib/types';
 import { toast } from 'sonner';
 
@@ -200,7 +197,7 @@ export function WhatsAppChatList({
   reports,
   className
 }: WhatsAppChatListProps) {
-  const [activeTab, setActiveTab] = useState<'chats' | 'destinatarios' | 'programados'>('chats');
+  const [activeTab, setActiveTab] = useState<'chats' | 'destinatarios'>('chats');
   const [search, setSearch] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -213,13 +210,11 @@ export function WhatsAppChatList({
 
   const { isCloud } = useWorkspaceManager();
   const { settings, saveSettings } = useSettings();
-  const { scheduledMessages, cancelMessage, isLoading: isScheduledLoading } = useScheduledMessages();
 
   const selectedIds = settings?.whatsapp_default_chat_ids || [];
   const selectedCount = selectedIds.length;
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
   const recipientGroups: WhatsAppRecipientGroup[] = settings?.whatsapp_recipient_groups || [];
-  const pendingCount = scheduledMessages.filter(m => m.status === 'pending').length;
 
   const handleRefresh = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -397,54 +392,6 @@ export function WhatsAppChatList({
       });
   }, [selectedIds, bot.chats, searchNorm]);
 
-  // 3. Programados: Agrupar y resolver chats seleccionados
-  const groupedScheduled = useMemo(() => {
-    return Object.values(
-      scheduledMessages.reduce((acc, msg) => {
-        const key = `${msg.title}-${msg.scheduledTime}`;
-        if (!acc[key]) {
-          acc[key] = {
-            ...msg,
-            ids: [msg.id],
-            uniqueChats: new Set([msg.chatId]),
-            chatCount: 1,
-            allSent: msg.status === 'sent',
-            anyFailed: msg.status === 'failed',
-            anyPending: msg.status === 'pending',
-            error: msg.error
-          };
-        } else {
-          acc[key].ids.push(msg.id);
-          acc[key].uniqueChats.add(msg.chatId);
-          acc[key].chatCount = acc[key].uniqueChats.size;
-          if (msg.status === 'sent') acc[key].allSent = acc[key].allSent && true;
-          else acc[key].allSent = false;
-          if (msg.status === 'failed') acc[key].anyFailed = true;
-          if (msg.status === 'pending') acc[key].anyPending = true;
-          if (msg.error) acc[key].error = msg.error;
-        }
-        return acc;
-      }, {} as Record<string, any>)
-    );
-  }, [scheduledMessages]);
-
-  const filteredScheduled = useMemo(() => {
-    if (!searchNorm) return groupedScheduled;
-    return groupedScheduled.filter((g: any) =>
-      normalizeString(g.title || 'Sin título').includes(searchNorm)
-    );
-  }, [groupedScheduled, searchNorm]);
-
-  const handleCancelGroup = async (ids: string[], title: string) => {
-    try {
-      await Promise.all(ids.map(id => cancelMessage(id)));
-      toast.success(`Mensaje "${title}" cancelado con éxito`);
-    } catch (error) {
-      toast.error('Error al cancelar el mensaje');
-    }
-  };
-
-
   // Chats para el modal unificado (Agregar Destinatarios / Grupos)
   const modalChatSearchNorm = normalizeString(modalChatSearch);
   const availableModalChats = useMemo(() => {
@@ -476,11 +423,7 @@ export function WhatsAppChatList({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <h3 className="font-bold text-base sm:text-lg text-foreground tracking-tight">
-              {activeTab === 'chats'
-                ? 'Chats Recientes'
-                : activeTab === 'destinatarios'
-                ? 'Destinatarios'
-                : 'Programados'}
+              {activeTab === 'chats' ? 'Chats Recientes' : 'Destinatarios'}
             </h3>
             {activeTab === 'chats' && isBotReady && (
               <Badge
@@ -501,11 +444,6 @@ export function WhatsAppChatList({
                 )}
               >
                 {selectedCount}/5 activos
-              </Badge>
-            )}
-            {activeTab === 'programados' && pendingCount > 0 && (
-              <Badge className="bg-amber-500 text-white border-none text-[10px] font-bold px-2 py-0.5 rounded-full animate-pulse">
-                {pendingCount}
               </Badge>
             )}
           </div>
@@ -536,7 +474,7 @@ export function WhatsAppChatList({
         </div>
 
         {/* Barra de pestañas segmentadas */}
-        <div className="grid grid-cols-3 gap-1 p-1 bg-muted/40 rounded-xl border border-border/50">
+        <div className="grid grid-cols-2 gap-1 p-1 bg-muted/40 rounded-xl border border-border/50">
           <button
             type="button"
             onClick={() => {
@@ -570,26 +508,6 @@ export function WhatsAppChatList({
             <Send className="h-3.5 w-3.5 shrink-0" />
             <span className="truncate">Destinatarios</span>
           </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('programados');
-              setSearch('');
-            }}
-            className={cn(
-              'flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all cursor-pointer',
-              activeTab === 'programados'
-                ? 'bg-background text-emerald-700 dark:text-emerald-400 shadow-2xs font-bold'
-                : 'text-muted-foreground hover:text-foreground'
-            )}
-          >
-            <Clock className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">Programados</span>
-            {pendingCount > 0 && (
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0" />
-            )}
-          </button>
         </div>
 
         {/* Buscador contextual */}
@@ -601,9 +519,7 @@ export function WhatsAppChatList({
             placeholder={
               activeTab === 'chats'
                 ? 'Buscar en chats recientes...'
-                : activeTab === 'destinatarios'
-                ? 'Buscar entre destinatarios seleccionados...'
-                : 'Buscar reporte programado...'
+                : 'Buscar entre destinatarios seleccionados...'
             }
             className="pl-9 pr-8 h-9 text-xs bg-muted/40 rounded-xl border-border/60 focus-visible:ring-emerald-500"
           />
@@ -934,138 +850,6 @@ export function WhatsAppChatList({
               </div>
             )}
           </div>
-        </div>
-      )}
-
-      {/* PESTAÑA 3: PROGRAMADOS (MUESTRA LOS CHATS DESTINATARIOS ESPECÍFICOS) */}
-      {activeTab === 'programados' && (
-        <div className="flex-1 overflow-y-auto p-3 space-y-2.5 custom-scrollbar overscroll-contain">
-          {isScheduledLoading ? (
-            <div className="flex flex-col items-center justify-center p-8 text-muted-foreground space-y-2">
-              <Loader2 className="h-6 w-6 animate-spin text-emerald-600" />
-              <span className="text-xs">Cargando mensajes programados...</span>
-            </div>
-          ) : filteredScheduled.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 px-4 text-center space-y-3">
-              <div className="h-12 w-12 rounded-full bg-muted/60 flex items-center justify-center text-muted-foreground">
-                <Clock className="h-6 w-6" />
-              </div>
-              <div className="space-y-1">
-                <span className="text-xs font-bold text-foreground block">
-                  Sin mensajes programados
-                </span>
-                <p className="text-[11px] text-muted-foreground max-w-[220px]">
-                  {search
-                    ? 'No se encontraron reportes con ese título.'
-                    : 'No hay reportes ni minutas programados para envío automático.'}
-                </p>
-              </div>
-            </div>
-          ) : (
-            filteredScheduled.map((group: any) => {
-              const status = group.anyPending
-                ? 'pending'
-                : group.anyFailed
-                ? 'failed'
-                : 'sent';
-
-              // Resolver los destinatarios específicos seleccionados para este reporte
-              const recipientList = Array.from(group.uniqueChats as Set<string>).map(chatId => {
-                const found = (bot.chats || []).find(c => c.id === chatId);
-                return {
-                  id: chatId,
-                  name: found?.name || chatId.replace(/@.*$/, ''),
-                  isGroup: found?.isGroup ?? chatId.endsWith('@g.us')
-                };
-              });
-
-              return (
-                <div
-                  key={group.ids[0]}
-                  className="p-3 rounded-xl bg-card border border-border/80 shadow-2xs space-y-2 transition-all hover:border-emerald-500/30 animate-in fade-in duration-300"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex flex-col gap-0.5 min-w-0 pr-1">
-                      <span className="text-xs font-bold text-foreground truncate max-w-[210px]">
-                        {group.title || 'Sin título'}
-                      </span>
-
-                      <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-                        <Calendar className="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                        <span className="truncate">
-                          {new Date(group.scheduledTime).toLocaleDateString([], {
-                            day: '2-digit',
-                            month: 'short'
-                          })}{' '}
-                          a las{' '}
-                          {new Date(group.scheduledTime).toLocaleTimeString([], {
-                            hour: '2-digit',
-                            minute: '2-digit'
-                          })}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <span
-                        className={cn(
-                          'text-[9px] font-bold px-1.5 py-0.5 rounded-full',
-                          status === 'pending'
-                            ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 animate-pulse'
-                            : status === 'sent'
-                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                            : group.error?.includes('Descartado')
-                            ? 'bg-zinc-500/10 text-zinc-500 dark:text-zinc-400'
-                            : 'bg-red-500/10 text-red-600 dark:text-red-400'
-                        )}
-                        title={group.error || undefined}
-                      >
-                        {status === 'pending'
-                          ? 'Pendiente'
-                          : status === 'sent'
-                          ? 'Enviado'
-                          : group.error?.includes('Descartado')
-                          ? 'Descartado'
-                          : 'Fallido'}
-                      </span>
-
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-destructive hover:bg-destructive/10 shrink-0 rounded-lg"
-                        onClick={() => handleCancelGroup(group.ids, group.title || 'Sin título')}
-                        title="Cancelar envío programado"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-                  </div>
-
-                  {/* DESTINATARIOS SELECCIONADOS PARA ESTE REPORTE */}
-                  <div className="pt-2 border-t border-border/40 space-y-1">
-                    <span className="text-[10px] font-semibold text-muted-foreground block">
-                      Destinatarios seleccionados ({recipientList.length}):
-                    </span>
-                    <div className="flex flex-wrap gap-1">
-                      {recipientList.map(r => (
-                        <span
-                          key={r.id}
-                          className="inline-flex items-center gap-1 text-[10px] bg-muted/80 text-foreground px-2 py-0.5 rounded-md font-medium border border-border/50 max-w-[180px] truncate"
-                        >
-                          {r.isGroup ? (
-                            <Users className="h-2.5 w-2.5 text-teal-600 dark:text-teal-400 shrink-0" />
-                          ) : (
-                            <User className="h-2.5 w-2.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                          )}
-                          <span className="truncate">{r.name}</span>
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              );
-            })
-          )}
         </div>
       )}
 

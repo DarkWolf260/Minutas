@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useDatabase, useWorkspaceManager } from '@/lib/db/db-context';
-import { DbKeys } from '@/lib/repositories/keys';
 import { logger } from '@/lib/logger';
 import { OfflinePhotosDB } from '@/lib/offline-photos';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
@@ -629,43 +628,10 @@ export function useWhatsAppBot(customUrl?: string) {
       
       return await response.json();
     } catch (error) {
-      // FALLBACK: Si falla el envío directo pero estamos en la nube,
-      // lo programamos para "ya mismo" (dentro de la base de datos).
-      if (isCloud && db && currentWorkspace) {
-        logger.info('Direct send failed/unreachable. Scheduling immediately via Cloud fallback...');
-        const id = DbKeys.scheduledMessage(currentWorkspace, crypto.randomUUID());
-        
-        // Ensure processedMedia is prepared (in case conversion failed, or wasn't run)
-        const finalMedia = media
-          ? await Promise.all(
-              media.map(async (item) => {
-                try {
-                  const base64Url = await convertPhotoToBase64(item.id || '', item.url, item.local_blob_id);
-                  return { ...item, url: base64Url };
-                } catch (err) {
-                  return item;
-                }
-              })
-            )
-          : [];
-
-        await db.scheduled_messages.upsert({
-          id,
-          workspace_id: currentWorkspace,
-          chatId,
-          message,
-          title: 'Envío Instantáneo (Nube)',
-          scheduledTime: new Date().toISOString(),
-          status: 'pending',
-          media: finalMedia,
-        });
-        return { success: true, viaCloud: true };
-      }
-      
       console.error('Error in sendMessage:', error);
       throw error;
     }
-  }, [localUrl, isCloud, db, currentWorkspace]);
+  }, [apiUrl, currentWorkspace]);
 
   // Polling for status with dynamic interval
   useEffect(() => {
@@ -985,27 +951,6 @@ export function useWhatsAppBot(customUrl?: string) {
             data: { chats: [], updatedAt: new Date().toISOString() }
           }).catch(() => {})
         ]);
-      }
-
-      // Descartar mensajes programados vencidos localmente
-      if (db && currentWorkspace) {
-        try {
-          const now = new Date();
-          const pendingDocs = await db.scheduled_messages.find({
-            selector: {
-              workspace_id: currentWorkspace,
-              status: 'pending'
-            }
-          }).exec();
-          for (const doc of pendingDocs) {
-            if (new Date(doc.scheduledTime) <= now) {
-              await doc.incrementalPatch({
-                status: 'failed',
-                error: 'Descartado: Mensaje vencido al cerrar sesión'
-              });
-            }
-          }
-        } catch (_) {}
       }
 
       await safeBotFetch(`${apiUrl}/api/whatsapp/logout`, {

@@ -30,6 +30,12 @@ export function isNeedsSafeFetch(rawUrl?: string | null): boolean {
   const trimmed = rawUrl.trim();
   if (trimmed.startsWith('data:') || trimmed.startsWith('blob:')) return false;
 
+  // Always safe-fetch WhatsApp bot media endpoints so they benefit from blob caching,
+  // exponential backoff retry on 503, and thumbnail fallback.
+  if (trimmed.includes('/api/whatsapp/')) {
+    return true;
+  }
+
   const isHttpsPage = typeof window !== 'undefined' && window.location.protocol === 'https:';
 
   // If the page is HTTPS and the URL is HTTP or relative /api/
@@ -65,8 +71,8 @@ export async function resolveSafeMediaUrl(rawUrl?: string | null): Promise<strin
 
   const isHttpsPage = typeof window !== 'undefined' && window.location.protocol === 'https:';
 
-  // If we are on HTTP or it's an HTTPS URL, it can be loaded directly without Mixed Content
-  if (!isHttpsPage && !trimmed.startsWith('/')) {
+  // If we are on HTTP and NOT an API/bot media endpoint, it can be loaded directly without Mixed Content
+  if (!isHttpsPage && !trimmed.startsWith('/') && !trimmed.includes('/api/whatsapp/')) {
     return trimmed;
   }
   if (isHttpsPage && trimmed.startsWith('https://')) {
@@ -79,43 +85,60 @@ export async function resolveSafeMediaUrl(rawUrl?: string | null): Promise<strin
   }
 
   const fetchPromise = (async () => {
-    try {
-      const response = await safeBotFetch(trimmed);
-      if (!response.ok) {
-        throw new Error(`Media fetch failed with HTTP ${response.status}`);
-      }
-      const blob = await response.blob();
-      if (blob.size === 0) {
-        return null;
-      }
-      const blobUrl = URL.createObjectURL(blob);
+    let attempts = 0;
+    while (attempts < 3) {
+      try {
+        const response = await safeBotFetch(trimmed);
+        // Si el bot está ocupado inicializando sesión o sincronizando (503), reintentar brevemente
+        if (response.status === 503 && attempts < 2) {
+          attempts++;
+          await new Promise((r) => setTimeout(r, 1500 * attempts));
+          continue;
+        }
+        if (!response.ok) {
+          throw new Error(`Media fetch failed with HTTP ${response.status}`);
+        }
+        const blob = await response.blob();
+        if (blob.size === 0) {
+          return null;
+        }
+        const blobUrl = URL.createObjectURL(blob);
 
-      // LRU eviction if cache exceeds capacity
-      if (mediaBlobCache.size >= MAX_CACHE_SIZE) {
-        const oldestKey = mediaBlobCache.keys().next().value;
-        if (oldestKey) {
-          const oldBlobUrl = mediaBlobCache.get(oldestKey);
-          mediaBlobCache.delete(oldestKey);
-          if (oldBlobUrl && oldBlobUrl.startsWith('blob:')) {
-            try {
-              URL.revokeObjectURL(oldBlobUrl);
-            } catch {}
+        // LRU eviction if cache exceeds capacity
+        if (mediaBlobCache.size >= MAX_CACHE_SIZE) {
+          const oldestKey = mediaBlobCache.keys().next().value;
+          if (oldestKey) {
+            const oldBlobUrl = mediaBlobCache.get(oldestKey);
+            mediaBlobCache.delete(oldestKey);
+            if (oldBlobUrl && oldBlobUrl.startsWith('blob:')) {
+              try {
+                URL.revokeObjectURL(oldBlobUrl);
+              } catch {}
+            }
           }
         }
-      }
 
-      mediaBlobCache.set(trimmed, blobUrl);
-      return blobUrl;
-    } catch (err: any) {
-      if (err?.message?.includes('404')) {
-        console.debug(`[SafeMedia] Media expired or not cached on WhatsApp server (404), using preview thumbnail: ${trimmed}`);
-      } else {
-        console.warn(`[SafeMedia] Failed to load media from ${trimmed}:`, err?.message || err);
+        mediaBlobCache.set(trimmed, blobUrl);
+        return blobUrl;
+      } catch (err: any) {
+        if (err?.message?.includes('404')) {
+          console.debug(`[SafeMedia] Media expired or not cached on WhatsApp server (404), using preview thumbnail: ${trimmed}`);
+          return null;
+        }
+        if (attempts >= 2) {
+          console.warn(`[SafeMedia] Failed to load media from ${trimmed}:`, err?.message || err);
+          return null;
+        }
+        attempts++;
+        await new Promise((r) => setTimeout(r, 1500 * attempts));
+      } finally {
+        if (attempts >= 2) {
+          mediaInFlight.delete(trimmed);
+        }
       }
-      return null;
-    } finally {
-      mediaInFlight.delete(trimmed);
     }
+    mediaInFlight.delete(trimmed);
+    return null;
   })();
 
   mediaInFlight.set(trimmed, fetchPromise);

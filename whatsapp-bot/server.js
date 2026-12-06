@@ -4,13 +4,11 @@ process.noDeprecation = true;
 const express = require('express');
 const { PORT, isAllowedOrigin } = require('./src/config');
 const { initWhatsAppClient, destroyClient } = require('./src/client');
-const { initScheduler } = require('./src/services/scheduler-service');
 const { cleanupEnvironment } = require('./src/cleanup');
 
 const statusRoutes = require('./src/routes/status.routes');
 const chatsRoutes = require('./src/routes/chats.routes');
 const messagesRoutes = require('./src/routes/messages.routes');
-const schedulerRoutes = require('./src/routes/scheduler.routes');
 
 const app = express();
 
@@ -55,7 +53,6 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
 app.use('/api/whatsapp/chats', chatsRoutes);
 app.use('/api/whatsapp', statusRoutes);
 app.use('/api/whatsapp', messagesRoutes);
-app.use('/api/whatsapp', schedulerRoutes);
 
 // Limpiar procesos huérfanos previos y archivos de bloqueo antes de escuchar
 cleanupEnvironment();
@@ -66,7 +63,6 @@ let servicesStarted = false;
 function startServicesOnce() {
   if (servicesStarted) return;
   servicesStarted = true;
-  initScheduler();
   initWhatsAppClient();
 }
 

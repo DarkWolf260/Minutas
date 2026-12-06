@@ -177,11 +177,11 @@ describe('Reporta ({Reporta}) automatic selection utilities', () => {
   };
 
   const mockAllRoles: StaffRole[] = [
-    { name: 'Director', is_single: true, hierarchy_order: 0, department_scope: 'all' },
-    { name: 'Jefe de Operaciones', is_single: true, hierarchy_order: 1, department_scope: 'all' },
-    { name: 'Jefe de los Servicios', is_single: true, hierarchy_order: 2, department_scope: 'all' },
-    { name: 'Analista de Sala de Monitoreo', is_single: false, hierarchy_order: 8, department_scope: 'all' },
-    { name: 'Operador de radio', is_single: false, hierarchy_order: 11, department_scope: 'all' },
+    { name: 'Director', is_single: true, hierarchy_order: 0, department_scope: ['all'] },
+    { name: 'Jefe de Operaciones', is_single: true, hierarchy_order: 1, department_scope: ['all'] },
+    { name: 'Jefe de los Servicios', is_single: true, hierarchy_order: 2, department_scope: ['all'] },
+    { name: 'Analista de Sala de Monitoreo', is_single: false, hierarchy_order: 8, department_scope: ['all'] },
+    { name: 'Operador de radio', is_single: false, hierarchy_order: 11, department_scope: ['all'] },
   ];
 
   it('should select first person according to configured reportarole_ids priority', () => {

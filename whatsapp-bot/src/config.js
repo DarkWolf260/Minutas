@@ -17,7 +17,6 @@ if (isExe) {
 }
 
 const PORT = process.env.PORT || 3001;
-const SCHEDULE_FILE = path.join(baseDir, 'scheduled_messages.json');
 const SESSION_DATA_PATH = path.join(baseDir, 'session');
 
 const MAX_AVATAR_IMAGE_CACHE = 250;
@@ -41,7 +40,6 @@ function isAllowedOrigin(origin) {
 
 module.exports = {
   PORT,
-  SCHEDULE_FILE,
   SESSION_DATA_PATH,
   MAX_AVATAR_IMAGE_CACHE,
   MAX_RECENT_MESSAGES,

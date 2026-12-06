@@ -44,7 +44,6 @@ import {
   configsSchema,
   historySchema,
   notificationsSchema,
-  scheduledMessagesSchema,
 } from './schemas';
 
 import { logger } from '../logger';
@@ -84,24 +83,9 @@ export type HistoryItem = {
   data: any;
 };
 
-export type ScheduledMessageDoc = {
-  id: string;
-  workspace_id: string;
-  chatId: string;
-  message?: string | null;
-  title: string;
-  scheduledTime: string;
-  status: 'pending' | 'sent' | 'failed';
-  error?: string | null;
-  media?: { url: string; name?: string | null; description?: string | null; }[];
-  modified?: string | null;
-  _deleted?: boolean;
-};
-
 export type LookupsCollection = RxCollection<LookupItem>;
 export type ConfigsCollection = RxCollection<ConfigItem>;
 export type HistoryCollection = RxCollection<HistoryItem>;
-export type ScheduledMessagesCollection = RxCollection<ScheduledMessageDoc>;
 
 export type NotificationItem = {
   id: string;
@@ -125,7 +109,6 @@ export type MinutasDatabaseCollections = {
   configs: ConfigsCollection;
   history: HistoryCollection;
   notifications: NotificationsCollection;
-  scheduled_messages: ScheduledMessagesCollection;
 };
 
 export type MinutasDatabase = RxDatabase<MinutasDatabaseCollections>;
@@ -426,10 +409,6 @@ const createDatabase = async (): Promise<MinutasDatabase> => {
       },
       notifications: {
         schema: notificationsSchema,
-      },
-      scheduled_messages: {
-        schema: scheduledMessagesSchema,
-        conflictHandler: commonConflictHandler,
       },
     };
 

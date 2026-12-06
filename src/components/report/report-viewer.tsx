@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import type { Report } from '@/lib/types';
 import { useIsMobile } from '@/hooks/ui';
 import { ReportPreview } from './report-preview';
-import { useWhatsAppBot, useScheduledMessages } from '@/features/whatsapp';
+import { useWhatsAppBot } from '@/features/whatsapp';
 
 import { toast } from 'sonner';
 
@@ -52,7 +52,6 @@ export function ReportViewer({ report, onSave, onDelete, onClose }: ReportViewer
 
   const { isCloud } = useWorkspaceManager();
   const bot = useWhatsAppBot();
-  const { scheduleMessage } = useScheduledMessages();
   const [isSendingWhatsApp, setIsSendingWhatsApp] = useState(false);
 
   const handleWhatsAppSend = async () => {
@@ -88,34 +87,6 @@ export function ReportViewer({ report, onSave, onDelete, onClose }: ReportViewer
     }
   };
 
-  const handleWhatsAppSchedule = async (scheduledTime: Date, targetChatIds?: string[]) => {
-    if (!report || !formRef.current) return;
-    const content = formRef.current.getRenderedContent();
-    const photos = formRef.current.getPhotos() || [];
-    const rawChatIds = targetChatIds && targetChatIds.length > 0
-      ? targetChatIds
-      : (settings?.whatsapp_default_chat_ids || []);
-    const chatIds = Array.from(new Set(rawChatIds));
-    
-    if (chatIds.length === 0) {
-      toast.error('No has seleccionado destinatarios.', { 
-        description: 'Selecciona al menos un chat destinatario para programar el envío.' 
-      });
-      return;
-    }
-
-    try {
-      for (const chatId of chatIds) {
-        await scheduleMessage(chatId, content, scheduledTime, report.title, photos);
-      }
-      toast.success(`Mensaje programado para ${scheduledTime.toLocaleString()}`);
-    } catch (error: any) {
-      toast.error('Error al programar mensaje', { 
-        description: error.message || 'No se pudo guardar la programación' 
-      });
-    }
-  };
-
   // Estados de carga, vacío o error
   if (!report) return <ViewerEmpty />;
   if (!isLoaded) return <ViewerLoading />;
@@ -137,7 +108,6 @@ export function ReportViewer({ report, onSave, onDelete, onClose }: ReportViewer
         sendToSync={() => sendToSync(report)}
         isSendingSyncReport={isSendingSyncReport}
         onWhatsAppSend={handleWhatsAppSend}
-        onWhatsAppSchedule={handleWhatsAppSchedule}
         isWhatsAppAvailable={bot.isAvailable && bot.status.isReady}
         isSendingWhatsApp={isSendingWhatsApp}
       />
