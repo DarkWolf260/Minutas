@@ -86,21 +86,24 @@ export function RepeatableSectionRenderer(props: SectionRendererProps) {
             >
                 {section.label &&
                     (isNested ? (
-                        <span className="text-sm font-medium leading-none text-foreground block">
+                        <span className="text-sm font-semibold leading-none text-foreground block">
                             {section.label}
                             {fieldConfig.required && (
                                 <span className="text-destructive ml-1">*</span>
                             )}
                         </span>
                     ) : (
-                        <h3 className="text-lg font-semibold">
-                            {section.label}
-                            {fieldConfig.required && (
-                                <span className="text-destructive ml-1">*</span>
-                            )}
-                        </h3>
+                        <div className="flex items-center gap-2.5 pb-2.5 mb-1 border-b border-border/70">
+                            <span className="w-1 h-4 bg-primary rounded-full shrink-0" />
+                            <h3 className="text-base md:text-sm font-bold tracking-tight text-primary">
+                                {section.label}
+                                {fieldConfig.required && (
+                                    <span className="text-destructive ml-1">*</span>
+                                )}
+                            </h3>
+                        </div>
                     ))}
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                     {fields.map((item, index) => (
                         <div key={item.id} className="flex items-start gap-2 w-full min-w-0">
                             <div className="flex-1 min-w-0">
@@ -123,7 +126,7 @@ export function RepeatableSectionRenderer(props: SectionRendererProps) {
                                     type="button"
                                     variant="ghost"
                                     size="icon"
-                                    className="h-8 w-8 text-destructive shrink-0 mt-0"
+                                    className="h-11 w-11 md:h-9 md:w-9 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0"
                                     onClick={() => remove(index)}
                                 >
                                     <Trash2 className="h-4 w-4" />
@@ -137,8 +140,12 @@ export function RepeatableSectionRenderer(props: SectionRendererProps) {
                         type="button"
                         variant="outline"
                         onClick={() => append(defaultSingleFieldItem)}
+                        className="h-11 md:h-9 rounded-lg border-[hsl(214_24%_80%)] dark:border-border bg-white dark:bg-background px-3.5 text-sm font-medium text-foreground hover:border-primary/50 hover:bg-primary/5 hover:text-primary shadow-none"
                     >
-                        <PlusCircle className="mr-2 h-4 w-4" /> Añadir {fieldConfig.label}
+                        <PlusCircle className="h-4 w-4 text-primary" />
+                        <span>
+                            Añadir {fieldConfig.label === fieldConfig.label.toUpperCase() ? fieldConfig.label.toLowerCase() : fieldConfig.label}
+                        </span>
                     </Button>
                 )}
             </div>
@@ -172,10 +179,10 @@ export function RepeatableSectionRenderer(props: SectionRendererProps) {
                 {fields.map((field, index) => (
                     <div
                         key={field.id}
-                        className="p-3.5 md:p-3 rounded-md border bg-muted/30 flex flex-col gap-3"
+                        className="p-4 rounded-lg border border-border/80 bg-muted/20 flex flex-col gap-3"
                     >
                         <div className="flex items-center justify-between">
-                            <h4 className="font-medium">
+                            <h4 className="text-sm font-semibold text-foreground">
                                 {section.repeatable_item_label &&
                                 section.repeatable_item_label.toLowerCase() !== (section.label || '').toLowerCase() &&
                                 section.repeatable_item_label.toLowerCase() !== (section.plural_title || '').toLowerCase()
@@ -189,7 +196,7 @@ export function RepeatableSectionRenderer(props: SectionRendererProps) {
                                     type="button"
                                     variant="ghost"
                                     size="icon"
-                                    className="h-7 w-7 text-destructive -mr-2 -mt-2"
+                                    className="h-8 w-8 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 -mr-1.5 -mt-1.5"
                                     onClick={() => remove(index)}
                                 >
                                     <Trash2 className="h-4 w-4" />
@@ -295,14 +302,21 @@ export function RepeatableSectionRenderer(props: SectionRendererProps) {
                     type="button"
                     variant="outline"
                     onClick={() => append(defaultItem)}
-                    className="mt-4"
+                    className="h-11 md:h-9 rounded-lg border-[hsl(214_24%_80%)] dark:border-border bg-white dark:bg-background px-3.5 text-sm font-medium text-foreground hover:border-primary/50 hover:bg-primary/5 hover:text-primary shadow-none"
                 >
-                    <PlusCircle className="mr-2 h-4 w-4" /> Añadir{' '}
-                    {section.repeatable_item_label &&
-                    section.repeatable_item_label.toLowerCase() !== (section.label || '').toLowerCase() &&
-                    section.repeatable_item_label.toLowerCase() !== (section.plural_title || '').toLowerCase()
-                        ? section.repeatable_item_label
-                        : 'registro'}
+                    <PlusCircle className="h-4 w-4 text-primary" />
+                    <span>
+                        Añadir{' '}
+                        {(() => {
+                            const rawLabel =
+                                section.repeatable_item_label &&
+                                section.repeatable_item_label.toLowerCase() !== (section.label || '').toLowerCase() &&
+                                section.repeatable_item_label.toLowerCase() !== (section.plural_title || '').toLowerCase()
+                                    ? section.repeatable_item_label
+                                    : 'registro';
+                            return rawLabel === rawLabel.toUpperCase() ? rawLabel.toLowerCase() : rawLabel;
+                        })()}
+                    </span>
                 </Button>
             )}
         </div>
