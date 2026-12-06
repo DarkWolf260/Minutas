@@ -36,6 +36,7 @@ export const PersonnelFormFields = ({ hook, roles, departments }: PersonnelFormF
     rank, setRank,
     role_id, setrole_id,
     department, setDepartment,
+    availableRoles,
     status, setStatus,
     sex, setSex,
     titulo, setTitulo,
@@ -117,7 +118,30 @@ export const PersonnelFormFields = ({ hook, roles, departments }: PersonnelFormF
           </Select>
         </div>
 
-        {/* Cargo Formal */}
+        {/* Departamento */}
+        <div className="space-y-2">
+          <Label htmlFor="department" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+            <Building className="h-3 w-3" />
+            Departamento
+          </Label>
+          <Select value={department} onValueChange={setDepartment}>
+            <SelectTrigger id="department" name="department">
+              <SelectValue placeholder="Seleccionar departamento..." />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">
+                <span className="text-muted-foreground italic">Sin departamento (Cargos globales)</span>
+              </SelectItem>
+              {departments.map((dept) => (
+                <SelectItem key={dept.id} value={dept.id}>
+                  {dept.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Cargo Formal (filtrado por Departamento) */}
         <div className="space-y-2">
           <Label htmlFor="role" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
             <Briefcase className="h-3 w-3" />
@@ -131,36 +155,21 @@ export const PersonnelFormFields = ({ hook, roles, departments }: PersonnelFormF
               <SelectItem value="none">
                 <span className="text-muted-foreground italic">Sin cargo asignado</span>
               </SelectItem>
-              {roles
-                .filter((role) => !role.is_status)
-                .map((role) => (
-                  <SelectItem key={role.name} value={role.name}>
-                    {role.name}
-                  </SelectItem>
-                ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        {/* Departamento */}
-        <div className="space-y-2">
-          <Label htmlFor="department" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-            <Building className="h-3 w-3" />
-            Departamento
-          </Label>
-          <Select value={department} onValueChange={setDepartment}>
-            <SelectTrigger id="department" name="department">
-              <SelectValue placeholder="Seleccionar departamento..." />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">
-                <span className="text-muted-foreground italic">Sin departamento</span>
-              </SelectItem>
-              {departments.map((dept) => (
-                <SelectItem key={dept.id} value={dept.id}>
-                  {dept.name}
+              {role_id !== 'none' && !availableRoles.some((r) => r.name === role_id) && (
+                <SelectItem value={role_id}>
+                  {role_id}
+                </SelectItem>
+              )}
+              {availableRoles.map((role) => (
+                <SelectItem key={role.name} value={role.name}>
+                  {role.name}
                 </SelectItem>
               ))}
+              {availableRoles.length === 0 && (
+                <div className="px-2 py-2 text-xs text-muted-foreground text-center">
+                  No hay cargos asignados a este departamento
+                </div>
+              )}
             </SelectContent>
           </Select>
         </div>

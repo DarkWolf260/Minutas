@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import type { StaffMember, PersonnelStatus, StaffRole, Department } from '@/lib/types';
 import { RANK_OPTIONS } from '@/lib/constants/personnel';
+import { filterRolesForDepartment } from '@/lib/constants/roles';
 import { normalizeString } from '@/lib/utils';
 import { toast } from 'sonner';
 
@@ -17,7 +18,7 @@ export function usePersonnelForm({ member, roles, departments, onSave, open }: U
   const [cedula, setCedula] = useState('');
   const [rank, setRank] = useState('OPC');
   const [role_id, setrole_id] = useState('none');
-  const [department, setDepartment] = useState('none');
+  const [department, setDepartmentState] = useState('none');
   const [status, setStatus] = useState<PersonnelStatus>('activo');
   const [sex, setSex] = useState<'M' | 'F' | 'none'>('none');
   const [titulo, setTitulo] = useState('');
@@ -40,7 +41,18 @@ export function usePersonnelForm({ member, roles, departments, onSave, open }: U
       const matchByName = departments.find(
         (d) => normalizeString(d.name) === normalizeString(storedDept)
       );
-      setDepartment(matchById?.id || matchByName?.id || 'none');
+      let resolvedDept = matchById?.id || matchByName?.id || 'none';
+
+      // If no department is saved yet, infer it from the assigned role's department_scope
+      if (resolvedDept === 'none' && matchedRole?.department_scope?.length) {
+        const scopedDept = matchedRole.department_scope.find((scopeId) =>
+          departments.some((d) => d.id === scopeId)
+        );
+        if (scopedDept) {
+          resolvedDept = scopedDept;
+        }
+      }
+      setDepartmentState(resolvedDept);
 
       setStatus(member.status || 'activo');
       setSex(member.sex || 'none');
@@ -50,12 +62,29 @@ export function usePersonnelForm({ member, roles, departments, onSave, open }: U
       setCedula('');
       setRank('OPC');
       setrole_id('none');
-      setDepartment('none');
+      setDepartmentState('none');
       setStatus('activo');
       setSex('none');
       setTitulo('');
     }
   }, [member, open, departments, roles]);
+
+  const availableRoles = useMemo(
+    () => filterRolesForDepartment(roles, department, departments),
+    [roles, department, departments]
+  );
+
+  const setDepartment = useCallback(
+    (newDept: string) => {
+      setDepartmentState(newDept);
+      const nextRoles = filterRolesForDepartment(roles, newDept, departments);
+      setrole_id((prevRole) => {
+        if (prevRole === 'none') return prevRole;
+        return nextRoles.some((r) => r.name === prevRole) ? prevRole : 'none';
+      });
+    },
+    [roles, departments]
+  );
 
   const handleSubmit = () => {
     if (!name.trim()) {
@@ -88,6 +117,7 @@ export function usePersonnelForm({ member, roles, departments, onSave, open }: U
     rank, setRank,
     role_id, setrole_id,
     department, setDepartment,
+    availableRoles,
     status, setStatus,
     sex, setSex,
     titulo, setTitulo,

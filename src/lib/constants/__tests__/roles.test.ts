@@ -6,6 +6,7 @@ import {
   autoFillGuardLeaders,
   getReportingPersonnelOptions,
   getFirstReportingPerson,
+  filterRolesForDepartment,
 } from '../roles';
 import type { StaffMember, StaffRole } from '@/lib/types';
 
@@ -228,6 +229,37 @@ describe('Reporta ({Reporta}) automatic selection utilities', () => {
     };
     const first = getFirstReportingPerson(onlyDirectorAndOperador, [], mockAllRoles);
     expect(first?.name).toBe('Francisco Marchan');
+  });
+});
+
+describe('filterRolesForDepartment', () => {
+  const departments = [
+    { id: 'operaciones' },
+    { id: 'sala-de-monitoreo' },
+    { id: 'logistica' },
+  ];
+  const roles: StaffRole[] = [
+    { name: 'Director', is_single: true, department_scope: [], order: 0 },
+    { name: 'Jefe de Operaciones', is_single: true, department_scope: ['operaciones'], order: 1 },
+    { name: 'Conductor', is_single: false, department_scope: ['operaciones'], order: 2 },
+    { name: 'Analista de Sala de Monitoreo', is_single: false, department_scope: ['sala-de-monitoreo'], order: 3 },
+    { name: 'Reposo', is_single: false, department_scope: [], is_status: true, order: 100 },
+  ];
+
+  it('returns global non-status roles when no department is selected', () => {
+    const result = filterRolesForDepartment(roles, 'none', departments);
+    expect(result.map((r) => r.name)).toEqual(['Director']);
+  });
+
+  it('returns only roles scoped to the selected department', () => {
+    const ops = filterRolesForDepartment(roles, 'operaciones', departments);
+    expect(ops.map((r) => r.name)).toEqual(['Jefe de Operaciones', 'Conductor']);
+
+    const sala = filterRolesForDepartment(roles, 'sala-de-monitoreo', departments);
+    expect(sala.map((r) => r.name)).toEqual(['Analista de Sala de Monitoreo']);
+
+    const log = filterRolesForDepartment(roles, 'logistica', departments);
+    expect(log).toEqual([]);
   });
 });
 

@@ -38,6 +38,35 @@ import type { StaffMember, StaffRole, Staff } from '@/lib/types';
 import { normalizeString } from '@/lib/utils';
 
 /**
+ * Filters institutional roles linked to the selected department.
+ * - When no department is selected (`'none'` or empty), returns global roles (e.g., Director).
+ * - When a department is selected, returns roles scoped to that department (or `'all'`).
+ */
+export function filterRolesForDepartment(
+  roles: StaffRole[],
+  departmentId: string | undefined,
+  departments: { id: string }[] = []
+): StaffRole[] {
+  const validDeptIds = new Set(departments.map((d) => d.id));
+  const nonStatus = roles
+    .filter((r) => !r.is_status)
+    .sort((a, b) => (a.hierarchy_order ?? a.order ?? 0) - (b.hierarchy_order ?? b.order ?? 0));
+
+  if (!departmentId || departmentId === 'none') {
+    return nonStatus.filter((r) => {
+      const scope = r.department_scope ?? [];
+      if (scope.length === 0 || scope.includes('all')) return true;
+      return !scope.some((id) => validDeptIds.has(id));
+    });
+  }
+
+  return nonStatus.filter((r) => {
+    const scope = r.department_scope ?? [];
+    return scope.includes(departmentId) || scope.includes('all');
+  });
+}
+
+/**
  * Finds a leader member (Director, Jefe de Operaciones, etc.) from the personnel list.
  * Matches by role_id or cargo, giving priority to active personnel and handling common variations.
  */
