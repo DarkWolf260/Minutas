@@ -7,6 +7,7 @@ import {
 } from '@/lib/types';
 import { ReportFormField } from '../fields/report-form-field';
 import { isAddressField } from '@/lib/constants/addresses';
+import { shouldHidePredefinedField, sectionHasVisibleFields } from '@/lib/constants/predefined-fields';
 import { SectionRenderer, SectionRendererProps } from '../section-renderer';
 
 export function SingleSectionRenderer(props: SectionRendererProps) {
@@ -58,6 +59,10 @@ export function SingleSectionRenderer(props: SectionRendererProps) {
         );
     }
 
+    if (!sectionHasVisibleFields(section, config, settings, predefinedValues)) {
+        return null;
+    }
+
     // Transparent conditional: nested section with a condition but no label.
     // Render its fields as Fragment children so they participate directly in the
     // parent's CSS grid — no inner grid wrapper and no col-span forcing.
@@ -70,6 +75,7 @@ export function SingleSectionRenderer(props: SectionRendererProps) {
                     .map((field_id: string, fIdx: number) => {
                         const fieldConfig = (config.fields || {})[field_id];
                         if (!fieldConfig) return null;
+                        if (shouldHidePredefinedField(field_id, fieldConfig, settings, predefinedValues)) return null;
                         const isFullWidth = fieldConfig.type === 'textarea' || fieldConfig.is_full_width;
                         const path = fieldNamePrefix ? `${fieldNamePrefix}.${field_id}` : field_id;
                         return (
@@ -169,6 +175,7 @@ export function SingleSectionRenderer(props: SectionRendererProps) {
 
                         const fieldConfig = (config.fields || {})[field_id];
                         if (!fieldConfig) return null;
+                        if (shouldHidePredefinedField(field_id, fieldConfig, settings, predefinedValues)) return null;
                         const isFullWidth =
                             fieldConfig.type === 'textarea' || fieldConfig.is_full_width;
                         const path = fieldNamePrefix ? `${fieldNamePrefix}.${field_id}` : field_id;

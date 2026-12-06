@@ -27,7 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Trash2, ChevronUp, ChevronDown, Save, Layers, Folders, ListOrdered, Hash, FileText, Type } from 'lucide-react';
+import { Trash2, ChevronUp, ChevronDown, Save, Layers, Folders, ListOrdered, Hash, FileText, Type, EyeOff } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { AjustesGeneralesForm } from './ajustes-generales-form';
 import { Switch } from '@/components/ui/switch';
@@ -71,6 +71,7 @@ export function AjustesGenerales() {
   const [localGroupedTemplateIds, setLocalGroupedTemplateIds] = useState<string[]>([]);
   const [localEnableNumbering, setLocalEnableNumbering] = useState(false);
   const [localNumberingType, setLocalNumberingType] = useState<'general' | 'template'>('general');
+  const [localHidePredefinedFields, setLocalHidePredefinedFields] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isTemplateListExpanded, setIsTemplateListExpanded] = useState(false);
 
@@ -81,6 +82,7 @@ export function AjustesGenerales() {
   const lastSavedGroupedTemplateIds = useRef<string[]>([]);
   const lastSavedEnableNumbering = useRef<boolean>(false);
   const lastSavedNumberingType = useRef<'general' | 'template'>('general');
+  const lastSavedHidePredefinedFields = useRef<boolean>(false);
 
   // Sync local state when data loads
   useEffect(() => {
@@ -147,6 +149,12 @@ export function AjustesGenerales() {
         setLocalNumberingType(numberingType);
         lastSavedNumberingType.current = numberingType;
       }
+
+      const hidePredefinedFields = !!settings.hide_predefined_form_fields;
+      if (lastSavedHidePredefinedFields.current !== hidePredefinedFields) {
+        setLocalHidePredefinedFields(hidePredefinedFields);
+        lastSavedHidePredefinedFields.current = hidePredefinedFields;
+      }
     }
   }, [
     settings.reportarole_ids,
@@ -155,6 +163,7 @@ export function AjustesGenerales() {
     settings.grouped_template_ids,
     settings.enable_report_numbering,
     settings.report_numbering_type,
+    settings.hide_predefined_form_fields,
     settingsLoaded
   ]);
 
@@ -184,7 +193,8 @@ export function AjustesGenerales() {
             group_by_template_type: localGroupByTemplateType,
             grouped_template_ids: localGroupedTemplateIds,
             enable_report_numbering: localEnableNumbering,
-            report_numbering_type: localNumberingType
+            report_numbering_type: localNumberingType,
+            hide_predefined_form_fields: localHidePredefinedFields
           })
         );
       } else {
@@ -196,7 +206,8 @@ export function AjustesGenerales() {
             group_by_template_type: localGroupByTemplateType,
             grouped_template_ids: localGroupedTemplateIds,
             enable_report_numbering: localEnableNumbering,
-            report_numbering_type: localNumberingType
+            report_numbering_type: localNumberingType,
+            hide_predefined_form_fields: localHidePredefinedFields
           })
         );
       }
@@ -221,6 +232,7 @@ export function AjustesGenerales() {
       lastSavedGroupedTemplateIds.current = localGroupedTemplateIds;
       lastSavedEnableNumbering.current = localEnableNumbering;
       lastSavedNumberingType.current = localNumberingType;
+      lastSavedHidePredefinedFields.current = localHidePredefinedFields;
 
       toast.success('Configuración guardada correctamente');
     } catch (error) {
@@ -696,6 +708,26 @@ export function AjustesGenerales() {
                   </Select>
                 </div>
               )}
+              <div className="flex items-center justify-between rounded-xl border p-4 bg-muted/5 shadow-xs transition-colors hover:bg-muted/10">
+                <div className="flex items-start gap-3">
+                  <div className="p-2 bg-primary/10 rounded-xl text-primary shrink-0">
+                    <EyeOff className="h-4 w-4" />
+                  </div>
+                  <div className="space-y-0.5">
+                    <Label htmlFor="hide-predefined-fields-toggle" className="text-sm font-semibold cursor-pointer">
+                      Ocultar etiquetas predefinidas en formularios
+                    </Label>
+                    <p className="text-xs text-muted-foreground max-w-md">
+                      Oculta en los formularios las etiquetas ya configuradas ({'{Municipio}'}, {'{Estado}'}, {'{REDAN}'}, {'{ZOEDAN}'}) y cargos directivos ({'{Director}'}, {'{Jefe de operaciones}'}, {'{Jefe de los servicios}'}). Sus valores se seguirán aplicando al reporte.
+                    </p>
+                  </div>
+                </div>
+                <Switch
+                  id="hide-predefined-fields-toggle"
+                  checked={localHidePredefinedFields}
+                  onCheckedChange={setLocalHidePredefinedFields}
+                />
+              </div>
             </CardContent>
           </Card>
 

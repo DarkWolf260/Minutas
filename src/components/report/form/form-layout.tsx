@@ -4,6 +4,7 @@ import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { SectionRenderer } from '../section-renderer';
 import { isAddressField } from '@/lib/constants/addresses';
+import { shouldHidePredefinedField } from '@/lib/constants/predefined-fields';
 import { FieldRenderer } from '../field-renderer';
 import type { TemplateConfig, SectionConfig } from '@/lib/types';
 
@@ -73,6 +74,7 @@ export const FormLayout = ({
         )) || systemTags.includes(id.toLowerCase());
 
         if (isControlled || id.includes('.')) return;
+        if (shouldHidePredefinedField(id, finalConfig.fields[id], settings, predefinedValues)) return;
         const isAssignedToSection = finalConfig.sections.some((s) => s.field_ids.includes(id));
         if (!isAssignedToSection) {
           if (!addedTopLevelFields.has(id)) {
@@ -98,8 +100,9 @@ export const FormLayout = ({
           (k) => k.toLowerCase() === id.toLowerCase()
         )) || systemTags.includes(id.toLowerCase());
         const isDerived = id.includes('.');
+        const isHiddenPredefined = shouldHidePredefinedField(id, finalConfig.fields[id], settings, predefinedValues);
 
-        return !allLayoutFields.has(id) && finalConfig.fields[id] && !isControlled && !isDerived;
+        return !allLayoutFields.has(id) && finalConfig.fields[id] && !isControlled && !isDerived && !isHiddenPredefined;
       }
     );
     if (orphanFields.length > 0) {
@@ -107,7 +110,7 @@ export const FormLayout = ({
     }
 
     return chunks;
-  }, [finalConfig, controlledValues]);
+  }, [finalConfig, controlledValues, settings, predefinedValues]);
 
   if (!control || !control.register) {
     return null;

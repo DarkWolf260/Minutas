@@ -115,6 +115,8 @@ export interface AppSettings {
   group_by_template_type?: boolean;
   pinned_template_ids?: string[];
   grouped_template_ids?: string[];
+  /** Oculta en el formulario las etiquetas institucionales predefinidas y cargos directivos */
+  hide_predefined_form_fields?: boolean;
   /** Ubicación del chat de WhatsApp en la vista de novedades ('sidebar' = integrado en lista/plantillas, 'right_form' = al lado derecho del formulario) */
   whatsapp_chat_position?: 'sidebar' | 'right_form';
 }

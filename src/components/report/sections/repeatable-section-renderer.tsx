@@ -10,6 +10,7 @@ import {
 } from '@/lib/types';
 import { ReportFormField } from '../fields/report-form-field';
 import { isAddressField } from '@/lib/constants/addresses';
+import { shouldHidePredefinedField } from '@/lib/constants/predefined-fields';
 import { SectionRenderer, SectionRendererProps } from '../section-renderer';
 
 export function RepeatableSectionRenderer(props: SectionRendererProps) {
@@ -67,6 +68,7 @@ export function RepeatableSectionRenderer(props: SectionRendererProps) {
         if (!field_id) return null;
         const fieldConfig = (config.fields || {})[field_id];
         if (!fieldConfig) return null;
+        if (shouldHidePredefinedField(field_id, fieldConfig, settings, predefinedValues)) return null;
 
         const isFullWidth =
             fieldConfig.type === 'textarea' || fieldConfig.is_full_width;
@@ -241,6 +243,7 @@ export function RepeatableSectionRenderer(props: SectionRendererProps) {
 
                                     const fieldConfig = (config.fields || {})[field_id];
                                     if (!fieldConfig) return null;
+                                    if (shouldHidePredefinedField(field_id, fieldConfig, settings, predefinedValues)) return null;
                                     const isFullWidth =
                                         fieldConfig.type === 'textarea' || fieldConfig.is_full_width;
                                     const path = `${fieldNamePrefix}.${index}.${field_id}`;
