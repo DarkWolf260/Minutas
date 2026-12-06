@@ -3,7 +3,7 @@
 import React, { useState, KeyboardEvent, useRef, forwardRef } from 'react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { X, ChevronsUpDown } from 'lucide-react';
+import { X } from 'lucide-react';
 import { cn, normalizeString } from '@/lib/utils';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -147,7 +147,6 @@ export const MultiInput = forwardRef<HTMLInputElement, MultiInputProps>(
               name={name}
               id={id}
             />
-            <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50 absolute right-3 top-1/2 -translate-y-1/2" />
           </div>
         </PopoverTrigger>
         <PopoverContent
