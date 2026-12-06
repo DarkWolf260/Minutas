@@ -9,6 +9,7 @@ const { cleanupEnvironment } = require('./src/cleanup');
 const statusRoutes = require('./src/routes/status.routes');
 const chatsRoutes = require('./src/routes/chats.routes');
 const messagesRoutes = require('./src/routes/messages.routes');
+const scheduleRoutes = require('./src/routes/schedule.routes');
 
 const app = express();
 
@@ -53,6 +54,7 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
 app.use('/api/whatsapp/chats', chatsRoutes);
 app.use('/api/whatsapp', statusRoutes);
 app.use('/api/whatsapp', messagesRoutes);
+app.use('/api/whatsapp', scheduleRoutes);
 
 // Limpiar procesos huérfanos previos y archivos de bloqueo antes de escuchar
 cleanupEnvironment();

@@ -95,4 +95,17 @@ export interface UseWhatsAppChatOptions {
   onChatChange?: (id: string) => void;
 }
 
+export interface NativeScheduledMessage {
+  id: string;
+  chatId: string;
+  chatName: string;
+  isGroup: boolean;
+  body: string;
+  hasMedia: boolean;
+  mediaType?: 'image' | 'video' | null;
+  scheduledTimestampS: number;
+  scheduledTime: string;
+  status: 'pending' | 'failed';
+}
+
 export type { WhatsAppRecipientGroup };

@@ -87,6 +87,61 @@ export function ReportViewer({ report, onSave, onDelete, onClose }: ReportViewer
     }
   };
 
+  const handleWhatsAppSchedule = async (scheduledTime: Date, targetChatIds?: string[]) => {
+    if (!report || !formRef.current) return;
+    const content = formRef.current.getRenderedContent();
+    const photos = formRef.current.getPhotos() || [];
+    const rawChatIds = targetChatIds && targetChatIds.length > 0
+      ? targetChatIds
+      : (settings?.whatsapp_default_chat_ids || []);
+    const chatIds = Array.from(new Set(rawChatIds));
+
+    if (chatIds.length === 0) {
+      toast.error('No has seleccionado destinatarios.', {
+        description: 'Selecciona al menos un chat destinatario para programar el envío.'
+      });
+      return;
+    }
+
+    const diffMs = scheduledTime.getTime() - Date.now();
+    const minMs = 10 * 60 * 1000;
+    const maxMs = 14 * 24 * 60 * 60 * 1000;
+
+    if (diffMs < minMs) {
+      toast.error('Fecha u hora inválida', {
+        description: 'Debes programar con al menos 10 minutos de anticipación.'
+      });
+      return;
+    }
+
+    if (diffMs > maxMs) {
+      toast.error('Fecha u hora inválida', {
+        description: 'El máximo permitido es de 14 días de anticipación.'
+      });
+      return;
+    }
+
+    const loadingToast = toast.loading('Programando mensaje...');
+    try {
+      let anyMediaSkipped = false;
+      for (const chatId of chatIds) {
+        const res = await bot.scheduleMessage(chatId, content, scheduledTime, photos);
+        if (res.mediaSkipped) anyMediaSkipped = true;
+      }
+      toast.success(`Mensaje programado para ${scheduledTime.toLocaleString()}`, {
+        id: loadingToast,
+        description: anyMediaSkipped
+          ? 'El texto se programó; algunos adjuntos no se pudieron programar.'
+          : `${chatIds.length} chat(s)`
+      });
+    } catch (error: any) {
+      toast.error('Error al programar mensaje', {
+        id: loadingToast,
+        description: error.message || 'No se pudo programar el mensaje'
+      });
+    }
+  };
+
   // Estados de carga, vacío o error
   if (!report) return <ViewerEmpty />;
   if (!isLoaded) return <ViewerLoading />;
@@ -108,6 +163,7 @@ export function ReportViewer({ report, onSave, onDelete, onClose }: ReportViewer
         sendToSync={() => sendToSync(report)}
         isSendingSyncReport={isSendingSyncReport}
         onWhatsAppSend={handleWhatsAppSend}
+        onWhatsAppSchedule={handleWhatsAppSchedule}
         isWhatsAppAvailable={bot.isAvailable && bot.status.isReady}
         isSendingWhatsApp={isSendingWhatsApp}
       />

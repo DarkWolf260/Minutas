@@ -12,7 +12,11 @@ import {
   Check,
   PanelRightClose,
   Send,
+  Clock,
   Trash2,
+  Calendar,
+  Image as ImageIcon,
+  Video as VideoIcon,
   X,
   Plus,
   Edit2,
@@ -31,7 +35,7 @@ import {
 } from '@/components/ui/dialog';
 import { QRCodeSVG } from 'qrcode.react';
 import { cn, normalizeString } from '@/lib/utils';
-import type { WhatsAppChat } from '../types';
+import type { WhatsAppChat, NativeScheduledMessage } from '../types';
 import { type useWhatsAppBot, getCleanAvatarUrl, useSafeMediaSrc } from '../hooks';
 import { useSettings } from '@/hooks/configuracion';
 import { useWorkspaceManager } from '@/lib/db/db-context';
@@ -197,9 +201,12 @@ export function WhatsAppChatList({
   reports,
   className
 }: WhatsAppChatListProps) {
-  const [activeTab, setActiveTab] = useState<'chats' | 'destinatarios'>('chats');
+  const [activeTab, setActiveTab] = useState<'chats' | 'destinatarios' | 'programados'>('chats');
   const [search, setSearch] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [scheduledMessages, setScheduledMessages] = useState<NativeScheduledMessage[]>([]);
+  const [isScheduledLoading, setIsScheduledLoading] = useState(false);
+  const [cancellingScheduledId, setCancellingScheduledId] = useState<string | null>(null);
 
   // Modal unificado para Agregar Destinatario o Crear/Editar Grupo
   const [modalMode, setModalMode] = useState<'recipient' | 'group' | null>(null);
@@ -216,17 +223,56 @@ export function WhatsAppChatList({
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
   const recipientGroups: WhatsAppRecipientGroup[] = settings?.whatsapp_recipient_groups || [];
 
+  const isBotReady = (bot.isAvailable && bot.status.isReady) || (bot.isCloudActive ?? false);
+
+  const loadScheduledMessages = async () => {
+    if (!bot.isAvailable || !bot.status.isReady) {
+      setScheduledMessages([]);
+      return;
+    }
+    setIsScheduledLoading(true);
+    try {
+      const items = await bot.getScheduledMessages();
+      setScheduledMessages(items);
+    } catch (err: any) {
+      toast.error(err?.message || 'Error consultando mensajes programados');
+    } finally {
+      setIsScheduledLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === 'programados' && bot.isAvailable && bot.status.isReady) {
+      loadScheduledMessages();
+    }
+  }, [activeTab, bot.isAvailable, bot.status.isReady]);
+
   const handleRefresh = async (e: React.MouseEvent) => {
     e.stopPropagation();
     setIsRefreshing(true);
     try {
-      await bot.loadChats();
+      if (activeTab === 'programados') {
+        await loadScheduledMessages();
+      } else {
+        await bot.loadChats();
+      }
     } finally {
       setTimeout(() => setIsRefreshing(false), 500);
     }
   };
 
-  const isBotReady = (bot.isAvailable && bot.status.isReady) || (bot.isCloudActive ?? false);
+  const handleCancelScheduled = async (msg: NativeScheduledMessage) => {
+    setCancellingScheduledId(msg.id);
+    try {
+      await bot.cancelScheduledMessage(msg.chatId, msg.id);
+      setScheduledMessages((prev) => prev.filter((item) => item.id !== msg.id));
+      toast.success('Mensaje programado cancelado en WhatsApp');
+    } catch (err: any) {
+      toast.error(err?.message || 'Error al cancelar el mensaje programado');
+    } finally {
+      setCancellingScheduledId(null);
+    }
+  };
 
   const handleToggleRecipient = async (chatId: string, name: string) => {
     if (!settings) return;
@@ -392,6 +438,14 @@ export function WhatsAppChatList({
       });
   }, [selectedIds, bot.chats, searchNorm]);
 
+  const filteredScheduled = useMemo(() => {
+    if (!searchNorm) return scheduledMessages;
+    return scheduledMessages.filter((m) =>
+      normalizeString(m.chatName || '').includes(searchNorm) ||
+      normalizeString(m.body || '').includes(searchNorm)
+    );
+  }, [scheduledMessages, searchNorm]);
+
   // Chats para el modal unificado (Agregar Destinatarios / Grupos)
   const modalChatSearchNorm = normalizeString(modalChatSearch);
   const availableModalChats = useMemo(() => {
@@ -423,7 +477,11 @@ export function WhatsAppChatList({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <h3 className="font-bold text-base sm:text-lg text-foreground tracking-tight">
-              {activeTab === 'chats' ? 'Chats Recientes' : 'Destinatarios'}
+              {activeTab === 'chats'
+                ? 'Chats Recientes'
+                : activeTab === 'destinatarios'
+                ? 'Destinatarios'
+                : 'Programados'}
             </h3>
             {activeTab === 'chats' && isBotReady && (
               <Badge
@@ -444,6 +502,14 @@ export function WhatsAppChatList({
                 )}
               >
                 {selectedCount}/5 activos
+              </Badge>
+            )}
+            {activeTab === 'programados' && scheduledMessages.length > 0 && (
+              <Badge
+                variant="secondary"
+                className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-none text-[10px] font-bold px-2 py-0.5 rounded-full"
+              >
+                {scheduledMessages.length}
               </Badge>
             )}
           </div>
@@ -474,7 +540,7 @@ export function WhatsAppChatList({
         </div>
 
         {/* Barra de pestañas segmentadas */}
-        <div className="grid grid-cols-2 gap-1 p-1 bg-muted/40 rounded-xl border border-border/50">
+        <div className="grid grid-cols-3 gap-1 p-1 bg-muted/40 rounded-xl border border-border/50">
           <button
             type="button"
             onClick={() => {
@@ -508,6 +574,23 @@ export function WhatsAppChatList({
             <Send className="h-3.5 w-3.5 shrink-0" />
             <span className="truncate">Destinatarios</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('programados');
+              setSearch('');
+            }}
+            className={cn(
+              'flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all cursor-pointer',
+              activeTab === 'programados'
+                ? 'bg-background text-emerald-700 dark:text-emerald-400 shadow-2xs font-bold'
+                : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            <Clock className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Programados</span>
+          </button>
         </div>
 
         {/* Buscador contextual */}
@@ -519,7 +602,9 @@ export function WhatsAppChatList({
             placeholder={
               activeTab === 'chats'
                 ? 'Buscar en chats recientes...'
-                : 'Buscar entre destinatarios seleccionados...'
+                : activeTab === 'destinatarios'
+                ? 'Buscar entre destinatarios seleccionados...'
+                : 'Buscar por chat o mensaje programado...'
             }
             className="pl-9 pr-8 h-9 text-xs bg-muted/40 rounded-xl border-border/60 focus-visible:ring-emerald-500"
           />
@@ -850,6 +935,112 @@ export function WhatsAppChatList({
               </div>
             )}
           </div>
+        </div>
+      )}
+
+      {/* PESTAÑA 3: PROGRAMADOS NATIVOS DE WHATSAPP */}
+      {activeTab === 'programados' && (
+        <div className="flex-1 overflow-y-auto p-3 space-y-2.5 custom-scrollbar overscroll-contain">
+          {!bot.isAvailable || !bot.status.isReady ? (
+            <div className="flex flex-col items-center justify-center py-12 px-4 text-center space-y-2 text-muted-foreground">
+              <AlertCircle className="h-6 w-6 text-amber-500" />
+              <span className="text-xs font-semibold text-foreground">Bot local requerido</span>
+              <p className="text-[11px] max-w-[220px]">
+                Conecta el bot local de WhatsApp para ver y administrar tus mensajes programados.
+              </p>
+            </div>
+          ) : isScheduledLoading ? (
+            <div className="flex flex-col items-center justify-center p-8 text-muted-foreground space-y-2">
+              <Loader2 className="h-6 w-6 animate-spin text-emerald-600" />
+              <span className="text-xs">Consultando WhatsApp...</span>
+            </div>
+          ) : filteredScheduled.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12 px-4 text-center space-y-3">
+              <div className="h-12 w-12 rounded-full bg-muted/60 flex items-center justify-center text-muted-foreground">
+                <Clock className="h-6 w-6" />
+              </div>
+              <div className="space-y-1">
+                <span className="text-xs font-bold text-foreground block">
+                  Sin mensajes programados
+                </span>
+                <p className="text-[11px] text-muted-foreground max-w-[220px]">
+                  {search
+                    ? 'No se encontraron mensajes programados con ese filtro.'
+                    : 'No tienes mensajes programados pendientes en WhatsApp.'}
+                </p>
+              </div>
+            </div>
+          ) : (
+            filteredScheduled.map((msg) => (
+              <div
+                key={msg.id}
+                className="p-3 rounded-xl bg-card border border-border/80 shadow-2xs space-y-2 transition-all hover:border-emerald-500/30 animate-in fade-in duration-200"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onSelectChat(msg.chatId)}
+                    className="flex flex-col gap-0.5 min-w-0 flex-1 text-left group cursor-pointer"
+                    title="Abrir chat"
+                  >
+                    <div className="flex items-center gap-1.5">
+                      {msg.isGroup ? (
+                        <Users className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400 shrink-0" />
+                      ) : (
+                        <User className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                      )}
+                      <span className="text-xs font-bold text-foreground group-hover:text-emerald-600 dark:group-hover:text-emerald-400 truncate transition-colors">
+                        {msg.chatName}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                      <Calendar className="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <span className="truncate">
+                        {new Date(msg.scheduledTime).toLocaleDateString([], {
+                          day: '2-digit',
+                          month: 'short'
+                        })}{' '}
+                        a las{' '}
+                        {new Date(msg.scheduledTime).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })}
+                      </span>
+                    </div>
+                  </button>
+
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7 text-destructive hover:bg-destructive/10 shrink-0 rounded-lg"
+                    onClick={() => handleCancelScheduled(msg)}
+                    disabled={cancellingScheduledId === msg.id}
+                    title="Quitar mensaje programado"
+                  >
+                    {cancellingScheduledId === msg.id ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Trash2 className="h-3.5 w-3.5" />
+                    )}
+                  </Button>
+                </div>
+
+                <div className="text-[11px] text-muted-foreground bg-muted/40 rounded-lg px-2.5 py-1.5 border border-border/40 line-clamp-3 whitespace-pre-wrap break-words">
+                  {msg.hasMedia && (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 mr-1.5">
+                      {msg.mediaType === 'video' ? (
+                        <VideoIcon className="h-3 w-3" />
+                      ) : (
+                        <ImageIcon className="h-3 w-3" />
+                      )}
+                      {msg.mediaType === 'video' ? 'Video' : 'Foto'}
+                    </span>
+                  )}
+                  {msg.body}
+                </div>
+              </div>
+            ))
+          )}
         </div>
       )}
 

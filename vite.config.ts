@@ -178,7 +178,7 @@ export default defineConfig({
                   isWorkspaceMatch: true,
                   isAvailable: false
                 }));
-              } else if (req.url && (req.url.includes('/chats') || req.url.includes('/messages'))) {
+              } else if (req.url && (req.url.includes('/chats') || req.url.includes('/scheduled') || req.url.includes('/messages'))) {
                 res.end(JSON.stringify([]));
               } else {
                 res.end(JSON.stringify({ offline: true, error: 'Bot desconectado' }));

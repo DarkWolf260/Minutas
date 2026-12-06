@@ -14,6 +14,8 @@ interface DatePickerProps {
   value: string; // expecting YYYY-MM-DD
   onChange: (value: string) => void;
   disabled?: boolean;
+  minDate?: Date;
+  maxDate?: Date;
   className?: string;
   onBlur?: () => void;
   name?: string;
@@ -21,7 +23,7 @@ interface DatePickerProps {
 }
 
 export const DatePicker = React.forwardRef<HTMLButtonElement, DatePickerProps>(
-  ({ value, onChange, disabled, className, onBlur, name, id }, ref) => {
+  ({ value, onChange, disabled, minDate, maxDate, className, onBlur, name, id }, ref) => {
     // value is 'YYYY-MM-DD'. new Date() will parse this as UTC midnight.
     // To show the correct day in the user's timezone, we need to treat it as a local date.
     const dateCandidate = value ? new Date(value + 'T00:00:00') : undefined;
@@ -73,6 +75,21 @@ export const DatePicker = React.forwardRef<HTMLButtonElement, DatePickerProps>(
             mode="single"
             selected={date}
             onSelect={handleSelect}
+            disabled={
+              minDate || maxDate
+                ? (day) => {
+                    if (minDate) {
+                      const minDay = new Date(minDate.getFullYear(), minDate.getMonth(), minDate.getDate());
+                      if (day < minDay) return true;
+                    }
+                    if (maxDate) {
+                      const maxDay = new Date(maxDate.getFullYear(), maxDate.getMonth(), maxDate.getDate());
+                      if (day > maxDay) return true;
+                    }
+                    return false;
+                  }
+                : undefined
+            }
             initialFocus
             locale={es}
           />

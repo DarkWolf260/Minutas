@@ -11,7 +11,8 @@ import type {
   QuotedWhatsAppMessage,
   WhatsAppMessage,
   WhatsAppStatus,
-  BotState
+  BotState,
+  NativeScheduledMessage
 } from '../types';
 
 let globalIsOffline = false;
@@ -633,6 +634,100 @@ export function useWhatsAppBot(customUrl?: string) {
     }
   }, [apiUrl, currentWorkspace]);
 
+  const scheduleMessage = useCallback(async (
+    chatId: string,
+    message: string,
+    scheduledTime: Date,
+    media?: { id?: string; local_blob_id?: string; url: string; name?: string; description?: string }[]
+  ) => {
+    const processedMedia = media
+      ? await Promise.all(
+          media.map(async (item) => {
+            try {
+              const base64Url = await convertPhotoToBase64(item.id || '', item.url, item.local_blob_id);
+              return { ...item, url: base64Url };
+            } catch {
+              return item;
+            }
+          })
+        )
+      : undefined;
+
+    const response = await safeBotFetch(`${apiUrl}/api/whatsapp/schedule`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(currentWorkspace ? { 'x-workspace-id': currentWorkspace } : {})
+      },
+      body: JSON.stringify({
+        chatId,
+        message,
+        media: processedMedia,
+        scheduledTime: scheduledTime.toISOString(),
+        workspaceId: currentWorkspace
+      })
+    });
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.error || 'No se pudo programar el mensaje en WhatsApp');
+    }
+    return data as {
+      success: boolean;
+      messageIds?: string[];
+      scheduledTimestampS: number;
+      scheduledTime: string;
+      mediaScheduledCount?: number;
+      mediaSkipped?: boolean;
+    };
+  }, [apiUrl, currentWorkspace]);
+
+  const getScheduledMessages = useCallback(async (chatId?: string): Promise<NativeScheduledMessage[]> => {
+    const params = new URLSearchParams();
+    if (chatId) params.set('chatId', chatId);
+    if (currentWorkspace) params.set('workspace', currentWorkspace);
+    const qs = params.toString() ? `?${params.toString()}` : '';
+
+    const response = await safeBotFetch(`${apiUrl}/api/whatsapp/scheduled${qs}`, {
+      method: 'GET',
+      cache: 'no-store',
+      headers: {
+        ...(currentWorkspace ? { 'x-workspace-id': currentWorkspace } : {})
+      }
+    });
+
+    if (!response.ok) {
+      const errData = await response.json().catch(() => ({}));
+      throw new Error(errData.error || 'No se pudieron consultar los mensajes programados');
+    }
+
+    const data = await response.json();
+    return Array.isArray(data) ? data : [];
+  }, [apiUrl, currentWorkspace]);
+
+  const cancelScheduledMessage = useCallback(async (chatId: string, messageId: string): Promise<void> => {
+    const params = new URLSearchParams();
+    if (chatId) params.set('chatId', chatId);
+    if (currentWorkspace) params.set('workspace', currentWorkspace);
+    const qs = params.toString() ? `?${params.toString()}` : '';
+
+    const response = await safeBotFetch(
+      `${apiUrl}/api/whatsapp/schedule/${encodeURIComponent(messageId)}${qs}`,
+      {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(currentWorkspace ? { 'x-workspace-id': currentWorkspace } : {})
+        }
+      }
+    );
+
+    if (!response.ok) {
+      const errData = await response.json().catch(() => ({}));
+      throw new Error(errData.error || 'No se pudo cancelar el mensaje programado');
+    }
+  }, [apiUrl, currentWorkspace]);
+
   // Polling for status with dynamic interval
   useEffect(() => {
     let timeoutId: NodeJS.Timeout;
@@ -1140,6 +1235,9 @@ export function useWhatsAppBot(customUrl?: string) {
     loadChats,
     fetchChatMessages,
     sendMessage,
+    scheduleMessage,
+    getScheduledMessages,
+    cancelScheduledMessage,
     logout,
     restartBot,
     claimWorkspace,
@@ -1157,6 +1255,9 @@ export function useWhatsAppBot(customUrl?: string) {
     loadChats,
     fetchChatMessages,
     sendMessage,
+    scheduleMessage,
+    getScheduledMessages,
+    cancelScheduledMessage,
     logout,
     restartBot,
     claimWorkspace,
