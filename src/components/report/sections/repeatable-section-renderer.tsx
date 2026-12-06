@@ -4,6 +4,7 @@ import { PlusCircle, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import { FIELD_ACTION_BUTTON } from '@/lib/ui/field-styles';
 import {
     SectionConfig,
     form_dataRecord,
@@ -126,7 +127,7 @@ export function RepeatableSectionRenderer(props: SectionRendererProps) {
                                     type="button"
                                     variant="ghost"
                                     size="icon"
-                                    className="h-11 w-11 md:h-9 md:w-9 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0"
+                                    className="h-11 w-11 md:h-9 md:w-9 rounded-[8px] text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0"
                                     onClick={() => remove(index)}
                                 >
                                     <Trash2 className="h-4 w-4" />
@@ -140,7 +141,7 @@ export function RepeatableSectionRenderer(props: SectionRendererProps) {
                         type="button"
                         variant="outline"
                         onClick={() => append(defaultSingleFieldItem)}
-                        className="h-11 md:h-9 rounded-lg border-[hsl(214_24%_80%)] dark:border-border bg-white dark:bg-background px-3.5 text-sm font-medium text-foreground hover:border-primary/50 hover:bg-primary/5 hover:text-primary shadow-none"
+                        className={FIELD_ACTION_BUTTON}
                     >
                         <PlusCircle className="h-4 w-4 text-primary" />
                         <span>
@@ -179,7 +180,7 @@ export function RepeatableSectionRenderer(props: SectionRendererProps) {
                 {fields.map((field, index) => (
                     <div
                         key={field.id}
-                        className="p-4 rounded-lg border border-border/80 bg-muted/20 flex flex-col gap-3"
+                        className="p-4 rounded-[8px] border border-border/80 bg-muted/20 flex flex-col gap-3"
                     >
                         <div className="flex items-center justify-between">
                             <h4 className="text-sm font-semibold text-foreground">
@@ -196,7 +197,7 @@ export function RepeatableSectionRenderer(props: SectionRendererProps) {
                                     type="button"
                                     variant="ghost"
                                     size="icon"
-                                    className="h-8 w-8 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 -mr-1.5 -mt-1.5"
+                                    className="h-8 w-8 rounded-[8px] text-muted-foreground hover:text-destructive hover:bg-destructive/10 -mr-1.5 -mt-1.5"
                                     onClick={() => remove(index)}
                                 >
                                     <Trash2 className="h-4 w-4" />
@@ -302,7 +303,7 @@ export function RepeatableSectionRenderer(props: SectionRendererProps) {
                     type="button"
                     variant="outline"
                     onClick={() => append(defaultItem)}
-                    className="h-11 md:h-9 rounded-lg border-[hsl(214_24%_80%)] dark:border-border bg-white dark:bg-background px-3.5 text-sm font-medium text-foreground hover:border-primary/50 hover:bg-primary/5 hover:text-primary shadow-none"
+                    className={FIELD_ACTION_BUTTON}
                 >
                     <PlusCircle className="h-4 w-4 text-primary" />
                     <span>

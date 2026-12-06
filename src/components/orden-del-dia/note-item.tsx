@@ -42,7 +42,7 @@ export const NoteItem: React.FC<NoteItemProps> = React.memo(({
   return (
     <div className="flex gap-2 items-start animate-in fade-in slide-in-from-top-1 duration-200">
       <Textarea
-        className="flex-1 min-h-[40px] text-xs font-mono py-2 px-3 bg-muted/20 border-muted/30 focus-visible:ring-primary/20 resize-none scrollbar-none rounded-md"
+        className="flex-1 min-h-11 md:min-h-9 text-xs font-mono resize-none scrollbar-none"
         placeholder="Contenido de la nota..."
         value={localContent}
         rows={1}

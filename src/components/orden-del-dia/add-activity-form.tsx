@@ -59,23 +59,24 @@ export const AddActivityForm: React.FC<AddActivityFormProps> = ({
 
   return (
     <div className="p-4 border-b bg-muted/10">
-      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-        <div className="sm:col-span-4 space-y-1">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="w-full sm:w-[215px] shrink-0 space-y-1">
           <Label className="text-[10px] font-semibold uppercase text-muted-foreground ml-1">Fecha</Label>
           <DatePicker 
             value={format(date, 'yyyy-MM-dd')} 
-            onChange={(val) => setDate(new Date(val + 'T00:00:00'))} 
+            onChange={(val) => setDate(new Date(val + 'T00:00:00'))}
+            className="w-full"
           />
         </div>
-        <div className="sm:col-span-3 space-y-1">
+        <div className="w-full sm:w-[155px] shrink-0 space-y-1">
           <Label className="text-[10px] font-semibold uppercase text-muted-foreground ml-1">Hora</Label>
-          <TimeHlvInput value={time} onChange={setTime} className="h-9 text-xs" />
+          <TimeHlvInput value={time} onChange={setTime} />
         </div>
-        <div className="sm:col-span-5 flex gap-2 items-end">
+        <div className="flex w-full sm:w-auto sm:ml-auto gap-2 items-end shrink-0">
           <Button 
             onClick={handleSubmit} 
             disabled={!text || !time} 
-            className="w-full sm:w-auto h-9 px-6 rounded-xl font-bold gap-2 text-xs"
+            className="flex-1 sm:flex-none h-11 md:h-9 px-4 rounded-[8px] font-bold gap-1.5 text-xs"
           >
             {editingActivity ? <Save className="h-3.5 w-3.5" /> : <PlusCircle className="h-3.5 w-3.5" />}
             {editingActivity ? 'Guardar' : 'Añadir'}
@@ -84,7 +85,7 @@ export const AddActivityForm: React.FC<AddActivityFormProps> = ({
             <Button 
               variant="outline" 
               onClick={onCancelEdit} 
-              className="h-9 px-4 rounded-xl font-bold gap-2 text-xs"
+              className="h-11 md:h-9 px-3 rounded-[8px] font-bold gap-1.5 text-xs"
             >
               <X className="h-3.5 w-3.5" />Cancelar
             </Button>
@@ -97,7 +98,7 @@ export const AddActivityForm: React.FC<AddActivityFormProps> = ({
           value={text} 
           onChange={(e) => setText(e.target.value)} 
           autoSize={false}
-          className="h-28 rounded-xl text-sm" 
+          className="h-20 text-sm" 
         />
       </div>
     </div>

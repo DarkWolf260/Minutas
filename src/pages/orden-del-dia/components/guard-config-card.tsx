@@ -52,50 +52,64 @@ export const GuardConfigCard = ({
 
   return (
     <Card className="w-full border shadow-xs bg-card/90 backdrop-blur-xs rounded-2xl overflow-hidden">
-      <div className="p-3.5 sm:p-4 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
-        {/* Left: Indicator & Status */}
-        <div className="flex items-center gap-3 shrink-0">
-          <div
-            className={cn(
-              'flex h-9 w-9 items-center justify-center rounded-xl transition-colors shrink-0',
-              guardiaAbierta
-                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                : 'bg-primary/10 text-primary'
-            )}
-          >
-            {guardiaAbierta ? <Lock className="h-4 w-4" /> : <Shield className="h-4 w-4" />}
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
-                Configuración de Guardia
-              </h3>
-              {guardiaAbierta && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Activa ({duracionActual}h)
-                </span>
+      <div className="p-4 space-y-3.5">
+        {/* Top Row: Indicator, Status & Open Action */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className={cn(
+                'flex h-9 w-9 items-center justify-center rounded-xl transition-colors shrink-0',
+                guardiaAbierta
+                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                  : 'bg-primary/10 text-primary'
               )}
-              {!guardiaAbierta && !idGuardiaSeleccionada && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                  Sin seleccionar
-                </span>
-              )}
+            >
+              {guardiaAbierta ? <Lock className="h-4 w-4" /> : <Shield className="h-4 w-4" />}
             </div>
-            <p className="text-[11px] text-muted-foreground line-clamp-1">
-              {guardiaAbierta
-                ? `Guardia operativa de ${duracionActual} horas (${periodo}) protegida`
-                : idGuardiaSeleccionada
-                ? `Guardia de ${duracionActual}h: ${periodo}`
-                : `Selecciona la guardia de servicio (${duracionActual}h: ${periodo})`}
-            </p>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
+                  Configuración de Guardia
+                </h3>
+                {guardiaAbierta && (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    Activa ({duracionActual}h)
+                  </span>
+                )}
+                {!guardiaAbierta && !idGuardiaSeleccionada && (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                    Sin seleccionar
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] text-muted-foreground truncate">
+                {guardiaAbierta
+                  ? `Guardia operativa de ${duracionActual} horas (${periodo}) protegida`
+                  : idGuardiaSeleccionada
+                  ? `Guardia de ${duracionActual}h: ${periodo}`
+                  : `Selecciona la guardia de servicio (${duracionActual}h: ${periodo})`}
+              </p>
+            </div>
           </div>
+
+          {!guardiaAbierta && (
+            <Button
+              onClick={manejarAbrirGuardia}
+              disabled={!idGuardiaSeleccionada}
+              size="sm"
+              className="h-9 px-4 rounded-[8px] gap-2 bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs font-bold text-xs cursor-pointer transition-all active:scale-95 shrink-0"
+            >
+              <Play className="h-3.5 w-3.5 fill-current" />
+              Abrir Guardia
+            </Button>
+          )}
         </div>
 
-        {/* Right: Selectors & Open Action */}
-        <div className="flex flex-wrap items-center gap-3">
+        {/* Bottom Row: 3 Equal Columns */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {/* Guardia Select */}
-          <div className="flex flex-col gap-1 min-w-[140px] flex-1 sm:flex-none">
+          <div className="flex flex-col gap-1">
             <Label htmlFor="guard-select" className="text-[10px] uppercase font-bold text-muted-foreground ml-1">
               Guardia de Turno
             </Label>
@@ -107,12 +121,12 @@ export const GuardConfigCard = ({
               <SelectTrigger
                 id="guard-select"
                 className={cn(
-                  'h-9 rounded-xl text-xs font-semibold shadow-2xs transition-all',
+                  'font-semibold',
                   guardiaAbierta
                     ? 'bg-muted opacity-80'
                     : !idGuardiaSeleccionada
-                    ? 'bg-background border-primary/40 ring-1 ring-primary/20'
-                    : 'bg-background'
+                    ? 'border-primary/50 ring-1 ring-primary/20'
+                    : ''
                 )}
               >
                 <SelectValue placeholder="Selecciona guardia..." />
@@ -128,7 +142,7 @@ export const GuardConfigCard = ({
           </div>
 
           {/* Duración Select */}
-          <div className="flex flex-col gap-1 min-w-[115px] flex-1 sm:flex-none">
+          <div className="flex flex-col gap-1">
             <Label htmlFor="duracion-select" className="text-[10px] uppercase font-bold text-muted-foreground ml-1">
               Duración
             </Label>
@@ -140,8 +154,8 @@ export const GuardConfigCard = ({
               <SelectTrigger
                 id="duracion-select"
                 className={cn(
-                  'h-9 rounded-xl text-xs font-semibold shadow-2xs',
-                  guardiaAbierta ? 'bg-muted opacity-80' : 'bg-background'
+                  'font-semibold',
+                  guardiaAbierta && 'bg-muted opacity-80'
                 )}
               >
                 <SelectValue placeholder="Duración..." />
@@ -158,7 +172,7 @@ export const GuardConfigCard = ({
           </div>
 
           {/* Periodo DatePicker */}
-          <div className="flex flex-col gap-1 min-w-[140px] flex-1 sm:flex-none">
+          <div className="flex flex-col gap-1">
             <Label htmlFor="periodo" className="text-[10px] uppercase font-bold text-muted-foreground ml-1">
               Fecha Inicio
             </Label>
@@ -167,27 +181,9 @@ export const GuardConfigCard = ({
               value={parsePeriodToDate(periodo)}
               onChange={manejarCambioFecha}
               disabled={guardiaAbierta}
-              className={cn(
-                'h-9 rounded-xl text-xs shadow-2xs',
-                guardiaAbierta ? 'bg-muted opacity-80' : 'bg-background'
-              )}
+              className={cn(guardiaAbierta && 'bg-muted opacity-80')}
             />
           </div>
-
-          {/* Abrir Guardia Button */}
-          {!guardiaAbierta && (
-            <div className="flex flex-col justify-end mt-auto pt-4 sm:pt-0">
-              <Button
-                onClick={manejarAbrirGuardia}
-                disabled={!idGuardiaSeleccionada}
-                size="sm"
-                className="h-9 px-4 rounded-xl gap-2 bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs font-bold text-xs cursor-pointer transition-all active:scale-95"
-              >
-                <Play className="h-3.5 w-3.5 fill-current" />
-                Abrir Guardia
-              </Button>
-            </div>
-          )}
         </div>
       </div>
     </Card>

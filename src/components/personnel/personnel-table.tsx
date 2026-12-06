@@ -196,7 +196,7 @@ export function PersonnelTable({
           {departments.length > 0 && (
             <div className="w-full sm:w-[220px]">
               <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
-                <SelectTrigger className="w-full h-10">
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder="Departamento" />
                 </SelectTrigger>
                 <SelectContent>
@@ -217,7 +217,7 @@ export function PersonnelTable({
               variant="ghost"
               size="sm"
               onClick={resetFilters}
-              className="h-10 px-3 text-xs gap-1.5 text-muted-foreground hover:text-foreground shrink-0"
+              className="h-11 md:h-9 rounded-[8px] px-3 text-xs gap-1.5 text-muted-foreground hover:text-foreground shrink-0"
               title="Restablecer todos los filtros"
             >
               <X className="h-3.5 w-3.5" />

@@ -268,11 +268,11 @@ export function ReporteGenerar({ hook }: ReporteGenerarProps) {
               </ScrollArea>
             ) : (
               <div className="space-y-2 flex-1 flex flex-col md:min-h-0">
-                <ScrollArea className="flex-1 md:min-h-0 min-h-[220px] rounded-xl border-muted/50 bg-background focus-within:ring-2 focus-within:ring-orange-500/30 transition-all">
+                <ScrollArea className="flex-1 md:min-h-0 min-h-[220px] rounded-[8px] border border-[hsl(var(--field-border))] bg-[hsl(var(--field-bg))] focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-[border-color,box-shadow]">
                   <Textarea
                     id="stats"
                     placeholder="Las estadísticas se generarán automáticamente al presionar 'Actualizar'..."
-                    className="min-h-[220px] h-full w-full font-mono text-xs leading-relaxed resize-none border-none focus-visible:ring-0 shadow-none bg-transparent p-3"
+                    className="min-h-[220px] h-full w-full font-mono text-xs leading-relaxed resize-none border-none focus-visible:ring-0 focus-visible:border-transparent shadow-none bg-transparent p-3"
                     value={estadisticasLocal}
                     onChange={(e) => setEstadisticasLocal(e.target.value)}
                   />
@@ -322,13 +322,13 @@ export function ReporteGenerar({ hook }: ReporteGenerarProps) {
                 <div className="flex gap-2">
                   <Textarea
                     placeholder="Ej: Se inicia la guardia preventiva..."
-                    className="h-10 min-h-[40px] py-2 resize-none border border-muted/50 focus-visible:ring-primary/30"
+                    className="min-h-11 md:min-h-9 py-2 resize-none"
                     value={nuevaNovedadTexto}
                     onChange={(e) => setNuevaNovedadTexto(e.target.value)}
                   />
                   <Button
                     onClick={manejarAgregarNovedadManual}
-                    className="h-10 px-4 font-bold shadow-sm"
+                    className="h-11 md:h-9 rounded-[8px] px-4 font-bold shadow-sm shrink-0"
                     variant={idEditandoManual ? "default" : "secondary"}
                     aria-label={idEditandoManual ? "Guardar cambios de novedad manual" : "Agregar novedad manual"}
                     title={idEditandoManual ? "Guardar cambios" : "Agregar novedad manual"}
@@ -339,7 +339,7 @@ export function ReporteGenerar({ hook }: ReporteGenerarProps) {
                     <Button
                       variant="ghost"
                       onClick={manejarCancelarEdicion}
-                      className="h-10 w-10 p-0 text-muted-foreground"
+                      className="h-11 w-11 md:h-9 md:w-9 rounded-[8px] p-0 text-muted-foreground shrink-0"
                       aria-label="Cancelar edición"
                       title="Cancelar edición"
                     >

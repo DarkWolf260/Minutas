@@ -6,6 +6,7 @@ import { es } from 'date-fns/locale';
 import { Calendar as CalendarIcon } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
+import { FIELD_CONTROL_BASE } from '@/lib/ui/field-styles';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -44,7 +45,8 @@ export const DatePicker = React.forwardRef<HTMLButtonElement, DatePickerProps>(
             ref={ref}
             variant={'outline'}
             className={cn(
-              'report-date-trigger w-full justify-start text-left font-normal',
+              'report-date-trigger w-full justify-start text-left font-normal shadow-none hover:bg-[hsl(var(--field-bg))] hover:border-primary/50',
+              FIELD_CONTROL_BASE,
               !date && 'text-muted-foreground',
               className
             )}
@@ -53,7 +55,7 @@ export const DatePicker = React.forwardRef<HTMLButtonElement, DatePickerProps>(
             name={name}
             id={id}
           >
-            <CalendarIcon className="mr-2 h-4 w-4" />
+            <CalendarIcon className="h-4 w-4 text-muted-foreground" />
             {date ? (
               (() => {
                 const formatted = format(date, 'dd/MMMM/yyyy', { locale: es });

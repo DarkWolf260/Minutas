@@ -22,7 +22,6 @@ export const UnitForm = ({ newUnitName, setNewUnitName, onAdd }: UnitFormProps) 
             placeholder="Ej: Alpha 3, Moto 12..."
             value={newUnitName}
             onChange={(e) => setNewUnitName(e.target.value)}
-            className="h-10 bg-muted/5 focus:bg-background transition-all"
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault();
@@ -33,7 +32,7 @@ export const UnitForm = ({ newUnitName, setNewUnitName, onAdd }: UnitFormProps) 
           <Button
             type="button"
             onClick={onAdd}
-            className="h-10 px-4 gap-2"
+            className="h-11 md:h-9 rounded-[8px] px-4 gap-2 shrink-0"
           >
             <PlusCircle className="h-4 w-4" />
             <span>Añadir</span>

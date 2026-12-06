@@ -23,7 +23,7 @@ export default function ReporteFinalPage() {
   } = hook;
 
   return (
-    <div className="flex flex-col min-h-screen md:h-full bg-background overflow-y-auto md:overflow-hidden relative">
+    <div className="flex flex-col min-h-full md:h-full md:min-h-0 bg-background overflow-y-auto md:overflow-hidden relative">
       {/* Botón flotante móvil para generar reporte */}
       {tabActiva === 'generate' && (
         <div className="sm:hidden fixed bottom-24 right-6 z-[60] animate-in fade-in zoom-in duration-300 ease-out">
@@ -40,8 +40,8 @@ export default function ReporteFinalPage() {
         </div>
       )}
 
-      <Tabs value={tabActiva} onValueChange={setTabActiva} className="flex-1 flex flex-col md:overflow-hidden">
-        <div className="max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-10 pt-6 pb-32 sm:pb-10 flex flex-col md:flex-1 md:min-h-0">
+      <Tabs value={tabActiva} onValueChange={setTabActiva} className="flex-1 min-h-0 flex flex-col md:overflow-hidden">
+        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-32 sm:pb-6 flex flex-col md:flex-1 md:min-h-0">
           
           {/* Cabecera */}
           <ReporteHeader hook={hook} isMobile={isMobile} />

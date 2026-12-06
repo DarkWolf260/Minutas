@@ -40,9 +40,9 @@ export default function OrdenDelDiaPage() {
   }
 
   return (
-    <div className="flex flex-col min-h-screen md:h-full bg-background overflow-y-auto md:overflow-hidden relative">
-      <div className="flex-1 flex flex-col md:h-full md:overflow-hidden">
-        <div className="pt-6 pb-24 md:pb-6 px-4 sm:px-6 lg:px-10 w-full max-w-[1600px] mx-auto md:h-full flex flex-col gap-6 min-h-0">
+    <div className="flex flex-col min-h-full md:h-full md:min-h-0 bg-background overflow-y-auto md:overflow-hidden relative">
+      <div className="flex-1 flex flex-col min-h-0 md:h-full md:overflow-hidden">
+        <div className="pt-4 sm:pt-6 pb-24 md:pb-5 px-4 sm:px-6 lg:px-8 w-full max-w-7xl mx-auto md:h-full flex flex-col gap-4 sm:gap-5 min-h-0">
           {/* Cabecera */}
           <OrdenHeader
             guardiaAbierta={guardiaAbierta}
@@ -51,9 +51,9 @@ export default function OrdenDelDiaPage() {
           />
 
           {/* Área Principal (Formulario con Configuración Integrada, o Estado Vacío) */}
-          <div className="flex-1 min-h-0">
+          <div className="flex-1 min-h-0 flex flex-col">
             {idGuardiaSeleccionada ? (
-              <div className="h-full">
+              <div className="flex-1 min-h-0 h-full">
                 <OrdenDelDiaForm
                   ref={formRef}
                   selectedGuard={idGuardiaSeleccionada}

@@ -51,7 +51,7 @@ export const PersonnelFormFields = ({ hook, roles, departments }: PersonnelFormF
             Jerarquía *
           </Label>
           <Select value={rank} onValueChange={setRank}>
-            <SelectTrigger id="rank" name="rank" className="bg-background/50 backdrop-blur-sm border-muted-foreground/20 hover:border-primary/50 transition-colors">
+            <SelectTrigger id="rank" name="rank">
               <SelectValue placeholder="Seleccionar jerarquía..." />
             </SelectTrigger>
             <SelectContent>
@@ -77,7 +77,6 @@ export const PersonnelFormFields = ({ hook, roles, departments }: PersonnelFormF
             onChange={(e) => setName(e.target.value)}
             placeholder="Ej. Juan Pérez"
             autoComplete="name"
-            className="bg-background/50 backdrop-blur-sm border-muted-foreground/20 hover:border-primary/50 transition-colors"
           />
         </div>
 
@@ -92,7 +91,6 @@ export const PersonnelFormFields = ({ hook, roles, departments }: PersonnelFormF
             name="cedula" 
             value={cedula} 
             onChange={setCedula}
-            className="bg-background/50 backdrop-blur-sm border-muted-foreground/20 hover:border-primary/50 transition-colors"
           />
         </div>
 
@@ -103,7 +101,7 @@ export const PersonnelFormFields = ({ hook, roles, departments }: PersonnelFormF
             Sexo
           </Label>
           <Select value={sex} onValueChange={(v) => setSex(v as 'M' | 'F' | 'none')}>
-            <SelectTrigger id="sex" name="sex" className="bg-background/50 backdrop-blur-sm border-muted-foreground/20 hover:border-primary/50 transition-colors">
+            <SelectTrigger id="sex" name="sex">
               <SelectValue placeholder="Seleccionar sexo..." />
             </SelectTrigger>
             <SelectContent>
@@ -121,7 +119,10 @@ export const PersonnelFormFields = ({ hook, roles, departments }: PersonnelFormF
 
         {/* Cargo Formal */}
         <div className="space-y-2">
-          <Label htmlFor="role">Cargo Institucional</Label>
+          <Label htmlFor="role" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+            <Briefcase className="h-3 w-3" />
+            Cargo Institucional
+          </Label>
           <Select value={role_id} onValueChange={setrole_id}>
             <SelectTrigger id="role" name="role">
               <SelectValue placeholder="Seleccionar cargo..." />
@@ -148,7 +149,7 @@ export const PersonnelFormFields = ({ hook, roles, departments }: PersonnelFormF
             Departamento
           </Label>
           <Select value={department} onValueChange={setDepartment}>
-            <SelectTrigger id="department" name="department" className="bg-background/50 backdrop-blur-sm border-muted-foreground/20 hover:border-primary/50 transition-colors">
+            <SelectTrigger id="department" name="department">
               <SelectValue placeholder="Seleccionar departamento..." />
             </SelectTrigger>
             <SelectContent>
@@ -171,7 +172,7 @@ export const PersonnelFormFields = ({ hook, roles, departments }: PersonnelFormF
             Estado
           </Label>
           <Select value={status} onValueChange={(v) => setStatus(v as PersonnelStatus)}>
-            <SelectTrigger id="status" name="status" className="bg-background/50 backdrop-blur-sm border-muted-foreground/20 hover:border-primary/50 transition-colors">
+            <SelectTrigger id="status" name="status">
               <SelectValue placeholder="Seleccionar estado..." />
             </SelectTrigger>
             <SelectContent>
@@ -197,7 +198,6 @@ export const PersonnelFormFields = ({ hook, roles, departments }: PersonnelFormF
             onChange={(e) => setTitulo(e.target.value)}
             placeholder="Ej. Lcdo., T.S.U., etc."
             autoComplete="off"
-            className="bg-background/50 backdrop-blur-sm border-muted-foreground/20 hover:border-primary/50 transition-colors"
           />
         </div>
       </div>

@@ -109,10 +109,10 @@ export function GuardAssignmentPanel({
                       value={newGuardName}
                       onChange={(e) => setNewGuardName(e.target.value)}
                       placeholder="Ej. A, B, C..."
-                      className="uppercase bg-background h-9 text-sm"
+                      className="uppercase"
                       maxLength={10}
                     />
-                    <Button size="icon" onClick={handleAddGuard} className="shrink-0 h-9 w-9">
+                    <Button size="icon" onClick={handleAddGuard} className="shrink-0 h-11 w-11 md:h-9 md:w-9 rounded-[8px]">
                       <PlusCircle className="h-4 w-4" />
                     </Button>
                   </div>

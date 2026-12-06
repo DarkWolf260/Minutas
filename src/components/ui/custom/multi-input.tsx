@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { X } from 'lucide-react';
 import { cn, normalizeString } from '@/lib/utils';
+import { FIELD_SURFACE, FIELD_COMBOBOX_SIZE, FIELD_FOCUS_WITHIN } from '@/lib/ui/field-styles';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
@@ -101,7 +102,10 @@ export const MultiInput = forwardRef<HTMLInputElement, MultiInputProps>(
             aria-haspopup="listbox"
             aria-controls="multi-input-options"
             className={cn(
-              'flex flex-wrap items-center gap-2 rounded-md border border-input p-1.5 min-h-10 relative bg-background',
+              'flex flex-wrap items-center relative',
+              FIELD_SURFACE,
+              FIELD_COMBOBOX_SIZE,
+              FIELD_FOCUS_WITHIN,
               disabled && 'cursor-not-allowed opacity-50 bg-muted',
               className // Apply className to container
             )}
@@ -143,7 +147,7 @@ export const MultiInput = forwardRef<HTMLInputElement, MultiInputProps>(
               onKeyDown={handleKeyDown}
               placeholder={placeholder}
               disabled={disabled}
-              className="flex-1 border-0 shadow-none focus-visible:ring-0 p-0 h-8 bg-transparent min-w-[100px]"
+              className="flex-1 border-0 shadow-none rounded-none focus-visible:ring-0 focus-visible:border-transparent p-0 h-[1.875rem] md:h-[1.625rem] bg-transparent min-w-[100px]"
               name={name}
               id={id}
             />

@@ -108,7 +108,7 @@ function SortableStaffItem({
                 placeholder="Observación..."
                 value={member.observation || ''}
                 onChange={(e) => onUpdateMember({ ...member, observation: e.target.value })}
-                className="h-8 text-xs bg-background/50 border-border/60 focus-visible:ring-1 focus-visible:ring-primary/30 w-full rounded-lg"
+                className="h-9 md:h-8 text-xs w-full"
               />
             </div>
           )}
@@ -193,9 +193,9 @@ export const StaffListEditor = React.memo(({
           </span>
         )}
       </div>
-      <div className="rounded-xl border bg-card shadow-2xs overflow-hidden" ref={containerRef}>
+      <div className="rounded-[8px] border border-[hsl(var(--field-border))] bg-[hsl(var(--field-bg))] overflow-hidden" ref={containerRef}>
         {canAdd && (
-          <div className="p-1 border-b bg-muted/30">
+          <div className="border-b border-border/60">
             <Popover open={open} onOpenChange={setOpen}>
               <PopoverAnchor asChild>
                 <div className="relative group/input">
@@ -212,7 +212,7 @@ export const StaffListEditor = React.memo(({
                       if (!open) setOpen(true);
                     }}
                     placeholder={`Añadir ${label}...`}
-                    className="h-9 px-3 bg-muted/20 border-none shadow-none focus-visible:ring-1 focus-visible:ring-primary/20 rounded-none transition-all placeholder:text-muted-foreground/40 placeholder:font-medium"
+                    className="border-0 shadow-none rounded-none focus-visible:ring-0 focus-visible:border-transparent placeholder:text-muted-foreground/60"
                   />
                 </div>
               </PopoverAnchor>
