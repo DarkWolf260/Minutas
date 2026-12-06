@@ -125,7 +125,13 @@ export const FormLayout = ({
           }
           const section = sectionsById[chunk];
           if (!section) return null;
-          const condVal = section.condition ? allFormValues?.[section.condition.field_id] : undefined;
+          const condFieldId = section.condition?.field_id;
+          const isEstatusCond = !!condFieldId && (condFieldId.toLowerCase() === 'estatus' || condFieldId.toLowerCase() === 'status');
+          const condVal = condFieldId
+            ? isEstatusCond
+              ? (controlledValues?.Estatus ?? allFormValues?.Estatus ?? allFormValues?.[condFieldId] ?? predefinedValues?.Estatus ?? 'En proceso')
+              : allFormValues?.[condFieldId]
+            : undefined;
           const targetCondVal = section.condition?.target_field_id
             ? allFormValues?.[section.condition.target_field_id]
             : undefined;

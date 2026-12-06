@@ -47,7 +47,7 @@ export const ViewerContent = ({
               config={config}
               initialData={clonedInitialData}
               onSubmit={() => { }} 
-              disabled={isFinalizado}
+              disabled={false}
               onDataChange={onDataChange}
               controlledValues={{ 
                 Estatus: status,

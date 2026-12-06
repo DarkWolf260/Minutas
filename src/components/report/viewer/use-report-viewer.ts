@@ -58,7 +58,11 @@ export function useReportViewer({ report, onSave }: UseReportViewerProps) {
     }
   }, [report?.id, report?.form_data]);
 
-  const saveLogic = useCallback(async (form_data: Record<string, any>, customPhotos?: ReportPhoto[]) => {
+  const saveLogic = useCallback(async (
+    form_data: Record<string, any>,
+    customPhotos?: ReportPhoto[],
+    options?: { validateFinalizado?: boolean }
+  ) => {
     if (!report || !template) return;
 
     const borradorObj = (settings.orden_del_dia_draft as any) || (settings as any).ordenDelDiaDraft;
@@ -70,15 +74,17 @@ export function useReportViewer({ report, onSave }: UseReportViewerProps) {
     });
     const newTitle = String(form_data.titulo || form_data.title || resolveTemplateTitle(template.name, form_data, config));
 
-    const timeHlvFieldId = Object.keys(config.fields).find(id => config.fields[id]?.type === 'time-hlv') || 'Hora';
-    const timeHlvField = config.fields[timeHlvFieldId];
-    const allowSingle = (timeHlvField?.modifiers as unknown as string[])?.includes('single') || false;
+    if (options?.validateFinalizado && status === 'Finalizado') {
+      const timeHlvFieldId = Object.keys(config.fields).find(id => config.fields[id]?.type === 'time-hlv') || 'Hora';
+      const timeHlvField = config.fields[timeHlvFieldId];
+      const allowSingle = (timeHlvField?.modifiers as unknown as string[])?.includes('single') || false;
 
-    const hora = form_data[timeHlvFieldId];
-    const timeValidation = validateTimeHlv(hora, status === 'Finalizado', allowSingle);
-    if (!timeValidation.isValid && status === 'Finalizado') {
-      toast.error(timeValidation.error);
-      return;
+      const hora = form_data[timeHlvFieldId];
+      const timeValidation = validateTimeHlv(hora, true, allowSingle);
+      if (!timeValidation.isValid) {
+        toast.error(timeValidation.error);
+        return;
+      }
     }
 
     const updatedFormData = JSON.parse(JSON.stringify(form_data));
@@ -148,49 +154,18 @@ export function useReportViewer({ report, onSave }: UseReportViewerProps) {
       form_data = validData;
     }
     debouncedSave.cancel();
-    await saveLogic(form_data);
+    await saveLogic(form_data, undefined, { validateFinalizado: true });
   };
 
   const handleStatusChange = async (newStatus: 'En proceso' | 'Finalizado') => {
     if (!formRef.current) return;
-    
-    let form_data: Record<string, any> | null = null;
-    
-    if (newStatus === 'Finalizado') {
-      // Set Estatus temporarily to trigger required rules
-      const currentFormValues = formRef.current.getValues();
-      currentFormValues.Estatus = 'Finalizado';
-      
-      setStatus(newStatus);
-      
-      // Wait for React to render the new status and RHF to update rules
-      await new Promise(resolve => setTimeout(resolve, 150));
-      
-      form_data = await formRef.current.validate();
-      if (!form_data) {
-        setStatus('En proceso'); // Revert
-        return;
-      }
-      
-      const timeHlvFieldId = Object.keys(config.fields).find(id => config.fields[id]?.type === 'time-hlv') || 'Hora';
-      const timeHlvField = config.fields[timeHlvFieldId];
-      const allowSingle = (timeHlvField?.modifiers as unknown as string[])?.includes('single') || false;
 
-      const hora = form_data[timeHlvFieldId];
-      const timeValidation = validateTimeHlv(hora, true, allowSingle);
-      if (!timeValidation.isValid) {
-        toast.error(timeValidation.error);
-        setStatus('En proceso'); // Revert
-        return;
-      }
-    } else {
-      form_data = formRef.current.getValues();
-      setStatus(newStatus);
-    }
+    const form_data = formRef.current.getValues();
+    setStatus(newStatus);
     debouncedSave.cancel();
 
     if (!report || !template) return;
-    
+
     const borradorObj = (settings.orden_del_dia_draft as any) || (settings as any).ordenDelDiaDraft;
     const esJefeEncargado = borradorObj?.es_jefe_encargado ?? borradorObj?.esJefeEncargado;
 
@@ -200,6 +175,7 @@ export function useReportViewer({ report, onSave }: UseReportViewerProps) {
     });
     const newTitle = String(form_data.titulo || form_data.title || resolveTemplateTitle(template.name, form_data, config));
     const updatedFormData = JSON.parse(JSON.stringify(form_data));
+    updatedFormData.Estatus = newStatus;
     if (newStatus === 'Finalizado' && settings.active_guard_id) {
       updatedFormData._finalized_by_guard = settings.active_guard_id;
     }

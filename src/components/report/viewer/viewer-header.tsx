@@ -339,7 +339,7 @@ export const ViewerHeader = ({
           variant="secondary"
           size="sm"
           onClick={onSave}
-          disabled={isFinalizado || saveButtonText === 'Guardado'}
+          disabled={saveButtonText === 'Guardado'}
           className="h-9 px-3.5 text-xs sm:text-sm shadow-xs font-semibold"
         >
           {saveButtonText === 'Guardado' ? (
