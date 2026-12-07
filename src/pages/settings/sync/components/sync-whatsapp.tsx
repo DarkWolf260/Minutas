@@ -399,8 +399,16 @@ export function SyncWhatsApp() {
                 El dispositivo principal tiene el bot enlazado al área <strong>"{bot.status.activeWorkspace}"</strong>.
               </p>
               <p className="text-[11px] text-muted-foreground/80 max-w-[260px]">
-                Para interactuar con el bot, debes cambiar a esa misma área de trabajo o desvincularla en el dispositivo principal.
+                Para interactuar con el bot desde aquí, cambia a esa área o vincúlalo a tu área actual.
               </p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => bot.claimWorkspace(currentWorkspace)}
+                className="mt-2 border-emerald-500/30 text-emerald-600 hover:bg-emerald-500/10"
+              >
+                Vincular a esta área
+              </Button>
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center py-8 text-sm text-muted-foreground gap-3 px-4 text-center">

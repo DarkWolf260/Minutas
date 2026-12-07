@@ -549,7 +549,7 @@ export function useWhatsAppBot(customUrl?: string) {
           // If we are a remote client, load from the database
           try {
             const chatsId = `whatsapp_chats:${currentWorkspace}`;
-            let doc = await db.configs.findOne(chatsId).exec();
+            const doc = await db.configs.findOne(chatsId).exec();
 
             // Si aún no ha replicado en RxDB local, consultar directamente a Supabase
             if (!doc && isSupabaseConfigured) {
@@ -802,7 +802,7 @@ export function useWhatsAppBot(customUrl?: string) {
             updateBotState({ 
               isCloudActive: active,
               conflictBotUrl: null,
-              ...(!botState.isAvailable && isCloud ? {
+              ...(!botState.isAvailable && botState.isWorkspaceMatch && isCloud ? {
                 status: {
                   isReady: active,
                   needsAuth,
@@ -829,7 +829,7 @@ export function useWhatsAppBot(customUrl?: string) {
         updateBotState({ 
           isCloudActive: active,
           conflictBotUrl: null,
-          ...(!botState.isAvailable && isCloud ? {
+          ...(!botState.isAvailable && botState.isWorkspaceMatch && isCloud ? {
             status: {
               isReady: active,
               needsAuth,
@@ -863,7 +863,7 @@ export function useWhatsAppBot(customUrl?: string) {
         updateBotState({ 
           isCloudActive: active,
           conflictBotUrl: null,
-          ...(!botState.isAvailable && isCloud ? {
+          ...(!botState.isAvailable && botState.isWorkspaceMatch && isCloud ? {
             status: {
               isReady: active,
               needsAuth,
@@ -1167,7 +1167,7 @@ export function useWhatsAppBot(customUrl?: string) {
         }).catch(() => {});
 
         // Consultar en RxDB local
-        let doc = await db.configs.findOne(msgDocId).exec();
+        const doc = await db.configs.findOne(msgDocId).exec();
 
         // Si aún no ha replicado en RxDB local, consultar directamente a Supabase
         if (!doc && isSupabaseConfigured) {
@@ -1234,16 +1234,18 @@ export function useWhatsAppBot(customUrl?: string) {
   const finalAvailable = (state.isAvailable && state.isWorkspaceMatch) || (state.isCloudActive && isCloud) || (state.status.needsAuth && isCloud);
   const finalStatus = (state.isAvailable && state.isWorkspaceMatch)
     ? state.status
-    : isCloud
-      ? {
-          isReady: state.isCloudActive,
-          needsAuth: state.status.needsAuth,
-          qr: state.status.qr,
-          statusMessage: state.status.statusMessage || (state.isCloudActive ? 'Disponible en la Nube' : 'Servidor no disponible'),
-          activeWorkspace: currentWorkspace,
-          isWorkspaceMatch: true
-        }
-      : state.status;
+    : !state.isWorkspaceMatch
+      ? state.status
+      : isCloud
+        ? {
+            isReady: state.isCloudActive,
+            needsAuth: state.status.needsAuth,
+            qr: state.status.qr,
+            statusMessage: state.status.statusMessage || (state.isCloudActive ? 'Disponible en la Nube' : 'Servidor no disponible'),
+            activeWorkspace: currentWorkspace,
+            isWorkspaceMatch: true
+          }
+        : state.status;
 
   return useMemo(() => ({
     isAvailable: finalAvailable,

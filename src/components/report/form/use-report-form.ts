@@ -213,7 +213,7 @@ export function useReportForm({
   // 4. Initial Values Logic
   const getInitialValues = useCallback(
     (data?: form_dataRecord) => {
-      const safeClone = <T extends unknown>(v: T): T => {
+      const safeClone = <T,>(v: T): T => {
         if (v === undefined || v === null) return v;
         try {
           return JSON.parse(JSON.stringify(v));

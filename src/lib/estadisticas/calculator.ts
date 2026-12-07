@@ -32,7 +32,7 @@ export function calcularEstadisticasMensuales(
 
   const parseDateSafe = (ts: string) => {
     if (!ts) return new Date(NaN);
-    let d = new Date(ts);
+    const d = new Date(ts);
     if (!isNaN(d.getTime())) return d;
 
     const match = ts.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:,\s*(\d{1,2}):(\d{1,2}))?/);

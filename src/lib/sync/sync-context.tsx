@@ -192,7 +192,6 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
       unsubscribeRef.current?.();
       unsubscribeRef.current = null;
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated, syncConfig.role, syncConfig.channelId]);
 
   // ─── Public Actions ─────────────────────────────────────────────────

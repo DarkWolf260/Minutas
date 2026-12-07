@@ -273,7 +273,7 @@ export function parse(tokens: Token[]): TemplateParserResult {
                 }
                 idx++;
             } else if (token.type === 'section_start') {
-                let inner: Token[] = [];
+                const inner: Token[] = [];
                 const is_repeatable = !!token.is_repeatable;
                 const isSelfContained = !!token.is_self_contained;
                 const is_separator = !!token.is_separator;

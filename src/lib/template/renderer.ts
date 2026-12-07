@@ -552,7 +552,7 @@ function renderSection(
         .map((item: form_dataRecord, index: number) => {
 
             let itemContent = section.original_content || '';
-            let itemLayout = section.layout && section.layout.length > 0 ? section.layout : section.field_ids;
+            const itemLayout = section.layout && section.layout.length > 0 ? section.layout : section.field_ids;
 
             itemLayout.forEach((id: string) => {
                 if (id.startsWith('section_') || id.startsWith('sec_') || id.startsWith('cond_')) {

@@ -88,13 +88,13 @@ export const TimeHlvInput = forwardRef<HTMLInputElement, TimeHlvInputProps>(
 
       // Correct start time
       if (correctedDigits.length >= 2) {
-        let hours = parseInt(correctedDigits.slice(0, 2), 10);
+        const hours = parseInt(correctedDigits.slice(0, 2), 10);
         if (hours > 23) {
           correctedDigits = '23' + correctedDigits.slice(2);
         }
       }
       if (correctedDigits.length >= 4) {
-        let minutes = parseInt(correctedDigits.slice(2, 4), 10);
+        const minutes = parseInt(correctedDigits.slice(2, 4), 10);
         if (minutes > 59) {
           correctedDigits = correctedDigits.slice(0, 2) + '59' + correctedDigits.slice(4);
         }
@@ -103,13 +103,13 @@ export const TimeHlvInput = forwardRef<HTMLInputElement, TimeHlvInputProps>(
       // Correct end time if it's a range
       if (correctedDigits.length > 4) {
         if (correctedDigits.length >= 6) {
-          let endHours = parseInt(correctedDigits.slice(4, 6), 10);
+          const endHours = parseInt(correctedDigits.slice(4, 6), 10);
           if (endHours > 23) {
             correctedDigits = correctedDigits.slice(0, 4) + '23' + correctedDigits.slice(6);
           }
         }
         if (correctedDigits.length >= 8) {
-          let endMinutes = parseInt(correctedDigits.slice(6, 8), 10);
+          const endMinutes = parseInt(correctedDigits.slice(6, 8), 10);
           if (endMinutes > 59) {
             correctedDigits = correctedDigits.slice(0, 6) + '59';
           }

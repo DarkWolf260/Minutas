@@ -191,6 +191,8 @@ export function DatabaseProvider({ children, setupMode = false }: DatabaseProvid
           }
         } else {
           setCloudWorkspaces([]);
+          setCachedCloudIds([]);
+          localStorage.removeItem(STORAGE_KEY_CLOUD_IDS);
         }
       }
 
@@ -275,7 +277,7 @@ export function DatabaseProvider({ children, setupMode = false }: DatabaseProvid
         return filtered;
       });
     }
-  }, [isAuthenticated, currentWorkspace]);
+  }, [isAuthenticated, currentWorkspace, loading]);
 
   useEffect(() => {
     let mounted = true;
