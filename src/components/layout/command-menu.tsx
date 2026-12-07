@@ -258,9 +258,10 @@ export function CommandMenu() {
       keywords: ['sidebar', 'barra', 'lateral', 'expandir', 'colapsar', 'menú', 'toggle'],
     });
 
-    // Workspaces
-    if (workspaces && workspaces.length > 0) {
+    // Workspaces (solo si hay más de un área disponible)
+    if (workspaces && workspaces.length > 1) {
       workspaces.forEach((ws: string) => {
+        if (ws === currentWorkspace) return;
         list.push({
           id: `ws-${ws}`,
           label: `Cambiar a Área: ${ws}`,

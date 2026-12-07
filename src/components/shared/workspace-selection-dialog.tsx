@@ -27,6 +27,12 @@ export function WorkspaceSelectionDialog() {
   const [hasPrompted, setHasPrompted] = useState(false);
 
   useEffect(() => {
+    if (open) {
+      setSelectedWorkspace(currentWorkspace);
+    }
+  }, [open, currentWorkspace]);
+
+  useEffect(() => {
     const skip = localStorage.getItem('skip-workspace-selection') === 'true';
     const sessionPrompted = typeof window !== 'undefined' && sessionStorage.getItem('workspace-prompted-this-session') === 'true';
     

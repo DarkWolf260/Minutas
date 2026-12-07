@@ -31,7 +31,7 @@ export const NavUserMenu = ({ profile, analyst, displayName, displayDepartment, 
   const { theme, setTheme } = useTheme();
   const { isAuthenticated, signOut } = useAuth();
   const { isAdmin } = useAdmin();
-  const { workspaces, currentWorkspace, switchWorkspace } = useWorkspaceManager();
+  const { workspaces, cloudWorkspaces, currentWorkspace, switchWorkspace } = useWorkspaceManager();
   const navigate = useNavigate();
   const [showLogoutConfirm, setShowLogoutConfirm] = React.useState(false);
   const [avatarError, setAvatarError] = React.useState(false);
@@ -105,26 +105,30 @@ export const NavUserMenu = ({ profile, analyst, displayName, displayDepartment, 
               </Link>
             </DropdownMenuItem>
             
-            {workspaces && workspaces.length > 0 && (
+            {workspaces && workspaces.length > 1 && (
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger className="py-2.5 cursor-pointer flex w-full items-center text-orange-500 focus:text-orange-500 data-[state=open]:text-orange-500 data-[state=open]:bg-orange-500/10">
                   <Briefcase className="mr-3 h-4 w-4" />
                   <span className="text-sm font-medium">Áreas de Trabajo</span>
                 </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent className="w-56 mb-2">
-                  {workspaces.map((ws: string) => (
-                    <DropdownMenuItem
-                      key={ws}
-                      onClick={() => switchWorkspace(ws)}
-                      className={cn(
-                        "cursor-pointer py-2.5 flex items-center justify-between",
-                        currentWorkspace === ws ? "bg-primary/10 text-primary focus:bg-primary/20 focus:text-primary" : ""
-                      )}
-                    >
-                      <span className="text-sm font-medium truncate">{ws}</span>
-                      {currentWorkspace === ws && <span className="flex h-2 w-2 rounded-full bg-primary" />}
-                    </DropdownMenuItem>
-                  ))}
+                  {workspaces.map((ws: string) => {
+                    const cloudInfo = cloudWorkspaces?.find((cw: any) => cw.id === ws);
+                    const label = cloudInfo?.name || ws;
+                    return (
+                      <DropdownMenuItem
+                        key={ws}
+                        onClick={() => switchWorkspace(ws)}
+                        className={cn(
+                          "cursor-pointer py-2.5 flex items-center justify-between",
+                          currentWorkspace === ws ? "bg-primary/10 text-primary focus:bg-primary/20 focus:text-primary" : ""
+                        )}
+                      >
+                        <span className="text-sm font-medium truncate">{label}</span>
+                        {currentWorkspace === ws && <span className="flex h-2 w-2 rounded-full bg-primary" />}
+                      </DropdownMenuItem>
+                    );
+                  })}
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
             )}

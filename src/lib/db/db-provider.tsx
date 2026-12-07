@@ -1,11 +1,18 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { toast } from 'sonner';
 import { MinutasDatabase, getDatabase, closeDatabase, removeRxDatabase, getRxStorageDexie } from './db';
 import { startWorkspaceReplication, triggerCloudSync } from './replication';
 import { logger } from '../logger';
 import { DatabaseContext } from './db-context';
+import {
+  DEFAULT_LOCAL_WORKSPACE,
+  getVisibleWorkspaces,
+  isWorkspaceSwitchAllowed,
+  resolveAssignedCloudWorkspace,
+} from './workspace-access';
 import { cn } from '@/lib/utils';
 
 import { LoadingScreen } from '@/components/common/loading-screen';
@@ -20,7 +27,20 @@ interface DatabaseProviderProps {
 
 const STORAGE_KEY_ACTIVE = 'active-workspace';
 const STORAGE_KEY_LIST = 'workspaces-list';
-const DEFAULT_WORKSPACE = 'minutasdb';
+const STORAGE_KEY_CLOUD_IDS = 'cloud-workspaces-ids';
+const DEFAULT_WORKSPACE = DEFAULT_LOCAL_WORKSPACE;
+
+function readSavedCloudIds(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_CLOUD_IDS);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
 
 function wipeWorkspaceLocalData(workspaceId: string): Promise<void> {
   return new Promise((resolve) => {
@@ -79,60 +99,120 @@ function wipeWorkspaceLocalData(workspaceId: string): Promise<void> {
 
 export function DatabaseProvider({ children, setupMode = false }: DatabaseProviderProps) {
   const [db, setDb] = useState<MinutasDatabase | null>(null);
-  const [currentWorkspace, setCurrentWorkspace] = useState<string>(DEFAULT_WORKSPACE);
+  const [currentWorkspace, setCurrentWorkspace] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem(STORAGE_KEY_ACTIVE) || DEFAULT_WORKSPACE;
+    }
+    return DEFAULT_WORKSPACE;
+  });
   const [workspaces, setWorkspaces] = useState<string[]>([DEFAULT_WORKSPACE]);
   const [cloudWorkspaces, setCloudWorkspaces] = useState<any[]>([]);
+  const [cloudWorkspacesLoaded, setCloudWorkspacesLoaded] = useState(false);
+  const [cachedCloudIds, setCachedCloudIds] = useState<string[]>(() => readSavedCloudIds());
   const [error, setError] = useState<Error | null>(null);
   const [isSwitching, setIsSwitching] = useState(false);
   const replicationRef = React.useRef<any>(null);
 
   const { user, isAuthenticated, loading } = useAuth();
   const { fetchCloudWorkspaces } = useCloudWorkspaces();
-  
-  const isCloud = cloudWorkspaces.some(ws => ws.id === currentWorkspace);
 
-  // Load initial workspace list and active choice
+  const allowedCloudIds = useMemo(() => {
+    if (cloudWorkspaces.length > 0) {
+      return cloudWorkspaces.map((ws) => ws.id);
+    }
+    if (isAuthenticated && cachedCloudIds.length > 0) {
+      return cachedCloudIds;
+    }
+    return [];
+  }, [cloudWorkspaces, isAuthenticated, cachedCloudIds]);
+
+  const isCloud = allowedCloudIds.includes(currentWorkspace);
+
+  const visibleWorkspaces = useMemo(
+    () => getVisibleWorkspaces(isAuthenticated, workspaces, allowedCloudIds),
+    [isAuthenticated, workspaces, allowedCloudIds]
+  );
+
+  // Load initial local workspace list
   useEffect(() => {
-    const savedActive = localStorage.getItem(STORAGE_KEY_ACTIVE);
     const savedList = localStorage.getItem(STORAGE_KEY_LIST);
-    
-    if (savedActive) setCurrentWorkspace(savedActive);
     if (savedList) {
       try {
         const localList = JSON.parse(savedList);
-        setWorkspaces(localList);
+        if (Array.isArray(localList) && localList.length > 0) {
+          setWorkspaces(localList);
+        }
       } catch (e) {
         console.error('Failed to parse workspaces list', e);
       }
     }
   }, []);
 
-  // Fetch and sync cloud workspaces
+  // Fetch assigned cloud workspaces and immediately enter the user's assigned workspace
   useEffect(() => {
+    let cancelled = false;
+
     async function syncCloud() {
+      if (loading) return;
+
       if (!isAuthenticated || !user) {
         setCloudWorkspaces([]);
+        setCloudWorkspacesLoaded(false);
         return;
       }
-      
+
+      setCloudWorkspacesLoaded(false);
+
       const cloudList = await fetchCloudWorkspaces();
-      setCloudWorkspaces(cloudList);
-      
-      // Add cloud IDs to the overall list if not present
-      const cloudIds = cloudList.map(ws => ws.id);
-      
-      // Persist cloud workspace IDs for session expiration offline cleanup
-      localStorage.setItem('cloud-workspaces-ids', JSON.stringify(cloudIds));
-      
-      setWorkspaces(prev => {
-        const combined = Array.from(new Set([...prev, ...cloudIds]));
-        localStorage.setItem(STORAGE_KEY_LIST, JSON.stringify(combined));
-        return combined;
-      });
+      if (cancelled) return;
+
+      if (cloudList.length > 0) {
+        setCloudWorkspaces(cloudList);
+        const cloudIds = cloudList.map((ws) => ws.id);
+        setCachedCloudIds(cloudIds);
+        localStorage.setItem(STORAGE_KEY_CLOUD_IDS, JSON.stringify(cloudIds));
+
+        const savedActive = localStorage.getItem(STORAGE_KEY_ACTIVE) || currentWorkspace;
+        const assignedTarget = resolveAssignedCloudWorkspace(savedActive, cloudIds);
+        if (assignedTarget) {
+          setCurrentWorkspace(assignedTarget);
+          localStorage.setItem(STORAGE_KEY_ACTIVE, assignedTarget);
+        }
+      } else {
+        // Offline reload fallback: keep cached assigned cloud workspace if still authenticated
+        const savedCloudIds = readSavedCloudIds();
+        if (savedCloudIds.length > 0 && !navigator.onLine) {
+          setCachedCloudIds(savedCloudIds);
+          const savedActive = localStorage.getItem(STORAGE_KEY_ACTIVE) || currentWorkspace;
+          const assignedTarget = resolveAssignedCloudWorkspace(savedActive, savedCloudIds);
+          if (assignedTarget) {
+            setCurrentWorkspace(assignedTarget);
+            localStorage.setItem(STORAGE_KEY_ACTIVE, assignedTarget);
+          }
+        } else {
+          setCloudWorkspaces([]);
+        }
+      }
+
+      setCloudWorkspacesLoaded(true);
     }
-    
+
     syncCloud();
-  }, [isAuthenticated, user, fetchCloudWorkspaces]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, user?.id, loading, fetchCloudWorkspaces]);
+
+  // Safety guard: while authenticated with assigned cloud workspaces, never stay in an offline workspace
+  useEffect(() => {
+    if (!isAuthenticated || allowedCloudIds.length === 0) return;
+    const assigned = resolveAssignedCloudWorkspace(currentWorkspace, allowedCloudIds);
+    if (assigned && assigned !== currentWorkspace) {
+      setCurrentWorkspace(assigned);
+      localStorage.setItem(STORAGE_KEY_ACTIVE, assigned);
+    }
+  }, [isAuthenticated, allowedCloudIds, currentWorkspace]);
 
   // Keep track of the last known cloud workspaces
   const cloudWorkspacesRef = React.useRef<any[]>([]);
@@ -173,7 +253,8 @@ export function DatabaseProvider({ children, setupMode = false }: DatabaseProvid
         }
         logger.info('Successfully cleared all local cloud workspace data from PC.');
         cloudWorkspacesRef.current = [];
-        localStorage.removeItem('cloud-workspaces-ids');
+        setCachedCloudIds([]);
+        localStorage.removeItem(STORAGE_KEY_CLOUD_IDS);
       };
       
       wipeAll();
@@ -285,31 +366,41 @@ export function DatabaseProvider({ children, setupMode = false }: DatabaseProvid
 
   const switchWorkspace = async (name: string) => {
     if (name === currentWorkspace) return;
-    
+
+    if (!isWorkspaceSwitchAllowed(name, isAuthenticated, allowedCloudIds)) {
+      logger.warn(`Blocked switch to unauthorized/offline workspace "${name}" while authenticated.`);
+      toast.error('Cierra sesión si deseas acceder al área local (offline).');
+      return;
+    }
+
     setIsSwitching(true);
-    
+
     // Aesthetic delay for the transition
     await new Promise(resolve => setTimeout(resolve, 600));
-    
+
     setCurrentWorkspace(name);
     localStorage.setItem(STORAGE_KEY_ACTIVE, name);
-    
-    // Ensure name is in list
-    if (!workspaces.includes(name)) {
+
+    // Ensure local workspaces list only tracks offline workspaces
+    if (!isAuthenticated && !workspaces.includes(name)) {
       const newList = [...workspaces, name];
       setWorkspaces(newList);
       localStorage.setItem(STORAGE_KEY_LIST, JSON.stringify(newList));
     }
-    
+
     // Keep overlay a bit longer to hide re-rendering
     await new Promise(resolve => setTimeout(resolve, 400));
     setIsSwitching(false);
   };
 
   const createWorkspace = async (name: string) => {
+    if (isAuthenticated) {
+      toast.error('Cierra sesión para crear un área de trabajo local (offline).');
+      return;
+    }
     const sanitized = name.trim().toLowerCase().replace(/[^a-z0-9]/g, '-');
     if (!sanitized || workspaces.includes(sanitized)) return;
-    
+
     const newList = [...workspaces, sanitized];
     setWorkspaces(newList);
     localStorage.setItem(STORAGE_KEY_LIST, JSON.stringify(newList));
@@ -387,6 +478,10 @@ export function DatabaseProvider({ children, setupMode = false }: DatabaseProvid
 
   const importWorkspace = async (file: File) => {
     if (!db) return;
+    if (isAuthenticated) {
+      toast.error('Cierra sesión para importar un área de trabajo local (offline).');
+      return;
+    }
     setIsSwitching(true);
     try {
       const text = await file.text();
@@ -549,15 +644,29 @@ export function DatabaseProvider({ children, setupMode = false }: DatabaseProvid
     );
   }
 
-  if (!db && !setupMode) {
-    return <LoadingScreen message={`Iniciando área de trabajo: ${currentWorkspace}...`} />;
+  const isResolvingAssignedWorkspace =
+    !setupMode &&
+    isAuthenticated &&
+    !cloudWorkspacesLoaded &&
+    currentWorkspace === DEFAULT_WORKSPACE;
+
+  if ((!db && !setupMode) || isResolvingAssignedWorkspace) {
+    return (
+      <LoadingScreen
+        message={
+          isResolvingAssignedWorkspace
+            ? 'Ingresando a tu área de trabajo asignada...'
+            : `Iniciando área de trabajo: ${currentWorkspace}...`
+        }
+      />
+    );
   }
 
   return (
     <DatabaseContext.Provider value={{ 
       db, 
       currentWorkspace, 
-      workspaces, 
+      workspaces: visibleWorkspaces, 
       cloudWorkspaces,
       isCloud,
       switchWorkspace, 

@@ -69,7 +69,7 @@ export function SideNav() {
   const { isAuthenticated, signOut, user } = useAuth();
   const { isAdmin } = useAdmin();
   const { config: globalConfig } = useGlobalConfig();
-  const { workspaces, currentWorkspace, switchWorkspace } = useWorkspaceManager();
+  const { workspaces, cloudWorkspaces, currentWorkspace, switchWorkspace } = useWorkspaceManager();
   const { isExpanded, toggleExpanded } = useSidebarExpanded();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
@@ -323,26 +323,30 @@ export function SideNav() {
                       <span>Panel Admin</span>
                     </DropdownMenuItem>
 
-                    {workspaces && workspaces.length > 0 && (
+                    {workspaces && workspaces.length > 1 && (
                       <DropdownMenuSub>
                         <DropdownMenuSubTrigger className="cursor-pointer font-medium text-orange-500 focus:text-orange-500 data-[state=open]:text-orange-500 data-[state=open]:bg-orange-500/10">
                           <Briefcase className="mr-2 h-4 w-4" />
                           <span>Áreas de Trabajo</span>
                         </DropdownMenuSubTrigger>
                         <DropdownMenuSubContent className="w-48 ml-1">
-                          {workspaces.map((ws: string) => (
-                            <DropdownMenuItem
-                              key={ws}
-                              onClick={() => switchWorkspace(ws)}
-                              className={cn(
-                                "cursor-pointer font-medium flex items-center justify-between",
-                                currentWorkspace === ws ? "bg-primary/10 text-primary focus:bg-primary/20 focus:text-primary" : ""
-                              )}
-                            >
-                              <span className="truncate">{ws}</span>
-                              {currentWorkspace === ws && <span className="flex h-2 w-2 rounded-full bg-primary" />}
-                            </DropdownMenuItem>
-                          ))}
+                          {workspaces.map((ws: string) => {
+                            const cloudInfo = cloudWorkspaces?.find((cw: any) => cw.id === ws);
+                            const label = cloudInfo?.name || ws;
+                            return (
+                              <DropdownMenuItem
+                                key={ws}
+                                onClick={() => switchWorkspace(ws)}
+                                className={cn(
+                                  "cursor-pointer font-medium flex items-center justify-between",
+                                  currentWorkspace === ws ? "bg-primary/10 text-primary focus:bg-primary/20 focus:text-primary" : ""
+                                )}
+                              >
+                                <span className="truncate">{label}</span>
+                                {currentWorkspace === ws && <span className="flex h-2 w-2 rounded-full bg-primary" />}
+                              </DropdownMenuItem>
+                            );
+                          })}
                         </DropdownMenuSubContent>
                       </DropdownMenuSub>
                     )}

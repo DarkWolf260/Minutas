@@ -337,13 +337,32 @@ export function useWhatsAppBot(customUrl?: string) {
       if (data.isAvailable === false || data.offline === true) {
         throw new Error('Bot offline');
       }
-      const isMatch = data.isWorkspaceMatch !== false;
+      let isMatch = data.isWorkspaceMatch !== false;
 
       // Success! Reset backoff variables
       globalIsOffline = false;
       lastCheckTime = Date.now();
       consecutiveFailures = 0;
       currentPollingInterval = data.isReady ? 5000 : 1500;
+
+      // Si el bot local quedó enlazado al área por defecto "minutasdb" (p. ej. antes de iniciar sesión)
+      // o el usuario volvió a "minutasdb" tras cerrar sesión, reasignarlo automáticamente sin requerir reinicio.
+      if (!isMatch && currentWorkspace && (data.activeWorkspace === 'minutasdb' || currentWorkspace === 'minutasdb')) {
+        try {
+          const claimRes = await safeBotFetch(`${apiUrl}/api/whatsapp/workspace`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ workspace: currentWorkspace }),
+          });
+          if (claimRes.ok) {
+            data.activeWorkspace = currentWorkspace;
+            data.isWorkspaceMatch = true;
+            isMatch = true;
+          }
+        } catch {
+          // Mantener flujo normal de mismatch si falla la reasignación
+        }
+      }
 
       // Si el bot local está activo pero asignado a otra área de trabajo
       if (!isMatch) {
@@ -911,8 +930,8 @@ export function useWhatsAppBot(customUrl?: string) {
 
       logger.info(`[WhatsApp] Cambio de área de trabajo: de "${prev}" a "${currentWorkspace}"`);
 
-      // Si este cliente tenía el bot local activo:
-      if (botState.isAvailable) {
+      // Si este cliente tenía el bot local activo o enlazado al área anterior:
+      if (botState.isAvailable || botState.activeWorkspace === prev) {
         // 1. Limpiar heartbeat y chats del área de trabajo anterior en DB
         if (db && isCloud) {
           const oldStatusId = `whatsapp_bot_status:${prev}`;
