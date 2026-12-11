@@ -98,7 +98,7 @@ export default function BorrarDatosPage() {
     reports: {
       title: '¿Limpiar todos los reportes?',
       description:
-        'Esta acción es irreversible. Se eliminarán permanentemente todos los reportes de novedades que has guardado.',
+        'Esta acción es irreversible. Se eliminarán permanentemente todos los reportes de novedades (tanto activos como el historial archivado en la nube).',
       buttonLabel: 'Limpiar Reportes',
     },
     templates: {

@@ -1,5 +1,6 @@
 import { DEFAULT_STATISTICS_CATEGORIES } from '@/lib/constants/statistics';
 import { getReportDateTime, findValueInform_data } from '@/lib/report-sorter';
+import { getReportArchiveMeta } from '@/lib/reports/archive';
 import type { Report, Template, TemplateConfig, GuardReport, Address } from '@/lib/types';
 import { obtenerCategoriasReporte } from './categories';
 
@@ -56,7 +57,17 @@ export function calcularEstadisticasMensuales(
     return new Date(NaN);
   };
 
+  // Rastrear IDs de reportes y guardias archivadas para evitar doble conteo con guard_history
+  const existingReportIds = new Set<string>();
+  const archivedGuardReportIds = new Set<string>();
+
   reports.forEach((report) => {
+    if (report.id) existingReportIds.add(report.id);
+    const archiveMeta = getReportArchiveMeta(report);
+    if (archiveMeta?.guard_report_id) {
+      archivedGuardReportIds.add(archiveMeta.guard_report_id);
+    }
+
     if (report.status !== 'Finalizado') return;
 
     // Usar getReportDateTime para extraer la fecha lógica (de los campos Fecha/Hora)
@@ -101,10 +112,22 @@ export function calcularEstadisticasMensuales(
     });
   });
 
-  // 4. Procesar Estadísticas Guardadas (Archivadas) de Reportes de Guardia
+  // 4. Procesar Estadísticas Guardadas (solo para guardias heredadas cuyos reportes individuales fueron eliminados)
   savedReports.forEach((report) => {
     if (!report.statistics) return;
-    
+
+    // Si los reportes individuales de esta guardia están respaldados en `reports`,
+    // ya fueron contabilizados con fecha/hora exacta en el paso anterior -> evitar doble conteo.
+    if (report.has_archived_reports === true) return;
+    if (archivedGuardReportIds.has(report.id)) return;
+    if (
+      Array.isArray(report.report_ids) &&
+      report.report_ids.length > 0 &&
+      report.report_ids.some((id) => existingReportIds.has(id))
+    ) {
+      return;
+    }
+
     // Usar la fecha en que se generó el reporte (fecha de archivo)
     const date = new Date(report.date);
     if (isNaN(date.getTime())) return;

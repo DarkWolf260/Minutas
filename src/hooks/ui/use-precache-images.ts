@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { useReports } from '@/hooks/novedades';
 
 export function usePrecacheImages() {
-  const { reports, isLoaded } = useReports();
+  const { activeReports: reports, isLoaded } = useReports();
 
   useEffect(() => {
     if (!isLoaded || typeof window === 'undefined' || !('caches' in window)) return;

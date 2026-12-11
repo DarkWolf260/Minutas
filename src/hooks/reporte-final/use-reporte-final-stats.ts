@@ -11,6 +11,7 @@ interface UseReporteFinalStatsProps {
   templates: any[];
   configs: any;
   configuracionesGlobales: any;
+  addresses: any[];
 }
 
 export function useReporteFinalStats({
@@ -20,7 +21,8 @@ export function useReporteFinalStats({
   reportesFinalizados,
   templates,
   configs,
-  configuracionesGlobales
+  configuracionesGlobales,
+  addresses,
 }: UseReporteFinalStatsProps) {
   const [estadisticasLocal, setEstadisticasLocal] = useState('');
   const ultimaEstadisticaGuardada = useRef<string | undefined>(undefined);
@@ -61,7 +63,7 @@ export function useReporteFinalStats({
       templates,
       configs,
       configuracionesGlobales,
-      [],
+      addresses,
       settings.guard_period,
       settings.guard_shift_duration
     );
@@ -86,7 +88,7 @@ export function useReporteFinalStats({
       templates,
       configs,
       configuracionesGlobales,
-      [],
+      addresses,
       settings.guard_period,
       settings.guard_shift_duration
     );
@@ -95,6 +97,7 @@ export function useReporteFinalStats({
     templates,
     configs,
     configuracionesGlobales,
+    addresses,
     settings.guard_period,
     settings.guard_shift_duration,
   ]);

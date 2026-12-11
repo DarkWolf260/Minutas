@@ -24,6 +24,11 @@ import { ReportSchema, generateform_dataSchema } from '@/lib/validations/schemas
 import { getUserFriendlyErrorMessage } from '@/lib/error-handler';
 import { useTemplates } from '@/hooks/plantillas';
 import { createReportRepository } from '@/lib/repositories';
+import {
+  filterActiveReports,
+  filterArchivedReports,
+  type ArchiveMetadataInput,
+} from '@/lib/reports/archive';
 
 export function useReports() {
   const db = useDatabase();
@@ -151,27 +156,72 @@ export function useReports() {
     [db, currentWorkspace]
   );
 
+  const archiveReports = useCallback(
+    async (reportIds: string[], meta: ArchiveMetadataInput) => {
+      if (!db || !currentWorkspace || reportIds.length === 0) return;
+      const repo = createReportRepository(db, currentWorkspace);
+      await repo.archiveMany(reportIds, meta);
+      logger.info('Reports archived to cloud history', {
+        count: reportIds.length,
+        guard_report_id: meta.guard_report_id,
+      });
+    },
+    [db, currentWorkspace]
+  );
+
+  const updateReportStatisticsOverride = useCallback(
+    async (reportId: string, categories: string[] | null) => {
+      if (!db || !currentWorkspace) return;
+      const repo = createReportRepository(db, currentWorkspace);
+      await repo.updateStatisticsOverride(reportId, categories);
+      logger.info('Report statistics override updated', {
+        id: reportId,
+        isReset: categories === null,
+      });
+    },
+    [db, currentWorkspace]
+  );
+
+  const clearActiveReports = useCallback(async () => {
+    if (!db || !currentWorkspace) return;
+    const repo = createReportRepository(db, currentWorkspace);
+    await repo.clearActive();
+  }, [db, currentWorkspace]);
+
   const clearAllReports = useCallback(async () => {
     if (!db || !currentWorkspace) return;
     const repo = createReportRepository(db, currentWorkspace);
     await repo.clearAll();
   }, [db, currentWorkspace]);
 
+  const activeReports = useMemo(() => filterActiveReports(reports), [reports]);
+  const archivedReports = useMemo(() => filterArchivedReports(reports), [reports]);
+
   return useMemo(
     () => ({
       reports,
+      activeReports,
+      archivedReports,
       addReport,
       updateReport,
       removeReport,
+      archiveReports,
+      updateReportStatisticsOverride,
+      clearActiveReports,
       clearAllReports,
       isLoaded,
       getLatestReports,
     }),
     [
       reports,
+      activeReports,
+      archivedReports,
       addReport,
       updateReport,
       removeReport,
+      archiveReports,
+      updateReportStatisticsOverride,
+      clearActiveReports,
       clearAllReports,
       isLoaded,
       getLatestReports,

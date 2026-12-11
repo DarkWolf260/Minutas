@@ -6,6 +6,7 @@ import { useActiveGuard } from '@/hooks/guardias';
 import { useRoles } from '@/hooks/personal';
 import { useTemplates } from '@/hooks/plantillas';
 import { useFieldDefinitions } from '@/hooks/configuracion';
+import { useAddresses } from '@/hooks/direcciones';
 import { findValueInform_data } from '@/lib/report-sorter';
 
 // Sub-hooks
@@ -16,7 +17,14 @@ import { useReporteFinalGenerator } from './use-reporte-final-generator';
 
 export function useReporteFinal() {
   // 1. Data Hooks
-  const { reports, clearAllReports, removeReport, isLoaded: reportsLoaded } = useReports();
+  const {
+    reports: allReports,
+    activeReports,
+    archivedReports,
+    archiveReports,
+    updateReportStatisticsOverride,
+    isLoaded: reportsLoaded,
+  } = useReports();
   const {
     guardsLoaded,
     activeGuard,
@@ -28,6 +36,7 @@ export function useReporteFinal() {
   const { roles, isLoaded: rolesLoadedHook } = useRoles();
   const { templates, configs, isLoaded: templatesLoaded } = useTemplates();
   const { definitions, isLoaded: definitionsLoaded } = useFieldDefinitions();
+  const { addresses, isLoaded: addressesLoaded } = useAddresses();
 
   // 2. Local UI State
   const [tabActiva, setTabActiva] = useState('generate');
@@ -57,7 +66,7 @@ export function useReporteFinal() {
 
   const reportesFinalizados = useMemo(() => {
     const currentGuardId = activeGuard?.id;
-    return reports.filter((report) => {
+    return activeReports.filter((report) => {
       if (report.status !== 'Finalizado') return false;
       if (currentGuardId) {
         const reportGuard = findValueInform_data(report.form_data, 'Guardia');
@@ -72,7 +81,7 @@ export function useReporteFinal() {
       }
       return true;
     });
-  }, [reports, activeGuard?.id]);
+  }, [activeReports, activeGuard?.id]);
 
   // 4. Orchestrate Sub-hooks
   const manual = useManualNovedades({ settings, saveSettings, settingsLoaded });
@@ -86,7 +95,8 @@ export function useReporteFinal() {
     reportesFinalizados,
     templates,
     configs,
-    configuracionesGlobales
+    configuracionesGlobales,
+    addresses,
   });
 
   const generator = useReporteFinalGenerator({
@@ -97,18 +107,26 @@ export function useReporteFinal() {
     settings,
     saveSettings,
     saveGuardReport: history.saveGuardReport,
-    clearAllReports,
-    removeReport,
+    archiveReports,
     templates,
     configs,
     configuracionesGlobales,
+    addresses,
     roles,
     setTabActiva,
     setEstadisticasLocal: stats.setEstadisticasLocal
   });
 
   const estaCargado =
-    reportsLoaded && guardsLoaded && settingsLoaded && rolesLoadedHook && templatesLoaded && definitionsLoaded && guardIsLoaded && history.historialLoaded;
+    reportsLoaded &&
+    guardsLoaded &&
+    settingsLoaded &&
+    rolesLoadedHook &&
+    templatesLoaded &&
+    definitionsLoaded &&
+    addressesLoaded &&
+    guardIsLoaded &&
+    history.historialLoaded;
 
   return {
     // Shared state
@@ -129,7 +147,14 @@ export function useReporteFinal() {
     ...generator,
 
     // Re-exposing for UI
-    reportesFinalizados
+    reportesFinalizados,
+    allReports,
+    archivedReports,
+    templates,
+    configs,
+    configuracionesGlobales,
+    addresses,
+    updateReportStatisticsOverride,
   };
 }
 

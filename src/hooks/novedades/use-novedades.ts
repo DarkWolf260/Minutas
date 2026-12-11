@@ -18,7 +18,13 @@ import type { Report, Template, StaffMember } from '@/lib/types';
 import type { ReportGeneratorRef } from '@/components/report/report-generator';
 
 export function useNovedades() {
-  const { reports, addReport, updateReport, removeReport, clearAllReports } = useReports();
+  const {
+    activeReports: reports,
+    addReport,
+    updateReport,
+    removeReport,
+    clearActiveReports,
+  } = useReports();
   const { templates, configs } = useTemplates();
   const { draft, clearDraft, isLoaded: draftCargado } = useDrafts();
   const { isGuardOpen: guardiaAbierta, settings, activeGuard } = useActiveGuard();
@@ -88,8 +94,8 @@ export function useNovedades() {
 
   const manejarLimpiarTodo = useCallback(async () => {
     setReporteAEliminar(null);
-    await clearAllReports();
-  }, [clearAllReports]);
+    await clearActiveReports();
+  }, [clearActiveReports]);
 
   const manejarSeleccionarPlantilla = useCallback((template_id: string) => {
     const plantilla = templates.find((t: Template) => t.id === template_id);

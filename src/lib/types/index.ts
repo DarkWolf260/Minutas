@@ -157,7 +157,9 @@ export interface GuardReport {
   guard_group?: string; // e.g. "Guardia A" or "Guardia B" based on active guard
   content: string; // The full text content of the report
   summary?: string; // Short summary or title, e.g. "Reporte de Cierre - [Date]"
-  statistics?: Record<string, number>; // Persisted aggregated statistics
+  statistics?: Record<string, number>; // Persisted aggregated statistics (used as fallback for legacy guards)
+  report_ids?: string[]; // IDs of archived individual reports linked to this guard closing
+  has_archived_reports?: boolean; // True when individual reports were preserved in reports instead of deleted
 }
 
 export type FieldType =

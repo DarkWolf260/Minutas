@@ -7,7 +7,8 @@ import { renderFinalReport } from '@/lib/template-parser';
 import { LEADER_ROLES } from '@/lib/constants/roles';
 import { calcularEstadisticasDia, calcularEstadisticasPeriodo } from '@/lib/estadisticas-utils';
 import { getPeriodDurationHours } from '@/lib/formatters';
-import type { StaffMember, Report } from '@/lib/types';
+import type { StaffMember, Report, Address } from '@/lib/types';
+import type { ArchiveMetadataInput } from '@/lib/reports/archive';
 import { useOrdenDelDiaDraft } from '@/hooks/orden-del-dia';
 import { useAdmin } from '@/hooks/admin';
 import { useGlobalConfig } from '@/hooks/configuracion';
@@ -20,11 +21,11 @@ interface UseReporteFinalGeneratorProps {
   settings: any;
   saveSettings: (settings: any) => Promise<void>;
   saveGuardReport: (report: any) => Promise<void>;
-  clearAllReports: () => Promise<void>;
-  removeReport: (reportId: string) => Promise<void>;
+  archiveReports: (reportIds: string[], meta: ArchiveMetadataInput) => Promise<void>;
   templates: any[];
   configs: any;
   configuracionesGlobales: any;
+  addresses: Address[];
   roles: any[];
   setTabActiva: (tab: string) => void;
   setEstadisticasLocal: (stats: string) => void;
@@ -53,11 +54,11 @@ export function useReporteFinalGenerator({
   settings,
   saveSettings,
   saveGuardReport,
-  clearAllReports,
-  removeReport,
+  archiveReports,
   templates,
   configs,
   configuracionesGlobales,
+  addresses,
   roles,
   setTabActiva,
   setEstadisticasLocal
@@ -414,21 +415,35 @@ export function useReporteFinalGenerator({
         templates,
         configs,
         configuracionesGlobales,
-        [],
+        addresses,
         settings.guard_period,
         settings.guard_shift_duration
       );
       const statsObj = Object.fromEntries(statsResult.totalStats.entries());
-      
+      const archivedReportIds = reportesFinalizados.map((report) => report.id);
+      const guardSummary = settings.guard_period || `Reporte de Guardia ${activeGuard.id}`;
+      const guardGroupName = activeGuard.id.split(' ')[0] || activeGuard.id || '';
+
       await saveGuardReport({
         id: reportId,
         date: isoDate20,
         generated_at: fullIsoDate,
-        summary: settings.guard_period || `Reporte de Guardia ${activeGuard.id}`,
+        summary: guardSummary,
         content: reporteGenerado,
-        guard_group: activeGuard.id.split(' ')[0] || '',
+        guard_group: guardGroupName,
         workspace_id: '', 
         statistics: statsObj,
+        report_ids: archivedReportIds,
+        has_archived_reports: true,
+      });
+
+      // Archivar los reportes finalizados de esta guardia en lugar de eliminarlos,
+      // preservando el respaldo completo en la nube y la precisión estadística por día.
+      await archiveReports(archivedReportIds, {
+        guard_report_id: reportId,
+        guard_period: guardSummary,
+        guard_group: activeGuard.id,
+        archived_at: fullIsoDate,
       });
 
       await saveSettings({ 
@@ -441,15 +456,11 @@ export function useReporteFinalGenerator({
         orden_del_dia_draft: null, 
       });
 
-      // Eliminar de la base de datos de trabajo activa únicamente los reportes finalizados de esta guardia
-      await Promise.all(
-        reportesFinalizados.map((report) => removeReport(report.id))
-      );
       setEsDialogOpenConfirmarGuardar(false);
       setEsDialogOpenResultado(false);
       setTabActiva('history'); 
       setEstadisticasLocal('');
-      toast.success('Guardia finalizada y reporte archivado con éxito.');
+      toast.success('Guardia finalizada y novedades respaldadas en el historial.');
     } catch (error) {
       console.error('Error al finalizar y guardar', error);
       toast.error('Error al finalizar la guardia.');

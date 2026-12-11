@@ -5,6 +5,7 @@ import { useFieldDefinitions } from '@/hooks/configuracion';
 import { useGuardHistory } from '@/hooks/guardias';
 import { useAddresses } from '@/hooks/direcciones';
 import { calcularEstadisticasMensuales } from '@/lib/estadisticas-utils';
+import { getReportDateTime } from '@/lib/report-sorter';
 
 export type ModoEstadistica = 'standard' | 'statistical';
 
@@ -40,8 +41,24 @@ export function useEstadisticas() {
 
   const aniosDisponibles = useMemo(() => {
     const actual = new Date().getFullYear();
-    return Array.from({ length: 5 }, (_, i) => actual - 2 + i);
-  }, []);
+    const years = new Set<number>();
+    for (let y = actual - 2; y <= actual + 2; y++) {
+      years.add(y);
+    }
+    reports.forEach((r) => {
+      const d = getReportDateTime(r) || (r.timestamp ? new Date(r.timestamp) : null);
+      if (d && !isNaN(d.getTime())) {
+        years.add(d.getFullYear());
+      }
+    });
+    reportesGuardados.forEach((gr) => {
+      const d = gr.date ? new Date(gr.date) : null;
+      if (d && !isNaN(d.getTime())) {
+        years.add(d.getFullYear());
+      }
+    });
+    return Array.from(years).sort((a, b) => a - b);
+  }, [reports, reportesGuardados]);
 
   const nombresMeses = [
     'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
@@ -102,7 +119,8 @@ export function useEstadisticas() {
     }
   };
 
-  const estaTodoCargado = reportesCargados && plantillasCargadas && definicionesCargadas && historialCargado;
+  const estaTodoCargado =
+    reportesCargados && plantillasCargadas && definicionesCargadas && historialCargado && direccionesCargadas;
 
   return {
     // Estado

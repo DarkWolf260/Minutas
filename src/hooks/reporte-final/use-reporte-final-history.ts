@@ -8,6 +8,7 @@ export function useReporteFinalHistory() {
   
   const [idReporteSeleccionado, setIdReporteSeleccionado] = useState<string | null>(null);
   const [esDialogOpenVista, setEsDialogOpenVista] = useState(false);
+  const [idNovedadHistorialSeleccionada, setIdNovedadHistorialSeleccionada] = useState<string | null>(null);
   const [esDialogOpenConfirmarEliminar, setEsDialogOpenConfirmarEliminar] = useState(false);
   const [idParaEliminarHistorial, setIdParaEliminarHistorial] = useState<string | null>(null);
 
@@ -15,6 +16,10 @@ export function useReporteFinalHistory() {
     setIdReporteSeleccionado(id);
     setEsDialogOpenVista(true);
   };
+
+  const manejarVerNovedadHistorial = useCallback((id: string) => {
+    setIdNovedadHistorialSeleccionada(id);
+  }, []);
 
   const manejarEliminarReporteGuardado = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -106,6 +111,9 @@ export function useReporteFinalHistory() {
     reporteGuardadoSeleccionado,
     idReporteSeleccionado,
     setIdReporteSeleccionado,
+    idNovedadHistorialSeleccionada,
+    setIdNovedadHistorialSeleccionada,
+    manejarVerNovedadHistorial,
     esDialogOpenVista,
     setEsDialogOpenVista,
     esDialogOpenConfirmarEliminar,

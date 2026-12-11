@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -19,13 +19,27 @@ import {
 } from '@/components/ui/sheet';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { FileText, X, ClipboardCheck, History, Save, FileDown } from 'lucide-react';
+import {
+  FileText,
+  ClipboardCheck,
+  History,
+  Save,
+  FileDown,
+  Calendar,
+  Image as ImageIcon,
+  BarChart3,
+  ListChecks,
+} from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { ConfirmDialog } from '@/components/ui/custom/confirm-dialog';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { UseReporteFinalReturn } from '@/hooks/reporte-final';
+import type { Report } from '@/lib/types';
+import { getReportArchiveMeta, getReportStatisticsOverride } from '@/lib/reports/archive';
+import { getReportDateTime } from '@/lib/report-sorter';
+import { cn } from '@/lib/utils';
+import { ArchivedReportModal } from './archived-report-modal';
 
 export interface ReporteModalsProps {
   hook: Pick<
@@ -47,6 +61,15 @@ export interface ReporteModalsProps {
     | 'manejarConfirmarEliminacionHistorial'
     | 'manejarExportarWord'
     | 'manejarExportarWordHistorial'
+    | 'idNovedadHistorialSeleccionada'
+    | 'setIdNovedadHistorialSeleccionada'
+    | 'manejarVerNovedadHistorial'
+    | 'allReports'
+    | 'templates'
+    | 'configs'
+    | 'configuracionesGlobales'
+    | 'addresses'
+    | 'updateReportStatisticsOverride'
   >;
   isMobile: boolean;
 }
@@ -69,8 +92,152 @@ export function ReporteModals({ hook, isMobile }: ReporteModalsProps) {
     setEsDialogOpenConfirmarEliminar,
     manejarConfirmarEliminacionHistorial,
     manejarExportarWord,
-    manejarExportarWordHistorial
+    manejarExportarWordHistorial,
+    idNovedadHistorialSeleccionada,
+    setIdNovedadHistorialSeleccionada,
+    manejarVerNovedadHistorial,
+    allReports,
+    templates,
+    configs,
+    configuracionesGlobales,
+    addresses,
+    updateReportStatisticsOverride,
   } = hook;
+
+  const [guardModalTab, setGuardModalTab] = useState<'summary' | 'reports'>('summary');
+
+  useEffect(() => {
+    if (!esDialogOpenVista) {
+      setGuardModalTab('summary');
+    }
+  }, [esDialogOpenVista, reporteGuardadoSeleccionado?.id]);
+
+  // Novedades individuales respaldadas vinculadas al cierre de guardia seleccionado
+  const linkedGuardReports = useMemo<Report[]>(() => {
+    if (!reporteGuardadoSeleccionado) return [];
+    const linkedIdSet = new Set(reporteGuardadoSeleccionado.report_ids || []);
+
+    return allReports
+      .filter((r) => {
+        const meta = getReportArchiveMeta(r);
+        if (meta?.guard_report_id === reporteGuardadoSeleccionado.id) return true;
+        if (linkedIdSet.has(r.id)) return true;
+        return false;
+      })
+      .sort((a, b) => {
+        const timeA = getReportDateTime(a)?.getTime() || new Date(a.timestamp).getTime() || 0;
+        const timeB = getReportDateTime(b)?.getTime() || new Date(b.timestamp).getTime() || 0;
+        return timeA - timeB;
+      });
+  }, [reporteGuardadoSeleccionado, allReports]);
+
+  const selectedArchivedReport = useMemo<Report | null>(() => {
+    if (!idNovedadHistorialSeleccionada) return null;
+    return allReports.find((r) => r.id === idNovedadHistorialSeleccionada) ?? null;
+  }, [allReports, idNovedadHistorialSeleccionada]);
+
+  const guardGroupLabel =
+    reporteGuardadoSeleccionado?.guard_group ||
+    (reporteGuardadoSeleccionado as any)?.guardGroup ||
+    '';
+
+  const renderGuardModalBody = (scrollHeightClass: string) => (
+    <>
+      {linkedGuardReports.length > 0 && (
+        <div className="flex items-center p-1 bg-muted/60 rounded-xl border border-border/50 mt-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setGuardModalTab('summary')}
+            className={cn(
+              'flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all',
+              guardModalTab === 'summary'
+                ? 'bg-background text-foreground shadow-xs'
+                : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            <FileText className="h-3.5 w-3.5" />
+            <span>Reporte de Cierre</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setGuardModalTab('reports')}
+            className={cn(
+              'flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all',
+              guardModalTab === 'reports'
+                ? 'bg-background text-foreground shadow-xs'
+                : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            <ListChecks className="h-3.5 w-3.5" />
+            <span>Novedades ({linkedGuardReports.length})</span>
+          </button>
+        </div>
+      )}
+
+      {guardModalTab === 'summary' ? (
+        <div className="flex-1 min-h-0 mt-2 border rounded-md bg-muted/50 overflow-hidden">
+          <ScrollArea className={`${scrollHeightClass} w-full`} type="always">
+            <pre className="p-6 font-mono text-xs leading-relaxed whitespace-pre-wrap select-text break-words">
+              {reporteGuardadoSeleccionado?.content}
+            </pre>
+          </ScrollArea>
+        </div>
+      ) : (
+        <div className="flex-1 min-h-0 mt-2 border rounded-md bg-muted/20 overflow-hidden">
+          <ScrollArea className={`${scrollHeightClass} w-full`} type="always">
+            <div className="p-3 space-y-2">
+              {linkedGuardReports.map((rep) => {
+                const d = getReportDateTime(rep) || (rep.timestamp ? new Date(rep.timestamp) : null);
+                const hasOverride = getReportStatisticsOverride(rep) !== null;
+                const photoCount = rep.photos?.length || 0;
+
+                return (
+                  <button
+                    key={rep.id}
+                    type="button"
+                    onClick={() => manejarVerNovedadHistorial(rep.id)}
+                    className="w-full text-left group rounded-xl border border-border/60 bg-background hover:border-primary/40 hover:bg-muted/20 p-3 transition-all flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-xs sm:text-sm text-foreground group-hover:text-primary truncate">
+                          {rep.title}
+                        </span>
+                        {hasOverride && (
+                          <Badge
+                            variant="outline"
+                            className="text-[10px] gap-1 text-amber-700 dark:text-amber-400 border-amber-500/30 bg-amber-500/10"
+                          >
+                            <BarChart3 className="h-3 w-3" />
+                            Est. corregida
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
+                        {d && !isNaN(d.getTime()) && (
+                          <span className="inline-flex items-center gap-1">
+                            <Calendar className="h-3 w-3" />
+                            {format(d, "dd/MM/yyyy '·' HH:mm", { locale: es })}
+                          </span>
+                        )}
+                        {photoCount > 0 && (
+                          <span className="inline-flex items-center gap-1 text-primary/80 font-medium">
+                            <ImageIcon className="h-3 w-3" />
+                            {photoCount}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <span className="text-xs font-medium text-primary shrink-0">Ver detalle</span>
+                  </button>
+                );
+              })}
+            </div>
+          </ScrollArea>
+        </div>
+      )}
+    </>
+  );
 
   return (
     <>
@@ -183,27 +350,23 @@ export function ReporteModals({ hook, isMobile }: ReporteModalsProps) {
         </Dialog>
       )}
 
-      {/* Modal Vista Reporte */}
+      {/* Modal Vista Reporte de Guardia Guardado */}
       {isMobile ? (
         <Sheet open={esDialogOpenVista} onOpenChange={setEsDialogOpenVista}>
           <SheetContent side="bottom" className="h-[95vh] rounded-t-[2.5rem] p-6 flex flex-col">
             <SheetHeader className="pb-4 border-b">
               <SheetTitle className="text-xl font-bold line-clamp-1">{reporteGuardadoSeleccionado?.summary}</SheetTitle>
               <SheetDescription className="flex items-center gap-2">
-                <Badge variant="outline" className="font-bold">Grupo {reporteGuardadoSeleccionado?.guard_group}</Badge>
+                {guardGroupLabel && (
+                  <Badge variant="outline" className="font-bold">Grupo {guardGroupLabel}</Badge>
+                )}
                 <span className="text-[10px] uppercase font-bold text-muted-foreground">
                   {reporteGuardadoSeleccionado && format(new Date(reporteGuardadoSeleccionado.date), 'dd/MM/yyyy', { locale: es })}
                 </span>
               </SheetDescription>
             </SheetHeader>
 
-            <div className="flex-1 min-h-0 mt-2 border rounded-md bg-muted/50 overflow-hidden">
-              <ScrollArea className="h-[60vh] w-full" type="always">
-                <pre className="p-6 font-mono text-xs leading-relaxed whitespace-pre-wrap select-text break-words">
-                  {reporteGuardadoSeleccionado?.content}
-                </pre>
-              </ScrollArea>
-            </div>
+            {renderGuardModalBody('h-[55vh]')}
 
             <SheetFooter className="pt-4 border-t flex flex-col gap-3">
               <Button
@@ -236,9 +399,11 @@ export function ReporteModals({ hook, isMobile }: ReporteModalsProps) {
                   <div>
                     <DialogTitle className="text-xl font-bold">{reporteGuardadoSeleccionado?.summary}</DialogTitle>
                     <DialogDescription className="flex items-center gap-3 mt-0.5">
-                      <Badge variant="outline" className="font-bold border-primary/20 text-primary bg-primary/5">
-                        Grupo {reporteGuardadoSeleccionado?.guard_group}
-                      </Badge>
+                      {guardGroupLabel && (
+                        <Badge variant="outline" className="font-bold border-primary/20 text-primary bg-primary/5">
+                          Grupo {guardGroupLabel}
+                        </Badge>
+                      )}
                       <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">
                         {reporteGuardadoSeleccionado && format(new Date(reporteGuardadoSeleccionado.date), 'dd/MM/yyyy', { locale: es })}
                       </span>
@@ -248,13 +413,7 @@ export function ReporteModals({ hook, isMobile }: ReporteModalsProps) {
               </div>
             </DialogHeader>
 
-            <div className="flex-1 min-h-0 mt-2 border rounded-md bg-muted/50 overflow-hidden">
-              <ScrollArea className="h-[60vh] w-full" type="always">
-                <pre className="p-6 font-mono text-xs leading-relaxed whitespace-pre-wrap select-text break-words">
-                  {reporteGuardadoSeleccionado?.content}
-                </pre>
-              </ScrollArea>
-            </div>
+            {renderGuardModalBody('h-[55vh]')}
 
             <DialogFooter className="pt-4 border-t flex items-center gap-3">
               <Button
@@ -277,23 +436,38 @@ export function ReporteModals({ hook, isMobile }: ReporteModalsProps) {
         </Dialog>
       )}
 
+      {/* Modal Vista Novedad Individual Archivada (Solo lectura + Corrección de Estadísticas) */}
+      <ArchivedReportModal
+        report={selectedArchivedReport}
+        open={!!selectedArchivedReport}
+        onOpenChange={(open) => {
+          if (!open) setIdNovedadHistorialSeleccionada(null);
+        }}
+        isMobile={isMobile}
+        templates={templates}
+        configs={configs}
+        configuracionesGlobales={configuracionesGlobales}
+        addresses={addresses}
+        onSaveStatisticsOverride={updateReportStatisticsOverride}
+      />
+
       <ConfirmDialog
         open={esDialogOpenConfirmarGuardar}
         onOpenChange={setEsDialogOpenConfirmarGuardar}
         onConfirm={manejarFinalizarYGuardar}
-        title="¿Cerrar y Limpiar Guardia?"
-        message="Al archivar este reporte, se limpiarán permanentemente todas las novedades de la sesión actual para iniciar una nueva guardia. Esta acción no se puede deshacer."
-        confirmText="Sí, finalizar y limpiar"
-        variant="destructive"
+        title="¿Finalizar y Archivar Guardia?"
+        message="Al cerrar la guardia, el reporte de cierre y todas las novedades finalizadas quedarán respaldadas en el historial en la nube. La lista activa de novedades quedará limpia para la siguiente guardia."
+        confirmText="Sí, finalizar y archivar"
+        variant="default"
       />
 
       <ConfirmDialog
         open={esDialogOpenConfirmarEliminar}
         onOpenChange={setEsDialogOpenConfirmarEliminar}
         onConfirm={manejarConfirmarEliminacionHistorial}
-        title="¿Eliminar del Historial?"
-        message="Esta acción eliminará permanentemente el reporte archivado del historial local. No se puede deshacer."
-        confirmText="Sí, eliminar reporte"
+        title="¿Eliminar Cierre de Guardia?"
+        message="Se eliminará el resumen de cierre de guardia del historial. Las novedades individuales respaldadas y sus estadísticas se conservarán intactas."
+        confirmText="Sí, eliminar cierre"
         variant="destructive"
       />
     </>
