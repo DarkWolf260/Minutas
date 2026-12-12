@@ -25,6 +25,32 @@ function getDB(): Promise<IDBDatabase> {
   });
 }
 
+export function sanitizePhotoFilename(name: string): string {
+  return (name || 'photo.jpg')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9.\-_]/g, '_')
+    .replace(/__+/g, '_')
+    .replace(/^_+|_+$/g, '') || 'photo.jpg';
+}
+
+/**
+ * Builds a collision-free Storage object path under `activity-images`:
+ * `<workspace>/<reportId>/<photoId>-<sanitizedFilename>`.
+ */
+export function buildPhotoStoragePath(
+  workspaceId: string | undefined,
+  reportId: string | undefined,
+  photoId: string,
+  originalName?: string
+): string {
+  const safeWs = sanitizePhotoFilename(workspaceId || 'local');
+  const safeReport = sanitizePhotoFilename(reportId || 'report');
+  const safePhotoId = sanitizePhotoFilename(photoId || String(Date.now()));
+  const safeName = sanitizePhotoFilename(originalName || `${safePhotoId}.jpg`);
+  return `${safeWs}/${safeReport}/${safePhotoId}-${safeName}`;
+}
+
 export const OfflinePhotosDB = {
   /**
    * Save a photo Blob locally under a specific ID.
@@ -80,5 +106,24 @@ export const OfflinePhotosDB = {
       request.onsuccess = () => resolve((request.result as string[]) || []);
       request.onerror = () => reject(request.error);
     });
-  }
+  },
+
+  /**
+   * Clear all locally cached offline photo blobs (used on cloud sign-out).
+   */
+  async clearAll(): Promise<void> {
+    try {
+      const db = await getDB();
+      await new Promise<void>((resolve, reject) => {
+        const transaction = db.transaction(STORE_NAME, 'readwrite');
+        const store = transaction.objectStore(STORE_NAME);
+        const request = store.clear();
+        request.onsuccess = () => resolve();
+        request.onerror = () => reject(request.error);
+      });
+      db.close();
+    } catch {
+      // Ignore if IndexedDB is unavailable
+    }
+  },
 };

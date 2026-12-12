@@ -4,7 +4,7 @@ import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { PlusCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useActiveGuard } from '@/hooks/guardias';
+import { useSettings } from '@/hooks/configuracion';
 import { NotificationBell } from '@/components/layout/notification-bell';
 import { QuickChatSelector } from '@/components/layout/quick-chat-selector';
 import { useMobileNav } from './mobile-nav/use-mobile-nav';
@@ -82,7 +82,8 @@ function getBreadcrumbs(pathname: string): BreadcrumbSegment[] {
 export function AppBar() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { isGuardOpen: guardiaAbierta } = useActiveGuard();
+  const { settings } = useSettings();
+  const guardiaAbierta = settings.is_guard_open || false;
   const {
     profile,
     analyst,

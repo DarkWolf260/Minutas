@@ -102,7 +102,7 @@ export const PlantillasModals = ({ hook }: PlantillasModalsProps) => {
                 </div>
 
                 <div className="bg-primary/5 p-4 rounded-lg border border-primary/20">
-                  <h4 className="font-bold text-primary text-sm mb-1">💡 Pro Tip</h4>
+                  <h4 className="font-semibold text-primary text-sm mb-1">Sugerencia</h4>
                   <p className="text-xs text-muted-foreground">
                     Si dejas una sección vacía como <code>[&quot;&quot;]</code> creará un separador visual en el reporte final.
                   </p>

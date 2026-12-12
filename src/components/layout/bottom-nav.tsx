@@ -1,48 +1,25 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
-import {
-  Newspaper,
-  Users,
-  ClipboardList,
-  History,
-  BarChart2,
-  FileText,
-  MoreHorizontal,
-} from 'lucide-react';
+import { MoreHorizontal } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useSettings } from '@/hooks/configuracion';
-import { useAdmin } from '@/hooks/admin';
-import { useGlobalConfig } from '@/hooks/configuracion';
-import type { AppModuleId } from '@/lib/types';
-
-const ALL_NAV_ITEMS: { href: string; label: string; icon: any; moduleId: AppModuleId }[] = [
-  { href: '/',              label: 'Novedades',    icon: Newspaper,     moduleId: 'novedades' },
-  { href: '/orden-del-dia', label: 'Lista',        icon: ClipboardList, moduleId: 'orden-del-dia' },
-  { href: '/reporte-final', label: 'Reporte',      icon: History,       moduleId: 'reporte-final' },
-  { href: '/personal',      label: 'Personal',     icon: Users,         moduleId: 'personal' },
-  { href: '/estadisticas',  label: 'Estadísticas', icon: BarChart2,     moduleId: 'estadisticas' },
-  { href: '/plantillas',    label: 'Plantillas',   icon: FileText,      moduleId: 'plantillas' },
-];
+import { useVisibleModules } from '@/hooks/ui';
 
 export function BottomNav() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { settings } = useSettings();
-  const { isAdmin } = useAdmin();
-  const { config: globalConfig } = useGlobalConfig();
+  const { visibleNavItems } = useVisibleModules();
 
-  const disabled_modules = [
-    ...(settings.disabled_modules || []),
-    ...(isAdmin ? (globalConfig.disabled_modules_admins || []) : [])
-  ];
-  const navItems = ALL_NAV_ITEMS.filter((item) => !disabled_modules.includes(item.moduleId));
+  // Order mobile tabs so Personal appears before Estadísticas, matching original layout
+  const navItems = [...visibleNavItems].sort((a, b) => {
+    const mobileOrder = ['novedades', 'orden-del-dia', 'reporte-final', 'personal', 'estadisticas', 'plantillas'];
+    return mobileOrder.indexOf(a.moduleId) - mobileOrder.indexOf(b.moduleId);
+  });
 
-  // If 5 or fewer items, show all directly; otherwise show top 4 + "Más"
   const maxDirectItems = 5;
   const useOverflow = navItems.length > maxDirectItems;
   const directItems = useOverflow ? navItems.slice(0, 4) : navItems;
@@ -62,23 +39,27 @@ export function BottomNav() {
               key={item.href}
               to={item.href}
               className={cn(
-                "flex flex-col items-center justify-center flex-1 h-full transition-all duration-200 gap-1 px-1 min-w-0 touch-manipulation",
+                'flex flex-col items-center justify-center flex-1 h-full transition-all duration-200 gap-1 px-1 min-w-0 touch-manipulation',
                 isActive
-                  ? "text-primary font-bold"
-                  : "text-muted-foreground hover:text-foreground active:scale-95"
+                  ? 'text-primary font-bold'
+                  : 'text-muted-foreground hover:text-foreground active:scale-95'
               )}
             >
-              <div className={cn(
-                "p-1.5 rounded-xl transition-all duration-200",
-                isActive ? "bg-primary/10 scale-110 shadow-sm" : "hover:bg-muted/40"
-              )}>
-                <item.icon className={cn("h-5 w-5", isActive ? "stroke-[2.5px] text-primary" : "stroke-2")} />
+              <div
+                className={cn(
+                  'p-1.5 rounded-xl transition-all duration-200',
+                  isActive ? 'bg-primary/10 scale-110 shadow-sm' : 'hover:bg-muted/40'
+                )}
+              >
+                <item.icon className={cn('h-5 w-5', isActive ? 'stroke-[2.5px] text-primary' : 'stroke-2')} />
               </div>
-              <span className={cn(
-                "text-[10px] font-semibold leading-tight truncate w-full text-center px-0.5",
-                isActive ? "text-primary font-bold" : "text-muted-foreground"
-              )}>
-                {item.label}
+              <span
+                className={cn(
+                  'text-[10px] font-semibold leading-tight truncate w-full text-center px-0.5',
+                  isActive ? 'text-primary font-bold' : 'text-muted-foreground'
+                )}
+              >
+                {item.shortLabel}
               </span>
             </Link>
           );
@@ -90,22 +71,26 @@ export function BottomNav() {
               <button
                 type="button"
                 className={cn(
-                  "flex flex-col items-center justify-center flex-1 h-full transition-all duration-200 gap-1 px-1 min-w-0 touch-manipulation focus:outline-none",
+                  'flex flex-col items-center justify-center flex-1 h-full transition-all duration-200 gap-1 px-1 min-w-0 touch-manipulation focus:outline-none',
                   isOverflowActive
-                    ? "text-primary font-bold"
-                    : "text-muted-foreground hover:text-foreground active:scale-95"
+                    ? 'text-primary font-bold'
+                    : 'text-muted-foreground hover:text-foreground active:scale-95'
                 )}
               >
-                <div className={cn(
-                  "p-1.5 rounded-xl transition-all duration-200",
-                  isOverflowActive ? "bg-primary/10 scale-110 shadow-sm" : "hover:bg-muted/40"
-                )}>
-                  <MoreHorizontal className={cn("h-5 w-5", isOverflowActive ? "stroke-[2.5px] text-primary" : "stroke-2")} />
+                <div
+                  className={cn(
+                    'p-1.5 rounded-xl transition-all duration-200',
+                    isOverflowActive ? 'bg-primary/10 scale-110 shadow-sm' : 'hover:bg-muted/40'
+                  )}
+                >
+                  <MoreHorizontal className={cn('h-5 w-5', isOverflowActive ? 'stroke-[2.5px] text-primary' : 'stroke-2')} />
                 </div>
-                <span className={cn(
-                  "text-[10px] font-semibold leading-tight truncate w-full text-center px-0.5",
-                  isOverflowActive ? "text-primary font-bold" : "text-muted-foreground"
-                )}>
+                <span
+                  className={cn(
+                    'text-[10px] font-semibold leading-tight truncate w-full text-center px-0.5',
+                    isOverflowActive ? 'text-primary font-bold' : 'text-muted-foreground'
+                  )}
+                >
                   Más
                 </span>
               </button>
@@ -118,12 +103,12 @@ export function BottomNav() {
                     key={item.href}
                     onClick={() => navigate(item.href)}
                     className={cn(
-                      "flex items-center gap-2.5 px-3 py-2.5 rounded-xl cursor-pointer font-medium text-xs my-0.5",
-                      isActive ? "bg-primary/10 text-primary font-bold" : "hover:bg-muted/50"
+                      'flex items-center gap-2.5 px-3 py-2.5 rounded-xl cursor-pointer font-medium text-xs my-0.5',
+                      isActive ? 'bg-primary/10 text-primary font-bold' : 'hover:bg-muted/50'
                     )}
                   >
                     <item.icon className="h-4 w-4 shrink-0" />
-                    <span className="truncate">{item.label}</span>
+                    <span className="truncate">{item.shortLabel}</span>
                   </DropdownMenuItem>
                 );
               })}
@@ -134,5 +119,3 @@ export function BottomNav() {
     </nav>
   );
 }
-
-

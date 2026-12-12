@@ -25,7 +25,7 @@
     "supabase:start": "supabase start --ignore-health-check",
     "supabase:stop": "supabase stop",
     "supabase:status": "supabase status",
-    "supabase:link": "supabase link --project-ref dcsmijbstwndaorigqyb",
+    "supabase:link": "supabase link --project-ref rnjgvxywxltwfeacteih",
     "supabase:pull": "supabase db pull"
   },
   "dependencies": {
@@ -53,7 +53,6 @@
     "clsx": "^2.1.1",
     "date-fns": "^3.6.0",
     "docx": "^9.6.1",
-    "html5-qrcode": "^2.3.8",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.475.0",
     "qrcode.react": "^4.2.0",
@@ -82,7 +81,6 @@
     "@types/react-dom": "^19.0.0",
     "@types/serviceworker": "^0.0.181",
     "@vitejs/plugin-react": "^5.2.0",
-    "@vitejs/plugin-react-swc": "^4.3.0",
     "@vitest/ui": "^4.1.11",
     "autoprefixer": "^10.5.0",
     "babel-plugin-react-compiler": "^1.0.0",
@@ -106,7 +104,6 @@
     "esbuild": "^0.25.0"
   },
   "allowScripts": {
-    "@swc/core": true,
     "esbuild": true
   }
 }

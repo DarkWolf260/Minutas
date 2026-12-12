@@ -15,7 +15,7 @@ export default function AboutAppPage() {
     try {
       const updateFound = await checkForUpdates();
       if (updateFound) {
-        toast.info('¡Nueva versión encontrada!', {
+        toast.info('Nueva versión disponible', {
           description: 'Hay una nueva versión disponible para instalar.',
           action: {
             label: 'Actualizar',

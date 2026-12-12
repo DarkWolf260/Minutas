@@ -14,7 +14,7 @@ export function useUnits() {
   useEffect(() => {
     if (!db || !currentWorkspace) return;
 
-    const repo = createConfigRepository(db, currentWorkspace, isCloud);
+    const repo = createConfigRepository(db, currentWorkspace);
     const sub = repo.watchUnits().subscribe((data: any[]) => {
       setUnits(data.map((d: any) => {
         const item = d.toJSON ? d.toJSON() : d;
@@ -29,7 +29,7 @@ export function useUnits() {
   const saveUnits = useCallback(
     async (newUnits: string[]) => {
       if (!currentWorkspace) return;
-      const repo = createConfigRepository(db, currentWorkspace, isCloud);
+      const repo = createConfigRepository(db, currentWorkspace);
       await repo.saveUnits(newUnits);
     },
     [db, currentWorkspace, isCloud]
@@ -37,7 +37,7 @@ export function useUnits() {
 
   const clearAllUnits = useCallback(async () => {
     if (!currentWorkspace) return;
-    const repo = createConfigRepository(db, currentWorkspace, isCloud);
+    const repo = createConfigRepository(db, currentWorkspace);
     await repo.clearAllUnits();
   }, [db, currentWorkspace, isCloud]);
 

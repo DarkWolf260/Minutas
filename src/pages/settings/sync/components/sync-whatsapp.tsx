@@ -197,8 +197,8 @@ export function SyncWhatsApp() {
   }, [selectedIds, bot.chats]);
 
   return (
-    <Card className="border-emerald-500/20 bg-gradient-to-b from-emerald-500/5 to-transparent rounded-2xl overflow-hidden shadow-xs">
-      <CardHeader className="pb-4 border-b border-emerald-500/10 bg-gradient-to-r from-emerald-500/10 to-transparent">
+    <Card className="border-border bg-card rounded-xl overflow-hidden shadow-xs">
+      <CardHeader className="pb-4 border-b border-border/80 bg-muted/20">
         <div className="flex items-center justify-between">
           <CardTitle className="text-sm font-bold flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
             <div className="p-1.5 bg-emerald-500/20 rounded-lg">

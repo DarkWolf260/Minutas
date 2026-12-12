@@ -89,7 +89,7 @@ export default function FeedbackPage() {
 
       setSentCount((c) => c + 1);
       setMessage('');
-      toast.success('¡Comentario enviado! Gracias por tu ayuda 🙌');
+      toast.success('Comentario enviado. Gracias por tu reporte');
     } catch (err: unknown) {
       console.error('Feedback error:', err);
       toast.error('No se pudo enviar el comentario. Comprueba tu conexión.');
@@ -122,8 +122,8 @@ export default function FeedbackPage() {
               <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
               <p className="text-sm text-emerald-700 dark:text-emerald-400 font-medium">
                 {sentCount === 1
-                  ? 'Has enviado 1 comentario en esta sesión. ¡Gracias!'
-                  : `Has enviado ${sentCount} comentarios en esta sesión. ¡Gracias por tu ayuda!`}
+                  ? 'Has enviado 1 comentario en esta sesión.'
+                  : `Has enviado ${sentCount} comentarios en esta sesión.`}
               </p>
             </div>
           )}

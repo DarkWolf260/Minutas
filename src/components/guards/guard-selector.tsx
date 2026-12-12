@@ -26,8 +26,7 @@ import {
 } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useActiveGuard } from '@/hooks/guardias';
-import { useAdmin } from '@/hooks/admin';
-import { useGlobalConfig } from '@/hooks/configuracion';
+import { useVisibleModules } from '@/hooks/ui';
 import { Link } from 'react-router-dom';
 
 interface GuardSelectorProps {
@@ -231,14 +230,8 @@ export function NoGuardBanner({
 
   const duracionActual = duracion || (periodo ? getPeriodDurationHours(periodo) : 24);
 
-  const { isAdmin } = useAdmin();
-  const { config: globalConfig } = useGlobalConfig();
-
-  const disabled_modules = [
-    ...(settings.disabled_modules || []),
-    ...(isAdmin ? (globalConfig.disabled_modules_admins || []) : [])
-  ];
-  const ordenDelDiaDisabled = disabled_modules.includes('orden-del-dia');
+  const { isModuleDisabled } = useVisibleModules();
+  const ordenDelDiaDisabled = isModuleDisabled('orden-del-dia');
 
   const handleOpen = () => {
     openGuard();

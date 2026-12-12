@@ -5,16 +5,22 @@ import { toast } from 'sonner';
 import { useTemplates } from '@/hooks/plantillas';
 import { useDrafts } from '@/hooks/novedades';
 import { useActiveGuard } from '@/hooks/guardias';
-import { sortReports, findValueInform_data } from '@/lib/report-sorter';
+import { sortReports } from '@/lib/report-sorter';
 import { normalizeString } from '@/lib/utils';
 import { useOrdenDelDiaDraft } from '@/hooks/orden-del-dia';
 import { renderFinalReport, parseTemplate } from '@/lib/template-parser';
 import { useFieldDefinitions } from '@/hooks/configuracion';
 import { useRoles } from '@/hooks/personal';
-import { useAdmin } from '@/hooks/admin';
-import { useGlobalConfig } from '@/hooks/configuracion';
+import { useVisibleModules } from '@/hooks/ui';
 import { LEADER_ROLES } from '@/lib/constants/roles';
-import type { Report, Template, StaffMember } from '@/lib/types';
+import {
+  buildPredefinedConfigMap,
+  resolveActiveGuardContext,
+  resolveGuardLeaders,
+  parseGuardPeriodStartDate,
+  getSortableItemDate,
+} from '@/lib/reports/guard-context';
+import type { Report, Template } from '@/lib/types';
 import type { ReportGeneratorRef } from '@/components/report/report-generator';
 
 export function useNovedades() {
@@ -31,8 +37,7 @@ export function useNovedades() {
   const { definitions } = useFieldDefinitions();
   const { roles } = useRoles();
   const { draft: cloudDraft } = useOrdenDelDiaDraft();
-  const { isAdmin } = useAdmin();
-  const { config: globalConfig } = useGlobalConfig();
+  const { isModuleDisabled } = useVisibleModules();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const generatorRef = useRef<ReportGeneratorRef>(null);
@@ -349,104 +354,16 @@ export function useNovedades() {
       const { format } = await import('date-fns');
 
       // 1. Preparar Configuraciones Globales (Director, Municipio, etc)
-      const settingsMap: Record<string, string> = {};
-      Object.keys(definitions).forEach((key) => {
-        if (definitions[key]?.value) {
-          settingsMap[key] = definitions[key]!.value!;
-        }
-      });
+      const configuracionesGlobales = buildPredefinedConfigMap(definitions, configs);
+      const ordenDelDiaDeshabilitado = isModuleDisabled('orden-del-dia');
+      const { staff: personalParaReporte, guardId: idGuardiaParaReporte, isJefeEncargado } =
+        resolveActiveGuardContext(settings, cloudDraft, activeGuard, ordenDelDiaDeshabilitado);
+      const { directorMember: directorObj, jefeOpsMember: jefeOpsObj, directorName: director, jefeOpsName: jefeDeOperaciones } =
+        resolveGuardLeaders(personalParaReporte);
 
-      const configuracionesGlobales = Object.values(configs).reduce(
-        (acc: any, config: any) => {
-          Object.keys(config.fields).forEach((fieldName) => {
-            const field = config.fields[fieldName];
-            if (field && field.type === 'predefined' && field.value) {
-              acc[fieldName] = field.value;
-            }
-          });
-          return acc;
-        },
-        settingsMap
+      const reportesParaExportar = [...reportesFiltrados].sort(
+        (a, b) => getSortableItemDate(a).getTime() - getSortableItemDate(b).getTime()
       );
-
-      const disabled_modules = [
-        ...(settings.disabled_modules || []),
-        ...(isAdmin ? (globalConfig.disabled_modules_admins || []) : [])
-      ];
-      const ordenDelDiaDeshabilitado = disabled_modules.includes('orden-del-dia');
-      const borrador = !ordenDelDiaDeshabilitado 
-        ? ((cloudDraft && cloudDraft.guard_id === settings.active_guard_id) ? cloudDraft : settings.orden_del_dia_draft)
-        : undefined;
-      const personalParaReporte = (borrador && borrador.guard_id === settings.active_guard_id)
-        ? borrador.staff
-        : activeGuard?.staff;
-
-      const formatearMiembro = (member: StaffMember | string): string => {
-        if (typeof member === 'string') return member;
-        const parts: string[] = [];
-        if (member.rank && member.rank !== 'Sin jerarquía') parts.push(member.rank);
-        if (member.titulo) parts.push(member.titulo);
-        parts.push(member.name);
-        return parts.filter(Boolean).join(' ').trim();
-      };
-
-      const obtenerObjetoLider = (roleName: string) => {
-        if (personalParaReporte) {
-          const key = Object.keys(personalParaReporte).find(
-            (k) => k.toLowerCase() === roleName.toLowerCase()
-          );
-          if (key) {
-            const members = (personalParaReporte as any)[key];
-            return members ? members[0] : undefined;
-          }
-        }
-        return undefined;
-      };
-
-      const directorObj = obtenerObjetoLider(LEADER_ROLES.DIRECTOR);
-      const jefeOpsObj = obtenerObjetoLider(LEADER_ROLES.JEFE_OPERACIONES);
-
-      const director = directorObj ? formatearMiembro(directorObj).trim() : '';
-      const jefeDeOperaciones = jefeOpsObj ? formatearMiembro(jefeOpsObj).trim() : '';
-
-      const idGuardiaParaReporte = (borrador && borrador.guard_id === settings.active_guard_id)
-        ? borrador.guard_id || ''
-        : (activeGuard?.id || settings.active_guard_id || '');
-      
-      const obtenerFechaOrdenamiento = (novedad: Report): Date | null => {
-        const fechaStr = findValueInform_data(novedad.form_data, 'Fecha') as string | undefined;
-        const horaStr = findValueInform_data(novedad.form_data, 'Hora') as string | undefined;
-
-        if (fechaStr && horaStr) {
-          const timeMatch = horaStr.match(/(\d{2}):(\d{2})/);
-          if (timeMatch) {
-            const hours = parseInt(timeMatch[1]!, 10);
-            const minutes = parseInt(timeMatch[2]!, 10);
-            
-            let sortDate: Date;
-            const dateMatch = fechaStr.match(/(\d{2})\/(\d{2})\/(\d{4})/);
-            if (dateMatch) {
-              const [_, d, m, y] = dateMatch;
-              sortDate = new Date(parseInt(y!, 10), parseInt(m!, 10) - 1, parseInt(d!, 10));
-            } else {
-              sortDate = new Date(`${fechaStr}T00:00:00`);
-            }
-
-            if (!isNaN(sortDate.getTime())) {
-              sortDate.setHours(hours, minutes, 0, 0);
-              return sortDate;
-            }
-          }
-        }
-        return new Date(novedad.timestamp);
-      };
-
-      const reportesParaExportar = [...reportesFiltrados].sort((a, b) => {
-        const dateA = obtenerFechaOrdenamiento(a);
-        const dateB = obtenerFechaOrdenamiento(b);
-        if (dateA && dateB) return dateA.getTime() - dateB.getTime();
-        return 0;
-      });
       
       const lineasParaWord: any[] = [];
       let validIndex = 0;
@@ -456,15 +373,13 @@ export function useNovedades() {
         
         const template = templates.find(t => t.id === r.template_id);
         const config = configs[r.template_id];
-        const borradorObj = (borrador as any);
-        const esJefeEncargado = borradorObj?.es_jefe_encargado ?? borradorObj?.esJefeEncargado ?? settings.orden_del_dia_draft?.es_jefe_encargado ?? (settings as any).ordenDelDiaDraft?.esJefeEncargado;
 
         const rendered = (template && config) 
           ? renderFinalReport(template.content, r.form_data || {}, config, {}, false, { 
               ...configuracionesGlobales,
               Guardia: idGuardiaParaReporte,
               Estatus: esFinalizado ? 'Finalizado' : 'En proceso',
-              Enc: !ordenDelDiaDeshabilitado && esJefeEncargado ? '(E)' : '',
+              Enc: isJefeEncargado ? '(E)' : '',
               [LEADER_ROLES.DIRECTOR]: { 
                 name: director, 
                 sex: directorObj?.sex || '',
@@ -504,22 +419,11 @@ export function useNovedades() {
         validIndex++;
       });
       
-      // Usar la fecha del período de guardia activo (Orden del día) en el nombre del archivo
-      let fechaParaNombre: Date = new Date();
-      if (settings.guard_period) {
-        const parts = settings.guard_period.split(/ AL /i).map((p: string) => p.trim());
-        const firstPart = parts[0];
-        const match = firstPart?.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-        if (match) {
-          const [_, d, m, y] = match;
-          const extracted = new Date(parseInt(y!, 10), parseInt(m!, 10) - 1, parseInt(d!, 10));
-          if (!isNaN(extracted.getTime())) fechaParaNombre = extracted;
-        }
-      }
+      const fechaParaNombre = parseGuardPeriodStartDate(settings.guard_period);
       const filename = `Minutas ${format(fechaParaNombre, 'dd.MM.yyyy')}`;
       await exportReportToWord(lineasParaWord, filename);
       toast.success('Todas las novedades han sido exportadas a Word');
-    }, [reportesFiltrados, templates, configs, definitions, settings, activeGuard]),
+    }, [reportesFiltrados, templates, configs, definitions, settings, activeGuard, cloudDraft, isModuleDisabled]),
     updateReport,
     navigate,
   };

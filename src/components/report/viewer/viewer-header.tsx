@@ -55,9 +55,6 @@ interface ViewerHeaderProps {
   onClose?: () => void;
   saveButtonText: string;
   isFinalizado: boolean;
-  isSecondary: boolean;
-  sendToSync: () => void;
-  isSendingSyncReport: boolean;
   onWhatsAppSend?: () => void;
   onWhatsAppSchedule?: (date: Date, targetChatIds?: string[]) => Promise<void> | void;
   isWhatsAppAvailable?: boolean;
@@ -73,9 +70,6 @@ export const ViewerHeader = ({
   onClose,
   saveButtonText,
   isFinalizado,
-  isSecondary,
-  sendToSync,
-  isSendingSyncReport,
   onWhatsAppSend,
   onWhatsAppSchedule,
   isWhatsAppAvailable,
@@ -376,14 +370,7 @@ export const ViewerHeader = ({
               </>
             )}
 
-            {isSecondary && (
-              <DropdownMenuItem onClick={sendToSync} disabled={isSendingSyncReport}>
-                <Send className="mr-2 h-4 w-4 text-violet-600" />
-                <span>Enviar al Principal</span>
-              </DropdownMenuItem>
-            )}
-
-            {(isWhatsAppAvailable || isSecondary) && <DropdownMenuSeparator />}
+            {isWhatsAppAvailable && <DropdownMenuSeparator />}
 
             <DropdownMenuItem
               onClick={onDelete}

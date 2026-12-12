@@ -95,7 +95,7 @@ export default function ProfilePage() {
         <div className="max-w-4xl mx-auto w-full p-4 sm:px-6 lg:px-8 py-6 space-y-6 pb-32">
           <Card className="shadow-xs border-muted/60 overflow-hidden">
             {/* Cover / Banner background element */}
-            <div className="h-28 sm:h-32 bg-gradient-to-r from-primary/15 via-primary/5 to-transparent border-b" />
+            <div className="h-24 sm:h-28 bg-muted/40 border-b" />
 
             <CardContent className="pt-0 relative px-4 sm:px-8 pb-6 sm:pb-8">
               {/* Avatar floating over banner */}

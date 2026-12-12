@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/admin';
-import { useAdmin } from '@/hooks/admin';
+import { useUser } from '@/components/providers/user-provider';
 import { useTemplates } from '@/hooks/plantillas';
 import { TemplateCloudService } from '@/lib/template/cloud';
 import type { Template } from '@/lib/types';
@@ -33,7 +33,7 @@ export function usePlantillas() {
   const navigate = useNavigate();
 
   const { isAuthenticated: estaAutenticado, user: usuario, signOut: cerrarSesion } = useAuth();
-  const { isAdmin } = useAdmin();
+  const { isAdmin } = useUser();
 
   const subirAPlantillaNube = useCallback(async (plantilla: Template) => {
     setEstaSubiendo(true);

@@ -2,11 +2,11 @@ import React from 'react';
 import { TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AppBarActionPortal } from '@/components/layout/app-bar-action-portal';
 import { useWorkspaceManager } from '@/lib/db/db-context';
-import { useAdmin } from '@/hooks/admin';
+import { useUser } from '@/components/providers/user-provider';
 
 export const PlantillasHeader = () => {
   const { isCloud } = useWorkspaceManager();
-  const { isAdmin } = useAdmin();
+  const { isAdmin } = useUser();
   const showTabs = !(isCloud && !isAdmin);
 
   if (!showTabs) return null;

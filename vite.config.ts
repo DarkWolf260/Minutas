@@ -94,7 +94,7 @@ export default defineConfig({
         navigateFallback: 'index.html',
         runtimeCaching: [
           {
-            urlPattern: /^https:\/\/dcsmijbstwndaorigqyb\.supabase\.co\/storage\/v1\/object\/public\/.*/i,
+            urlPattern: /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/.*/i,
             handler: 'CacheFirst',
             options: {
               cacheName: 'supabase-storage-cache',
@@ -191,7 +191,7 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    sourcemap: true,
+    sourcemap: false,
     chunkSizeWarningLimit: 1000,
     rollupOptions: {
       output: {
@@ -207,7 +207,7 @@ export default defineConfig({
           if (id.includes('@radix-ui')) {
             return '@ui';
           }
-          if (id.includes('html5-qrcode') || id.includes('qrcode.react')) {
+          if (id.includes('qrcode.react')) {
             return '@vendor-qr';
           }
           if (id.includes('rxdb') || id.includes('rxjs')) {

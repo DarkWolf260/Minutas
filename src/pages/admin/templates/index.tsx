@@ -11,7 +11,6 @@ import {
   Trash2,
   RotateCcw,
   Eye,
-  ClipboardCheck,
   Clock,
   User,
   GitCompare,
@@ -38,15 +37,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { ConfirmDialog } from '@/components/ui/custom/confirm-dialog';
+import {
+  TemplateDetailModal,
+  type RestoreTargetPayload,
+} from './components/template-detail-modal';
+import { TemplateDiffModal } from './components/template-diff-modal';
 import { cn, normalizeString } from '@/lib/utils';
 import { validateSyntax } from '@/lib/template/validator';
 import {
@@ -106,11 +102,7 @@ export default function AdminTemplatesPage() {
   const [viewingLog, setViewingLog] = useState<TemplateAuditLog | null>(null);
   const [showFullDiff, setShowFullDiff] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [restoreTarget, setRestoreTarget] = useState<{
-    template: Partial<AdminCloudTemplate> & { id: string; name: string; content: string };
-    title: string;
-    description: string;
-  } | null>(null);
+  const [restoreTarget, setRestoreTarget] = useState<RestoreTargetPayload | null>(null);
   const [isConfirmBulkRestoreOpen, setIsConfirmBulkRestoreOpen] = useState(false);
   const [isRestoring, setIsRestoring] = useState(false);
 
@@ -760,346 +752,33 @@ export default function AdminTemplatesPage() {
         </div>
       </div>
 
-      {/* Modal: Detalle de Plantilla en la Nube */}
-      <Dialog open={!!viewingTemplate} onOpenChange={(o) => !o && setViewingTemplate(null)}>
-        <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col p-0 overflow-hidden rounded-2xl">
-          {viewingTemplate && (
-            <>
-              <DialogHeader className="p-6 pb-4 bg-muted/20 border-b">
-                <div className="flex flex-wrap items-center gap-2 pr-8">
-                  <DialogTitle className="text-xl font-bold">{viewingTemplate.name}</DialogTitle>
-                  {viewingTemplate._deleted ? (
-                    <Badge variant="outline" className="bg-rose-500/10 text-rose-600 border-rose-500/30 text-xs">
-                      Eliminada
-                    </Badge>
-                  ) : (
-                    <Badge variant="outline" className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 text-xs">
-                      <CheckCircle2 className="h-3 w-3 mr-1" />
-                      En la nube
-                    </Badge>
-                  )}
-                </div>
-                <DialogDescription className="flex flex-wrap items-center gap-3 mt-1 text-xs">
-                  <span>ID: <code className="font-mono">{viewingTemplate.id}</code></span>
-                  <span>Tipo: <strong className="capitalize">{viewingTemplate.type}</strong></span>
-                  <span>Actualizada: {formatDateTime(viewingTemplate.modified)}</span>
-                </DialogDescription>
-              </DialogHeader>
+      <TemplateDetailModal
+        template={viewingTemplate}
+        logs={viewingTemplateLogs}
+        copiedId={copiedId}
+        actionMeta={ACTION_META}
+        formatDateTime={formatDateTime}
+        onClose={() => setViewingTemplate(null)}
+        onCopyContent={handleCopyContent}
+        onOpenTemplateHistory={handleOpenTemplateHistory}
+        onSelectLog={(log) => {
+          setShowFullDiff(false);
+          setViewingLog(log);
+        }}
+        onRequestRestore={setRestoreTarget}
+      />
 
-              <ScrollArea className="flex-1 min-h-0" type="always">
-                <div className="p-6 space-y-5">
-                  {/* Configuración estadística */}
-                  <div className="rounded-xl border bg-muted/20 p-4 space-y-2">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                      <BarChart3 className="h-3.5 w-3.5 text-primary" />
-                      Configuración de Estadísticas
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                      <div>
-                        <span className="text-muted-foreground">Categoría principal: </span>
-                        <span className="font-semibold">
-                          {viewingTemplate.statistics_category || 'Sin categoría'}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-muted-foreground">Reglas condicionales: </span>
-                        <span className="font-semibold">
-                          {Array.isArray(viewingTemplate.statistics_rules)
-                            ? viewingTemplate.statistics_rules.filter((r) => r?.field_id !== '__meta__').length
-                            : 0}
-                        </span>
-                      </div>
-                    </div>
-                    {Array.isArray(viewingTemplate.statistics_sub_categories) &&
-                      viewingTemplate.statistics_sub_categories.length > 0 && (
-                        <div className="flex flex-wrap gap-1 pt-1">
-                          {viewingTemplate.statistics_sub_categories.map((sub) => (
-                            <Badge key={sub} variant="secondary" className="text-[10px]">
-                              {sub}
-                            </Badge>
-                          ))}
-                        </div>
-                      )}
-                  </div>
-
-                  {/* Contenido */}
-                  <div className="rounded-xl border overflow-hidden">
-                    <div className="px-4 py-2 border-b bg-muted/30 flex items-center justify-between">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                        Código / Contenido de la Plantilla
-                      </span>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleCopyContent(viewingTemplate.id, viewingTemplate.content)}
-                        className="h-7 px-2 text-xs"
-                      >
-                        <ClipboardCheck className="h-3.5 w-3.5 mr-1" />
-                        {copiedId === viewingTemplate.id ? 'Copiado' : 'Copiar'}
-                      </Button>
-                    </div>
-                    <pre className="p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap break-words bg-muted/10 select-text">
-                      {viewingTemplate.content}
-                    </pre>
-                  </div>
-
-                  {/* Cambios recientes de esta plantilla */}
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                        Cambios Recientes ({viewingTemplateLogs.length})
-                      </span>
-                      {viewingTemplateLogs.length > 0 && (
-                        <Button
-                          type="button"
-                          variant="link"
-                          size="sm"
-                          onClick={() => handleOpenTemplateHistory(viewingTemplate.id)}
-                          className="h-auto p-0 text-xs"
-                        >
-                          Ver historial completo
-                        </Button>
-                      )}
-                    </div>
-                    {viewingTemplateLogs.length > 0 ? (
-                      <div className="space-y-1.5">
-                        {viewingTemplateLogs.map((log) => {
-                          const meta = ACTION_META[log.action] || ACTION_META.UPDATE;
-                          return (
-                            <button
-                              key={log.id}
-                              type="button"
-                              onClick={() => {
-                                setShowFullDiff(false);
-                                setViewingLog(log);
-                              }}
-                              className="w-full text-left rounded-lg border px-3 py-2 hover:border-primary/40 hover:bg-muted/20 transition-colors flex items-center justify-between gap-2 text-xs"
-                            >
-                              <div className="flex items-center gap-2 min-w-0">
-                                <Badge variant="outline" className={cn('text-[10px]', meta.badgeClass)}>
-                                  {meta.label}
-                                </Badge>
-                                <span className="text-muted-foreground truncate">
-                                  {log.user_email || 'Administrador'}
-                                </span>
-                              </div>
-                              <span className="text-[11px] text-muted-foreground shrink-0">
-                                {formatDateTime(log.created_at)}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <p className="text-xs text-muted-foreground italic">
-                        Aún no hay cambios registrados para esta plantilla.
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </ScrollArea>
-
-              <DialogFooter className="p-4 px-6 bg-muted/20 border-t flex items-center justify-end gap-2">
-                {viewingTemplate._deleted && (
-                  <Button
-                    type="button"
-                    onClick={() =>
-                      setRestoreTarget({
-                        template: viewingTemplate,
-                        title: '¿Restaurar plantilla en la nube?',
-                        description: `Se volverá a activar "${viewingTemplate.name}" en Supabase.`,
-                      })
-                    }
-                    className="rounded-xl font-semibold"
-                  >
-                    <RotateCcw className="h-4 w-4 mr-1.5" />
-                    Restaurar plantilla
-                  </Button>
-                )}
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => setViewingTemplate(null)}
-                  className="rounded-xl font-semibold"
-                >
-                  Cerrar
-                </Button>
-              </DialogFooter>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* Modal: Comparación Visual de Cambios (Diff) */}
-      <Dialog open={!!viewingLog} onOpenChange={(o) => !o && setViewingLog(null)}>
-        <DialogContent className="max-w-5xl max-h-[90vh] flex flex-col p-0 overflow-hidden rounded-2xl">
-          {viewingLog && viewingLogDetails && (
-            <>
-              <DialogHeader className="p-6 pb-4 bg-muted/20 border-b">
-                <div className="flex flex-wrap items-center gap-2 pr-8">
-                  <Badge
-                    variant="outline"
-                    className={cn(
-                      'text-xs font-bold',
-                      (ACTION_META[viewingLog.action] || ACTION_META.UPDATE).badgeClass
-                    )}
-                  >
-                    {(ACTION_META[viewingLog.action] || ACTION_META.UPDATE).label}
-                  </Badge>
-                  <DialogTitle className="text-lg sm:text-xl font-bold">
-                    {viewingLog.new_data?.name || viewingLog.old_data?.name || 'Plantilla'}
-                  </DialogTitle>
-                </div>
-                <DialogDescription className="flex flex-wrap items-center gap-3 mt-1 text-xs">
-                  <span className="inline-flex items-center gap-1">
-                    <User className="h-3.5 w-3.5" />
-                    {viewingLog.user_email || 'Administrador'}
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <Clock className="h-3.5 w-3.5" />
-                    {formatDateTime(viewingLog.created_at)}
-                  </span>
-                  {viewingLogDetails.contentChanged && (
-                    <span className="font-mono text-[11px]">
-                      <span className="text-emerald-600 font-bold">+{viewingLogDetails.addedLines}</span>
-                      {' / '}
-                      <span className="text-rose-600 font-bold">-{viewingLogDetails.removedLines}</span>
-                      {' líneas'}
-                    </span>
-                  )}
-                </DialogDescription>
-              </DialogHeader>
-
-              <ScrollArea className="flex-1 min-h-0" type="always">
-                <div className="p-6 space-y-5">
-                  {/* Cambios de metadatos y estadísticas */}
-                  {viewingLogDetails.fieldChanges.length > 0 && (
-                    <div className="rounded-xl border overflow-hidden">
-                      <div className="px-4 py-2 bg-muted/30 border-b text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                        Cambios de Propiedades y Estadísticas
-                      </div>
-                      <div className="divide-y">
-                        {viewingLogDetails.fieldChanges.map((fc) => (
-                          <div
-                            key={fc.field}
-                            className="p-3 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs items-center"
-                          >
-                            <span className="font-semibold text-foreground">{fc.label}</span>
-                            <div className="rounded-md bg-rose-500/10 text-rose-700 dark:text-rose-300 px-2.5 py-1 font-mono break-words">
-                              − {fc.oldValue}
-                            </div>
-                            <div className="rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 px-2.5 py-1 font-mono break-words">
-                              + {fc.newValue}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Diff línea por línea del contenido */}
-                  {viewingLogDetails.contentChanged && (
-                    <div className="rounded-xl border overflow-hidden">
-                      <div className="px-4 py-2 bg-muted/30 border-b flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                          Diferencias en el Contenido
-                        </span>
-                        {viewingLog.action === 'UPDATE' && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setShowFullDiff((prev) => !prev)}
-                            className="h-7 px-2 text-xs"
-                          >
-                            {showFullDiff ? 'Ver solo cambios' : 'Ver plantilla completa'}
-                          </Button>
-                        )}
-                      </div>
-
-                      <div className="font-mono text-xs overflow-x-auto bg-background">
-                        {(showFullDiff || viewingLog.action !== 'UPDATE'
-                          ? viewingLogDetails.fullDiff
-                          : viewingLogDetails.compactDiff
-                        ).map((line, idx) => (
-                          <div
-                            key={idx}
-                            className={cn(
-                              'flex items-start px-3 py-0.5 leading-relaxed whitespace-pre-wrap break-words',
-                              line.type === 'added' &&
-                                'bg-emerald-500/15 text-emerald-900 dark:text-emerald-200',
-                              line.type === 'removed' &&
-                                'bg-rose-500/15 text-rose-900 dark:text-rose-200',
-                              line.type === 'same' && 'text-muted-foreground'
-                            )}
-                          >
-                            <span className="w-8 shrink-0 select-none text-[10px] opacity-60 text-right pr-2">
-                              {line.oldLineNumber ?? ''}
-                            </span>
-                            <span className="w-8 shrink-0 select-none text-[10px] opacity-60 text-right pr-2">
-                              {line.newLineNumber ?? ''}
-                            </span>
-                            <span className="w-4 shrink-0 select-none font-bold">
-                              {line.type === 'added' ? '+' : line.type === 'removed' ? '−' : ' '}
-                            </span>
-                            <span className="flex-1">{line.text || ' '}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {!viewingLogDetails.contentChanged && viewingLogDetails.fieldChanges.length === 0 && (
-                    <p className="text-xs text-muted-foreground text-center py-6">
-                      No se detectaron diferencias entre el estado anterior y el nuevo.
-                    </p>
-                  )}
-                </div>
-              </ScrollArea>
-
-              <DialogFooter className="p-4 px-6 bg-muted/20 border-t flex items-center justify-between gap-2">
-                <div>
-                  {viewingLog.old_data?.content &&
-                    viewingLog.old_data?.name &&
-                    viewingLog.record_id && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={isRestoring}
-                        onClick={() =>
-                          setRestoreTarget({
-                            template: {
-                              ...viewingLog.old_data,
-                              id: viewingLog.record_id!,
-                              name: viewingLog.old_data!.name!,
-                              content: viewingLog.old_data!.content!,
-                            },
-                            title: '¿Restaurar versión anterior?',
-                            description: `Se restaurará "${viewingLog.old_data!.name}" al estado previo a este cambio (${formatDateTime(viewingLog.created_at)}).`,
-                          })
-                        }
-                        className="rounded-xl font-semibold"
-                      >
-                        <RotateCcw className="h-4 w-4 mr-1.5" />
-                        Restaurar versión anterior
-                      </Button>
-                    )}
-                </div>
-
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => setViewingLog(null)}
-                  className="rounded-xl font-semibold"
-                >
-                  Cerrar
-                </Button>
-              </DialogFooter>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+      <TemplateDiffModal
+        log={viewingLog}
+        details={viewingLogDetails}
+        showFullDiff={showFullDiff}
+        isRestoring={isRestoring}
+        actionMeta={ACTION_META}
+        formatDateTime={formatDateTime}
+        onClose={() => setViewingLog(null)}
+        onToggleFullDiff={() => setShowFullDiff((prev) => !prev)}
+        onRequestRestore={setRestoreTarget}
+      />
 
       <ConfirmDialog
         open={!!restoreTarget}

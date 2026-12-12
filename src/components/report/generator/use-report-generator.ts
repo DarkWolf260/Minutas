@@ -152,7 +152,7 @@ export function useReportGenerator({ template, initialData, onSave }: UseReportG
 
   const handleCopyToClipboard = () => {
     navigator.clipboard.writeText(previewContent);
-    setCopyButtonText('¡Copiado!');
+    setCopyButtonText('Copiado');
     toast.success('Copiado al portapapeles');
     setTimeout(() => setCopyButtonText('Copiar'), 2000);
   };

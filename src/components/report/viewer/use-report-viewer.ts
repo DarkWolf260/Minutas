@@ -4,7 +4,6 @@ import { debounce, validateTimeHlv } from '@/lib/utils';
 import { renderFinalReport, resolveTemplateTitle } from '@/lib/template-parser';
 import { useTemplates } from '@/hooks/plantillas';
 import { useFieldDefinitions, useSettings } from '@/hooks/configuracion';
-import { useSyncManager } from '@/hooks/sync';
 import {
   createTemplateSnapshot,
   resolveReportTemplate,
@@ -39,7 +38,6 @@ export function useReportViewer({ report, onSave }: UseReportViewerProps) {
   const { templates, configs, isLoaded } = useTemplates();
   const { definitions } = useFieldDefinitions();
   const { settings } = useSettings();
-  const { isSecondary, sendReport: sendToSync, isSyncing: isSendingSyncReport } = useSyncManager();
 
   const resolved = useMemo(
     () =>
@@ -171,7 +169,7 @@ export function useReportViewer({ report, onSave }: UseReportViewerProps) {
 
   const handleCopyToClipboard = () => {
     navigator.clipboard.writeText(previewContent);
-    setCopyButtonText('¡Copiado!');
+    setCopyButtonText('Copiado');
     toast.success('Copiado al portapapeles');
     setTimeout(() => setCopyButtonText('Copiar'), 2000);
   };
@@ -246,16 +244,6 @@ export function useReportViewer({ report, onSave }: UseReportViewerProps) {
     };
     await onSave(finalReport);
 
-    // Auto-sync if secondary device to ensure immediate update in cloud/primary
-    if (isSecondary && newStatus === 'Finalizado') {
-      try {
-        await sendToSync(finalReport);
-        toast.success('Reporte finalizado y enviado al sistema principal');
-      } catch (err) {
-        console.error('Failed to auto-sync finalized report', err);
-      }
-    }
-
     setSaveButtonText('Guardado');
   };
 
@@ -323,9 +311,6 @@ export function useReportViewer({ report, onSave }: UseReportViewerProps) {
     handleStatusChange,
     handlePreviewClick,
     handleDataChange,
-    isSecondary,
-    sendToSync,
-    isSendingSyncReport,
     settings
   };
 }

@@ -42,7 +42,7 @@ export default function AboutGuidePage() {
               ))}
 
               <div className="mt-2 bg-primary/5 border border-primary/20 rounded-xl p-4 text-sm text-muted-foreground">
-                💡 <strong className="text-foreground">Consejo:</strong> Si quieres volver a ver el asistente de configuración inicial,
+                <strong className="text-foreground">Consejo:</strong> Si quieres volver a ver el asistente de configuración inicial,
                 borra los datos de la app desde{' '}
                 <Link to="/settings/borrar-datos" className="text-primary underline underline-offset-2">
                   Configuración → Borrar datos

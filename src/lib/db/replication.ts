@@ -4,8 +4,7 @@ import { supabase, callWithTokenRefresh } from '../supabase';
 import { logger } from '../logger';
 import { consumeCloudTemplateDeleteAuthorization } from '../template/cloud/cloud-delete-guard';
 import { stableStringify } from '../utils-pure';
-import { Subject, debounceTime, map, tap } from 'rxjs';
-import { RealtimePostgresUpdatePayload } from '@supabase/supabase-js';
+import { Subject, debounceTime, map, merge } from 'rxjs';
 
 // Global subject to trigger all replications at once
 const globalPullTrigger$ = new Subject<any>();
@@ -22,6 +21,7 @@ async function startCollectionReplication(
 ) {
   const collection = db.collections[collectionName];
   const tableName = String(collectionName);
+  const localPullTrigger$ = new Subject<string>();
 
   logger.info(`Starting CUSTOM replication for ${collectionName} [Workspace: ${workspace_id}]`);
 
@@ -133,15 +133,13 @@ async function startCollectionReplication(
           };
         } catch (err: any) {
           logger.error(`CRITICAL Exception in pull handler for ${collectionName}:`, err);
-          return {
-            documents: [],
-            checkpoint: lastCheckpoint || { modified: null, id: '' }
-          };
+          // Rethrow so RxDB schedules retryTime backoff instead of silently stalling at the old checkpoint
+          throw err;
         }
       },
       batchSize: 100,
-      stream$: globalPullTrigger$.pipe(
-        debounceTime(100),
+      stream$: merge(localPullTrigger$, globalPullTrigger$).pipe(
+        debounceTime(150),
         map(() => 'RESYNC' as any) // Use official 'RESYNC' command to trigger pull handler
       )
     },
@@ -287,7 +285,7 @@ async function startCollectionReplication(
       },
       (payload) => {
         logger.info(`Realtime update for ${collectionName}:`, payload.eventType);
-        globalPullTrigger$.next('RESYNC');
+        localPullTrigger$.next('RESYNC');
       }
     )
     .subscribe();
@@ -296,6 +294,7 @@ async function startCollectionReplication(
   const originalCancel = replicationState.cancel.bind(replicationState);
   replicationState.cancel = async () => {
     logger.info(`Stopping replication and realtime for ${collectionName}`);
+    localPullTrigger$.complete();
     await supabase.removeChannel(channel);
     return originalCancel();
   };

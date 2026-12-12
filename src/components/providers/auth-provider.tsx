@@ -7,6 +7,8 @@ interface AuthContextType {
   session: Session | null;
   loading: boolean;
   isAuthenticated: boolean;
+  isSessionTimedOut: boolean;
+  lastAuthEvent: AuthChangeEvent | null;
   signIn: (email: string, password: string) => Promise<any>;
   signUp: (email: string, password: string, options?: any) => Promise<any>;
   signOut: () => Promise<any>;
@@ -18,6 +20,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isSessionTimedOut, setIsSessionTimedOut] = useState(false);
+  const [lastAuthEvent, setLastAuthEvent] = useState<AuthChangeEvent | null>(null);
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
@@ -33,11 +37,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     Promise.race([sessionPromise, timeoutPromise])
       .then(({ data: { session } }) => {
+        setIsSessionTimedOut(false);
         setSession(session);
         setUser(session?.user ?? null);
       })
       .catch(err => {
-        if (err?.message !== 'TIMEOUT') {
+        if (err?.message === 'TIMEOUT') {
+          setIsSessionTimedOut(true);
+        } else {
           console.warn('[Auth] Error fetching initial session (backend might be offline):', err);
         }
       })
@@ -47,6 +54,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // Listen for changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event: AuthChangeEvent, session: Session | null) => {
+      setIsSessionTimedOut(false);
+      setLastAuthEvent(event);
       setSession(session);
       setUser(session?.user ?? null);
       setLoading(false);
@@ -66,6 +75,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     session,
     loading,
     isAuthenticated: !!user,
+    isSessionTimedOut,
+    lastAuthEvent,
     signIn: async (email: string, password: string) => {
       if (!isSupabaseConfigured) {
         return {
@@ -88,6 +99,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (typeof window !== 'undefined') {
         sessionStorage.removeItem('workspace-prompted-this-session');
       }
+      setLastAuthEvent('SIGNED_OUT');
       if (!isSupabaseConfigured) {
         setUser(null);
         setSession(null);

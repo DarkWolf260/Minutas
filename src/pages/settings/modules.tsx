@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { useSettings } from '@/hooks/configuracion';
-import { useAdmin } from '@/hooks/admin';
+import { useUser } from '@/components/providers/user-provider';
 import { useGlobalConfig } from '@/hooks/configuracion';
 import { useWorkspaceManager } from '@/lib/db/db-context';
 import type { AppModuleId } from '@/lib/types';
@@ -65,7 +65,7 @@ function matchesPreset(disabled: AppModuleId[], preset: AppModuleId[]) {
 export default function SettingsModulesPage() {
   const navigate = useNavigate();
   const { settings, saveSettings, isLoaded } = useSettings();
-  const { isAdmin } = useAdmin();
+  const { isAdmin } = useUser();
   const { isCloud } = useWorkspaceManager();
   const { config: globalConfig, loading: globalConfigLoading, updateConfig } = useGlobalConfig();
 

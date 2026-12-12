@@ -4,7 +4,7 @@ import { DbKeys } from './keys';
 import { silentWrite } from './base.repository';
 import { map } from 'rxjs';
 
-export function createLookupRepository(db: MinutasDatabase | null, workspace_id: string, _isCloud?: boolean) {
+export function createLookupRepository(db: MinutasDatabase | null, workspace_id: string) {
   const ws = workspace_id;
 
   if (!db) throw new Error('Database not initialized');
@@ -55,34 +55,7 @@ export function createLookupRepository(db: MinutasDatabase | null, workspace_id:
       { feature: 'Roles' }
     );
 
-  const clearAllRoles = async (defaults: StaffRole[]) =>
-    silentWrite(
-      async () => {
-        // 1. Get current roles to identify ones to delete (those not in defaults)
-        const allDocs = await db.lookups
-          .find({ selector: { type: 'role', workspace_id: ws } })
-          .exec();
-        
-        const newIds = new Set(defaults.map(r => DbKeys.role(ws, r.name)));
-        const toDelete = allDocs.filter(d => !newIds.has(d.primary));
-        
-        if (toDelete.length > 0) {
-          await db.lookups.bulkRemove(toDelete.map(d => d.primary));
-        }
-
-        // 2. Upsert defaults
-        const toUpsert = defaults.map((role) => ({
-          id: DbKeys.role(ws, role.name),
-          workspace_id: ws,
-          type: 'role' as const,
-          name: role.name,
-          data: { ...role, workspace_id: ws },
-        }));
-        
-        await db.lookups.bulkUpsert(toUpsert as any);
-      },
-      { feature: 'Roles' }
-    );
+  const clearAllRoles = (defaults: StaffRole[]) => saveRoles(defaults);
 
   const watchDepartments = () =>
     db.lookups.find({
@@ -167,34 +140,7 @@ export function createLookupRepository(db: MinutasDatabase | null, workspace_id:
       { feature: 'Departments' }
     );
 
-  const clearAllDepartments = async (defaults: Department[]) =>
-    silentWrite(
-      async () => {
-        // 1. Get current departments to identify ones to delete
-        const allDocs = await db.lookups
-          .find({ selector: { type: 'department', workspace_id: ws } })
-          .exec();
-        
-        const newIds = new Set(defaults.map(d => DbKeys.department(ws, d.id)));
-        const toDelete = allDocs.filter(d => !newIds.has(d.primary));
-        
-        if (toDelete.length > 0) {
-          await db.lookups.bulkRemove(toDelete.map(d => d.primary));
-        }
-
-        // 2. Upsert defaults
-        const toUpsert = defaults.map((dept) => ({
-          id: DbKeys.department(ws, dept.id),
-          workspace_id: ws,
-          type: 'department' as const,
-          name: dept.name,
-          data: { ...dept, workspace_id: ws },
-        }));
-        
-        await db.lookups.bulkUpsert(toUpsert as any);
-      },
-      { feature: 'Departments' }
-    );
+  const clearAllDepartments = (defaults: Department[]) => saveDepartments(defaults);
 
   const watchAddresses = () =>
     db.lookups.find({

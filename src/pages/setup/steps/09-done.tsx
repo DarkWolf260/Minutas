@@ -26,8 +26,8 @@ export function PasoDone({
 
         {/* Títulos */}
         <div className="space-y-2 max-w-[340px] mx-auto">
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
-            ¡Estación Lista para Operar!
+          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">
+            Estación lista para operar
           </h2>
           <p className="text-muted-foreground text-xs sm:text-sm leading-relaxed">
             Tu configuración ha sido guardada en este equipo. El sistema está listo para registrar novedades y guardias.

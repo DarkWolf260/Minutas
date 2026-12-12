@@ -117,7 +117,7 @@ export function useOrdenDelDiaGenerator({
 
   const manejarCopiadoAlPortapapeles = () => {
     navigator.clipboard.writeText(ordenGenerada);
-    setTextoBotonCopiar('¡Copiado!');
+    setTextoBotonCopiar('Copiado');
     toast.success('Copiado al portapapeles');
     setTimeout(() => setTextoBotonCopiar('Copiar'), 2000);
   };

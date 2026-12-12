@@ -122,7 +122,7 @@ export default function BorrarDatosPage() {
     all: {
       title: '¿Restablecer toda la aplicación?',
       description:
-        '¡ADVERTENCIA! Esta acción es irreversible. Se eliminará TODA la información guardada (reportes, plantillas, configuraciones, personal) y se restaurará la aplicación a su estado inicial. Es como abrirla por primera vez.',
+        'Advertencia: esta acción es irreversible. Se eliminará toda la información guardada (reportes, plantillas, configuraciones, personal) y la aplicación volverá a su estado inicial.',
       buttonLabel: 'Restablecer Toda la Aplicación',
     },
   };

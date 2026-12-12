@@ -28,13 +28,13 @@ export function useOrdenDelDiaDraft() {
   const [isLoaded, setIsLoaded] = useState(false);
   
   const repository = useRef(
-    db ? createConfigRepository(db, currentWorkspace, isCloud) : null
+    db ? createConfigRepository(db, currentWorkspace) : null
   );
 
   // Sync repository if db or workspace changes
   useEffect(() => {
     if (db && currentWorkspace) {
-      repository.current = createConfigRepository(db, currentWorkspace, isCloud);
+      repository.current = createConfigRepository(db, currentWorkspace);
     }
   }, [db, currentWorkspace, isCloud]);
 

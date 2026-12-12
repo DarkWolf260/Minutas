@@ -10,7 +10,6 @@ import { PWAStatus } from '@/components/layout/pwa-status';
 import { PwaProvider } from '@/components/providers/pwa-provider';
 import { DatabaseProvider } from '@/lib/db/db-provider';
 import { NotificationsProvider } from '@/lib/notifications-provider';
-import { SyncProvider } from '@/lib/sync/sync-context';
 import { AuthProvider } from '@/components/providers/auth-provider';
 import { UserProvider, useUser } from '@/components/providers/user-provider';
 import { lazy, Suspense, useState, useEffect } from 'react';
@@ -323,26 +322,24 @@ function Root() {
             <GlobalConfigProvider>
               <DatabaseProvider setupMode={!setupDone}>
               <NotificationsProvider>
-                <SyncProvider>
-                  <TooltipProvider>
-                    {setupDone ? (
-                      // ── Normal app shell ─────────────────────────────────────────
-                      <Suspense fallback={<PageLoader />}>
-                        <AppLayout />
-                      </Suspense>
-                    ) : (
-                      // ── Full-screen setup wizard (no SideNav, no BottomNav) ──────
-                      // SetupPage uses DatabaseProvider hooks internally (workspace, settings)
-                      <Suspense fallback={<PageLoader />}>
-                        <SetupPage onComplete={handleSetupComplete} />
-                      </Suspense>
-                    )}
+                <TooltipProvider>
+                  {setupDone ? (
+                    // ── Normal app shell ─────────────────────────────────────────
+                    <Suspense fallback={<PageLoader />}>
+                      <AppLayout />
+                    </Suspense>
+                  ) : (
+                    // ── Full-screen setup wizard (no SideNav, no BottomNav) ──────
+                    // SetupPage uses DatabaseProvider hooks internally (workspace, settings)
+                    <Suspense fallback={<PageLoader />}>
+                      <SetupPage onComplete={handleSetupComplete} />
+                    </Suspense>
+                  )}
 
-                    {/* Global overlays — shown in both modes */}
-                    <PWAStatus />
-                    <Toaster />
-                  </TooltipProvider>
-                </SyncProvider>
+                  {/* Global overlays — shown in both modes */}
+                  <PWAStatus />
+                  <Toaster />
+                </TooltipProvider>
               </NotificationsProvider>
               </DatabaseProvider>
             </GlobalConfigProvider>

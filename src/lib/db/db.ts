@@ -282,6 +282,39 @@ export const commonConflictHandler = {
       resolved.data = mergedData;
     }
 
+    // Merge report photos by id so concurrent uploads from two operators are preserved
+    if (Array.isArray(local.photos) || Array.isArray(master?.photos)) {
+      const masterPhotos: any[] = Array.isArray(master?.photos) ? master.photos : [];
+      const localPhotos: any[] = Array.isArray(local.photos) ? local.photos : [];
+      const photoMap = new Map<string, any>();
+      for (const p of masterPhotos) {
+        if (p?.id) photoMap.set(p.id, p);
+      }
+      for (const p of localPhotos) {
+        if (p?.id) {
+          const existing = photoMap.get(p.id);
+          // Prefer whichever version has already finished uploading to storage
+          photoMap.set(p.id, existing?.url && !p.url ? { ...p, url: existing.url, pending_upload: false } : p);
+        }
+      }
+      resolved.photos = Array.from(photoMap.values());
+    }
+
+    // Merge report form_data preserving cloud-only internal metadata (_archived, overrides, template snapshots)
+    if (
+      local.form_data && typeof local.form_data === 'object' &&
+      master?.form_data && typeof master.form_data === 'object'
+    ) {
+      const mergedFormData = { ...master.form_data, ...local.form_data };
+      const protectedMetaKeys = ['_archived', '_archived_at', '_guard_report_id', '_statistics_override', '_template_snapshot'];
+      for (const metaKey of protectedMetaKeys) {
+        if (master.form_data[metaKey] !== undefined && local.form_data[metaKey] === undefined) {
+          mergedFormData[metaKey] = master.form_data[metaKey];
+        }
+      }
+      resolved.form_data = mergedFormData;
+    }
+
     return Promise.resolve(ensureParsed(resolved));
   }
 };
@@ -310,11 +343,16 @@ const createDatabase = async (): Promise<MinutasDatabase> => {
   let database: MinutasDatabase;
 
   try {
+    const canUseMultiInstance =
+      typeof window !== 'undefined' &&
+      typeof BroadcastChannel !== 'undefined' &&
+      import.meta.env.MODE !== 'test';
+
     database = await createRxDatabase<MinutasDatabaseCollections>({
       name: name,
       storage: getStorage(),
       ignoreDuplicate: import.meta.env.DEV,
-      multiInstance: false,
+      multiInstance: canUseMultiInstance,
     });
 
     // 3. Register IMMEDIATELY in the global tracking

@@ -16,7 +16,8 @@ import {
   ExternalLink,
   Shield,
   Loader2,
-  Edit2
+  Edit2,
+  Building2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -47,7 +48,7 @@ import { cn, normalizeString } from '@/lib/utils';
 
 export default function AdminUsersPage() {
   const navigate = useNavigate();
-  const { users, loading, toggleAdmin, toggleApproval, deleteUser, refresh } = useAdminUsers();
+  const { users, loading, toggleAdmin, toggleApproval, deleteUser, deleteUsers, refresh } = useAdminUsers();
   
   // States
   const [search, setSearch] = useState('');
@@ -180,18 +181,13 @@ export default function AdminUsersPage() {
     
     setBulkLoading(true);
     try {
-      const { error } = await supabase
-        .from('profiles')
-        .delete()
-        .in('id', selectedUserIds);
-
-      if (error) throw error;
-      toast.success(`Se eliminaron ${selectedUserIds.length} perfiles`);
+      await deleteUsers(selectedUserIds);
+      toast.success(`Se eliminaron ${selectedUserIds.length} cuentas de usuario`);
       setSelectedUserIds([]);
       refresh();
     } catch (err: any) {
       console.error(err);
-      toast.error('Error al eliminar las cuentas seleccionadas');
+      toast.error(err?.message || 'Error al eliminar las cuentas seleccionadas');
     } finally {
       setBulkLoading(false);
     }
@@ -296,6 +292,7 @@ export default function AdminUsersPage() {
                     </th>
                     <th className="px-6 py-4">Usuario</th>
                     <th className="px-6 py-4">Cédula</th>
+                    <th className="px-6 py-4">Áreas asignadas</th>
                     <th className="px-6 py-4 text-center">Estado</th>
                     <th className="px-6 py-4 text-center">Admin</th>
                     <th className="px-6 py-4 text-right">Acciones</th>
@@ -324,6 +321,21 @@ export default function AdminUsersPage() {
                         <Badge variant="outline" className="font-mono text-[11px] bg-muted/50 rounded-lg border-muted px-2">
                           {user.cedula_type}-{user.cedula_number}
                         </Badge>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex flex-wrap gap-1 max-w-[220px]">
+                          {(user.allowed_workspaces || []).filter((ws) => ws && ws !== 'minutasdb').length > 0 ? (
+                            (user.allowed_workspaces || [])
+                              .filter((ws) => ws && ws !== 'minutasdb')
+                              .map((ws) => (
+                                <Badge key={ws} variant="secondary" className="text-[10px] font-mono rounded-md px-1.5 py-0.5">
+                                  {ws}
+                                </Badge>
+                              ))
+                          ) : (
+                            <span className="text-xs text-muted-foreground/70 italic">Sin área</span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex justify-center">
@@ -540,6 +552,28 @@ export default function AdminUsersPage() {
                         <Badge variant="outline" className="text-amber-600 border-amber-500/30 bg-amber-500/5 rounded-lg">
                           Pendiente de Aprobación
                         </Badge>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <div className="mt-1 h-8 w-8 rounded-lg bg-muted flex items-center justify-center text-muted-foreground">
+                    <Building2 className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] uppercase font-black text-muted-foreground tracking-widest">Áreas de Trabajo Asignadas</p>
+                    <div className="mt-1 flex flex-wrap gap-1.5">
+                      {(selectedUser.allowed_workspaces || []).filter((ws) => ws && ws !== 'minutasdb').length > 0 ? (
+                        (selectedUser.allowed_workspaces || [])
+                          .filter((ws) => ws && ws !== 'minutasdb')
+                          .map((ws) => (
+                            <Badge key={ws} variant="secondary" className="font-mono text-xs rounded-md">
+                              {ws}
+                            </Badge>
+                          ))
+                      ) : (
+                        <span className="text-xs text-muted-foreground italic">Sin área asignada (gestionar en Workspaces)</span>
                       )}
                     </div>
                   </div>

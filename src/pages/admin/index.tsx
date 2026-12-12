@@ -88,39 +88,36 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="flex-1 flex flex-col min-h-0 bg-background relative overflow-hidden">
-      {/* Subtle Background decoration */}
-      <div className="absolute top-0 right-0 -mr-32 -mt-32 w-[500px] h-[500px] rounded-full bg-primary/5 blur-[100px] pointer-events-none" />
-
       <div className="flex-1 overflow-auto p-4 md:p-8 relative">
-        <div className="max-w-[1600px] w-full mx-auto space-y-8">
+        <div className="max-w-[1600px] w-full mx-auto space-y-6">
           {/* Admin Status Banner */}
-          <div className="flex items-center justify-between gap-4 bg-primary/5 border border-primary/20 px-6 py-4 rounded-2xl shadow-sm relative overflow-hidden">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-[10px] font-bold uppercase tracking-widest border border-primary/20">
-              <ShieldCheck className="h-3.5 w-3.5" />
+          <div className="flex items-center justify-between gap-4 bg-card border border-border px-5 py-3.5 rounded-xl shadow-2xs">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold text-primary">
+              <ShieldCheck className="h-4 w-4" />
               Acceso de Administrador
             </div>
 
-            <div className="flex items-center gap-3">
-              <span className="hidden sm:inline text-[10px] font-bold uppercase text-muted-foreground tracking-tighter">Versión del Sistema:</span>
-              <span className="text-xs font-mono font-bold text-primary">v{APP_VERSION}</span>
+            <div className="flex items-center gap-2">
+              <span className="hidden sm:inline text-xs text-muted-foreground">Versión</span>
+              <span className="text-xs font-mono font-medium text-foreground tabular-nums">v{APP_VERSION}</span>
             </div>
           </div>
 
           {/* Quick Stats Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {stats.map((stat, i) => (
-              <Card key={i} className="border-border/60 bg-card shadow-2xs rounded-xl overflow-hidden group hover:border-primary/30 transition-colors">
-                <CardContent className="p-6 flex items-center justify-between">
+              <Card key={i} className="border-border bg-card shadow-2xs rounded-xl overflow-hidden hover:border-primary/30 transition-colors">
+                <CardContent className="p-5 flex items-center justify-between">
                   <div className="space-y-1">
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                    <p className="text-xs font-medium text-muted-foreground">
                       {stat.label}
                     </p>
-                    <div className="text-3xl font-black tracking-tight flex items-baseline gap-2">
+                    <div className="text-3xl font-semibold tracking-tight tabular-nums flex items-baseline gap-2">
                       {stat.value}
                     </div>
                   </div>
-                  <div className={cn("h-12 w-12 rounded-xl flex items-center justify-center transition-transform group-hover:scale-105", stat.bg, stat.color)}>
-                    <stat.icon className="h-6 w-6" />
+                  <div className={cn("h-10 w-10 rounded-lg flex items-center justify-center", stat.bg, stat.color)}>
+                    <stat.icon className="h-5 w-5" />
                   </div>
                 </CardContent>
               </Card>
@@ -213,43 +210,39 @@ function NavCard({ title, description, icon: Icon, count, label, color, onClick 
   return (
     <Card
       className={cn(
-        "group relative overflow-hidden transition-all duration-200 cursor-pointer border rounded-xl shadow-2xs hover:shadow-xs active:scale-[0.99] bg-card",
+        "group relative overflow-hidden transition-colors duration-150 cursor-pointer border rounded-xl shadow-2xs hover:shadow-xs bg-card",
         colorMap[color]
       )}
       onClick={onClick}
     >
-      <div className="absolute top-0 right-0 p-6 opacity-[0.03] group-hover:opacity-[0.07] transition-opacity duration-300">
-        <Icon className="h-32 w-32 rotate-12" />
-      </div>
-
       <CardHeader className="pb-2 relative">
-        <div className={cn("h-12 w-12 rounded-xl flex items-center justify-center mb-4 bg-muted/50", iconColorMap[color])}>
-          <Icon className="h-6 w-6" />
+        <div className={cn("h-10 w-10 rounded-lg flex items-center justify-center mb-3 bg-muted/60", iconColorMap[color])}>
+          <Icon className="h-5 w-5" />
         </div>
-        <CardTitle className="text-xl font-bold tracking-tight">{title}</CardTitle>
-        <CardDescription className="text-xs leading-relaxed min-h-[40px]">
+        <CardTitle className="text-lg font-semibold tracking-tight">{title}</CardTitle>
+        <CardDescription className="text-xs leading-relaxed min-h-[36px]">
           {description}
         </CardDescription>
       </CardHeader>
 
-      <CardContent className="pt-4 relative">
+      <CardContent className="pt-3 relative">
         <div className="flex items-center justify-between">
           <div>
             {count !== undefined ? (
-              <div className="flex items-baseline gap-1">
-                <span className="text-2xl font-black tracking-tighter">
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-2xl font-semibold tracking-tight tabular-nums">
                   {count === null ? '...' : count}
                 </span>
-                <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Registros</span>
+                <span className="text-xs text-muted-foreground">registros</span>
               </div>
             ) : (
-              <div className="px-2 py-1 rounded-lg bg-background/50 border border-muted/50 text-[10px] font-bold uppercase tracking-widest">
+              <span className="text-xs font-medium text-muted-foreground">
                 {label}
-              </div>
+              </span>
             )}
           </div>
-          <div className={cn("h-8 w-8 rounded-full flex items-center justify-center transition-all duration-200 group-hover:translate-x-1", iconColorMap[color])}>
-            <ArrowRight className="h-5 w-5" />
+          <div className={cn("h-8 w-8 rounded-lg flex items-center justify-center transition-transform duration-150 group-hover:translate-x-0.5", iconColorMap[color])}>
+            <ArrowRight className="h-4 w-4" />
           </div>
         </div>
       </CardContent>

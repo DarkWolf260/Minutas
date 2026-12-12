@@ -38,7 +38,7 @@ export function useSettings() {
   useEffect(() => {
     if (!db || !currentWorkspace) return;
 
-    const repo = createConfigRepository(db, currentWorkspace, isCloud);
+    const repo = createConfigRepository(db, currentWorkspace);
 
     const sub = repo.watchSettings().subscribe(async (doc) => {
       if (doc) {
@@ -115,7 +115,7 @@ export function useSettings() {
   const saveSettings = useCallback(
     async (newSettings: Partial<AppSettings>) => {
       if (!db || !currentWorkspace) return;
-      const repo = createConfigRepository(db, currentWorkspace, isCloud);
+      const repo = createConfigRepository(db, currentWorkspace);
       await repo.saveSettings(settings, newSettings);
     },
     [db, currentWorkspace, settings, isCloud]
@@ -123,7 +123,7 @@ export function useSettings() {
 
   const clearAllSettings = useCallback(async () => {
     if (!db || !currentWorkspace) return;
-    const repo = createConfigRepository(db, currentWorkspace, isCloud);
+    const repo = createConfigRepository(db, currentWorkspace);
     await repo.saveSettings(defaultSettings, {});
   }, [db, currentWorkspace, isCloud]);
 

@@ -8,6 +8,7 @@ import { useTemplates } from '@/hooks/plantillas';
 import { useFieldDefinitions } from '@/hooks/configuracion';
 import { useAddresses } from '@/hooks/direcciones';
 import { findValueInform_data } from '@/lib/report-sorter';
+import { buildPredefinedConfigMap } from '@/lib/reports/guard-context';
 
 // Sub-hooks
 import { useManualNovedades } from './use-manual-novedades';
@@ -42,27 +43,10 @@ export function useReporteFinal() {
   const [tabActiva, setTabActiva] = useState('generate');
 
   // 3. Common Memos
-  const configuracionesGlobales = useMemo(() => {
-    const settingsMap: Record<string, string> = {};
-    Object.keys(definitions).forEach((key) => {
-      if (definitions[key]?.value) {
-        settingsMap[key] = definitions[key]!.value!;
-      }
-    });
-
-    return Object.values(configs).reduce(
-      (acc: any, config: any) => {
-        Object.keys(config.fields).forEach((fieldName) => {
-          const field = config.fields[fieldName];
-          if (field && field.type === 'predefined' && field.value) {
-            acc[fieldName] = field.value;
-          }
-        });
-        return acc;
-      },
-      settingsMap
-    );
-  }, [configs, definitions]);
+  const configuracionesGlobales = useMemo(
+    () => buildPredefinedConfigMap(definitions, configs),
+    [configs, definitions]
+  );
 
   const reportesFinalizados = useMemo(() => {
     const currentGuardId = activeGuard?.id;

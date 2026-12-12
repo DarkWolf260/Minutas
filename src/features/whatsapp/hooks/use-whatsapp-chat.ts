@@ -194,14 +194,16 @@ export function useWhatsAppChat({
     }
   }, [isBotReady, isCloud, bot.chats.length]);
 
-  // Poll messages if looking at a real WhatsApp chat
+  // Poll messages if looking at a real WhatsApp chat (skip background tabs; throttle remote cloud polls)
   useEffect(() => {
     if (activeChatId && isBotReady) {
       loadRealMessages(false);
 
+      const pollMs = botRef.current.isAvailable ? 5000 : 15000;
       const timer = setInterval(() => {
+        if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
         loadRealMessages(true);
-      }, 4000);
+      }, pollMs);
 
       return () => {
         clearInterval(timer);

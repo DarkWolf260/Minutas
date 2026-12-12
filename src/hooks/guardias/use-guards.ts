@@ -27,7 +27,7 @@ export function useGuards() {
     if (!db || !currentWorkspace) return;
     let initialized = false;
 
-    const repo = createConfigRepository(db, currentWorkspace, isCloud);
+    const repo = createConfigRepository(db, currentWorkspace);
     const sub = repo.watchGuards().subscribe((data) => {
       if (data.length > 0) {
         setGuards(
@@ -54,7 +54,7 @@ export function useGuards() {
   const saveGuards = useCallback(
     async (newGuards: Guard[]) => {
       if (!db || !currentWorkspace) return;
-      const repo = createConfigRepository(db, currentWorkspace, isCloud);
+      const repo = createConfigRepository(db, currentWorkspace);
       await repo.saveGuards(newGuards);
     },
     [db, currentWorkspace, isCloud]
@@ -62,7 +62,7 @@ export function useGuards() {
 
   const clearAllGuards = useCallback(async () => {
     if (!db || !currentWorkspace) return;
-    const repo = createConfigRepository(db, currentWorkspace, isCloud);
+    const repo = createConfigRepository(db, currentWorkspace);
     await repo.clearAllGuards(defaultGuards);
   }, [db, currentWorkspace, isCloud]);
 

@@ -29,9 +29,8 @@ import {
 } from '@/components/ui/dialog';
 import { cn, normalizeString } from '@/lib/utils';
 import { useTheme } from '@/components/providers/theme-provider';
-import { useAdmin } from '@/hooks/admin';
 import { useWorkspaceManager } from '@/lib/db/db-context';
-import { toggleSidebarGlobal } from '@/hooks/ui';
+import { toggleSidebarGlobal, useVisibleModules } from '@/hooks/ui';
 
 export const OPEN_COMMAND_MENU_EVENT = 'minutas-open-command-menu';
 
@@ -56,7 +55,7 @@ export function CommandMenu() {
   const navigate = useNavigate();
   const location = useLocation();
   const { setTheme } = useTheme();
-  const { isAdmin } = useAdmin();
+  const { isAdmin, disabledModules } = useVisibleModules();
   const { workspaces, currentWorkspace, switchWorkspace } = useWorkspaceManager();
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -132,12 +131,12 @@ export function CommandMenu() {
       } else {
         pendingG = false;
         clearTimeout(timer);
-        if (key === 'n') { e.preventDefault(); navigate('/'); }
-        else if (key === 'o') { e.preventDefault(); navigate('/orden-del-dia'); }
-        else if (key === 'r') { e.preventDefault(); navigate('/reporte-final'); }
-        else if (key === 'p') { e.preventDefault(); navigate('/personal'); }
-        else if (key === 't') { e.preventDefault(); navigate('/plantillas'); }
-        else if (key === 'e') { e.preventDefault(); navigate('/estadisticas'); }
+        if (key === 'n' && !disabledModules.includes('novedades')) { e.preventDefault(); navigate('/'); }
+        else if (key === 'o' && !disabledModules.includes('orden-del-dia')) { e.preventDefault(); navigate('/orden-del-dia'); }
+        else if (key === 'r' && !disabledModules.includes('reporte-final')) { e.preventDefault(); navigate('/reporte-final'); }
+        else if (key === 'p' && !disabledModules.includes('personal')) { e.preventDefault(); navigate('/personal'); }
+        else if (key === 't' && !disabledModules.includes('plantillas')) { e.preventDefault(); navigate('/plantillas'); }
+        else if (key === 'e' && !disabledModules.includes('estadisticas')) { e.preventDefault(); navigate('/estadisticas'); }
         else if (key === 's') { e.preventDefault(); navigate('/settings'); }
         else if (key === 'a' && isAdmin) { e.preventDefault(); navigate('/admin'); }
       }
@@ -148,7 +147,7 @@ export function CommandMenu() {
       window.removeEventListener('keydown', handleKey);
       clearTimeout(timer);
     };
-  }, [open, navigate, isAdmin]);
+  }, [open, navigate, isAdmin, disabledModules]);
 
   // Reset query and selectedIndex when opened
   useEffect(() => {
@@ -169,9 +168,10 @@ export function CommandMenu() {
   }, [selectedIndex]);
 
   const items: CommandItem[] = useMemo(() => {
-    const list: CommandItem[] = [
+    const moduleCommands: (CommandItem & { moduleId?: string })[] = [
       {
         id: 'nav-novedades',
+        moduleId: 'novedades',
         label: 'Ir a Novedades',
         category: 'Navegación',
         icon: Newspaper,
@@ -181,6 +181,7 @@ export function CommandMenu() {
       },
       {
         id: 'nav-orden',
+        moduleId: 'orden-del-dia',
         label: 'Ir a Orden del Día',
         category: 'Navegación',
         icon: ClipboardList,
@@ -190,6 +191,7 @@ export function CommandMenu() {
       },
       {
         id: 'nav-reporte',
+        moduleId: 'reporte-final',
         label: 'Ir a Reporte de Cierre',
         category: 'Navegación',
         icon: History,
@@ -199,6 +201,7 @@ export function CommandMenu() {
       },
       {
         id: 'nav-personal',
+        moduleId: 'personal',
         label: 'Ir a Personal',
         category: 'Navegación',
         icon: Users,
@@ -208,6 +211,7 @@ export function CommandMenu() {
       },
       {
         id: 'nav-estadisticas',
+        moduleId: 'estadisticas',
         label: 'Ir a Estadísticas',
         category: 'Navegación',
         icon: BarChart2,
@@ -217,6 +221,7 @@ export function CommandMenu() {
       },
       {
         id: 'nav-plantillas',
+        moduleId: 'plantillas',
         label: 'Ir a Plantillas',
         category: 'Navegación',
         icon: FileText,
@@ -234,6 +239,10 @@ export function CommandMenu() {
         keywords: ['ajustes', 'preferencias', 'opciones', 'g+s', 'gs'],
       },
     ];
+
+    const list: CommandItem[] = moduleCommands.filter(
+      (cmd) => !cmd.moduleId || !disabledModules.includes(cmd.moduleId as any)
+    );
 
     if (isAdmin) {
       list.push({
@@ -333,7 +342,7 @@ export function CommandMenu() {
     );
 
     return list;
-  }, [navigate, isAdmin, workspaces, switchWorkspace, setTheme]);
+  }, [navigate, isAdmin, disabledModules, workspaces, currentWorkspace, switchWorkspace, setTheme]);
 
   const filteredItems = useMemo(() => {
     const norm = normalizeString(query);

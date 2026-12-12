@@ -2,9 +2,14 @@
 process.noDeprecation = true;
 
 const express = require('express');
-const { PORT, isAllowedOrigin } = require('./src/config');
+const { PORT } = require('./src/config');
 const { initWhatsAppClient, destroyClient } = require('./src/client');
 const { cleanupEnvironment } = require('./src/cleanup');
+const {
+  corsMiddleware,
+  authTokenMiddleware,
+  workspaceGuardMiddleware,
+} = require('./src/middleware/security');
 
 const statusRoutes = require('./src/routes/status.routes');
 const chatsRoutes = require('./src/routes/chats.routes');
@@ -21,34 +26,11 @@ process.on('uncaughtException', (err) => {
   console.error('[Server] Excepción no capturada:', err?.message || err);
 });
 
-// Middleware CORS y Private Network Access (PNA)
-app.use((req, res, next) => {
-  const origin = req.headers.origin;
-
-  if (isAllowedOrigin(origin)) {
-    res.setHeader('Access-Control-Allow-Origin', origin || '*');
-    res.setHeader('Access-Control-Allow-Credentials', 'true');
-  } else {
-    res.setHeader('Access-Control-Allow-Origin', origin || '*');
-  }
-
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-
-  const requestedHeaders = req.headers['access-control-request-headers'];
-  const defaultAllowedHeaders = 'Content-Type, Authorization, x-requested-with, x-workspace-id, cache-control, pragma, access-control-request-private-network';
-  res.setHeader('Access-Control-Allow-Headers', requestedHeaders || defaultAllowedHeaders);
-  res.setHeader('Access-Control-Expose-Headers', '*');
-  res.setHeader('Access-Control-Allow-Private-Network', 'true');
-  res.setHeader('Access-Control-Max-Age', '86400');
-
-  if (req.method === 'OPTIONS') {
-    return res.sendStatus(204);
-  }
-  next();
-});
-
+// Middleware CORS estricto, token opcional y aislamiento por área de trabajo
+app.use(corsMiddleware);
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
+app.use('/api/whatsapp', authTokenMiddleware, workspaceGuardMiddleware);
 
 // Montar rutas de la API
 app.use('/api/whatsapp/chats', chatsRoutes);
@@ -68,10 +50,12 @@ function startServicesOnce() {
   initWhatsAppClient();
 }
 
+const BIND_HOST = process.env.BIND_HOST || '127.0.0.1';
+
 function listenWithRetry(attemptsLeft = 2) {
-  server = app.listen(PORT, () => {
+  server = app.listen(PORT, BIND_HOST, () => {
     console.log(`\n==================================================`);
-    console.log(`📡 Servidor WhatsApp Bot escuchando en http://localhost:${PORT}`);
+    console.log(`📡 Servidor WhatsApp Bot escuchando en http://${BIND_HOST}:${PORT}`);
     console.log(`==================================================\n`);
     startServicesOnce();
   });

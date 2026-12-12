@@ -1,14 +1,9 @@
 /**
- * Deep module for Organization, Personnel and Roster Management.
+ * Organization, Personnel, Roles, and Departments hooks.
  *
- * Unifies Personnel, Roles, Departments, and Guards into a single
- * cohesive domain aggregate with atomic loading state, cross-entity
- * queries, and decoupled data operations.
- *
- * Designed according to codebase-design principles:
- * - High depth: encapsulates multiple RxDB collections and lookups behind a clean interface.
- * - High locality: updates, validation and lookups concentrate in one place.
- * - Testable: pure results, no UI toast side-effects in data layer.
+ * Each collection hook (`usePersonnel`, `useRoles`, `useDepartments`) subscribes
+ * ONLY to its own RxDB collection. `useOrganization` composes them alongside
+ * `useGuards` for pages that truly need the full aggregate.
  */
 
 'use client';
@@ -65,22 +60,14 @@ export interface UseOrganizationReturn {
   saveGuards: (guards: Guard[]) => Promise<void>;
 }
 
-export function useOrganization(): UseOrganizationReturn {
+// ─── Single-Collection Hooks ──────────────────────────────────────────────────
+
+export function usePersonnel() {
   const db = useDatabase();
-  const { currentWorkspace, isCloud } = useWorkspaceManager();
-  const { guards, isLoaded: guardsLoaded, saveGuards } = useGuards();
-
-  // State
+  const { currentWorkspace } = useWorkspaceManager();
   const [personnel, setPersonnel] = useState<StaffMember[]>([]);
-  const [personnelLoaded, setPersonnelLoaded] = useState(false);
+  const [isLoaded, setIsLoaded] = useState(false);
 
-  const [roles, setRoles] = useState<StaffRole[]>([]);
-  const [rolesLoaded, setRolesLoaded] = useState(false);
-
-  const [departments, setDepartments] = useState<Department[]>([]);
-  const [departmentsLoaded, setDepartmentsLoaded] = useState(false);
-
-  // 1. Subscribe to Personnel
   useEffect(() => {
     if (!db || !currentWorkspace) return;
 
@@ -88,159 +75,16 @@ export function useOrganization(): UseOrganizationReturn {
     const sub = repo.watchAll().subscribe({
       next: (data) => {
         setPersonnel(data);
-        setPersonnelLoaded(true);
+        setIsLoaded(true);
       },
       error: (err) => {
         logger.error('Error watching personnel', err);
-        setPersonnelLoaded(true);
+        setIsLoaded(true);
       },
     });
 
     return () => sub.unsubscribe();
   }, [db, currentWorkspace]);
-
-  // 2. Subscribe to Roles
-  useEffect(() => {
-    if (!db || !currentWorkspace) return;
-    let initialized = false;
-
-    const repo = createLookupRepository(db, currentWorkspace, isCloud);
-    const sub = repo.watchRoles().subscribe({
-      next: (data) => {
-        if (data.length > 0) {
-          setRoles(
-            data.map((item: any) => {
-              const raw = typeof item.data === 'string' ? JSON.parse(item.data) : item.data;
-              return { ...(raw as StaffRole), workspace_id: currentWorkspace };
-            }) as StaffRole[]
-          );
-          initialized = true;
-          setRolesLoaded(true);
-        } else if (!initialized && data.length === 0) {
-          initialized = true;
-          setRoles(DEFAULT_ROLES as StaffRole[]);
-          setRolesLoaded(true);
-        } else if (!isCloud) {
-          setRoles([]);
-          setRolesLoaded(true);
-        }
-      },
-      error: (err) => {
-        logger.error('Error watching roles', err);
-        setRolesLoaded(true);
-      },
-    });
-
-    return () => sub.unsubscribe();
-  }, [db, currentWorkspace, isCloud]);
-
-  // 3. Subscribe to Departments
-  useEffect(() => {
-    if (!db || !currentWorkspace) return;
-    let initialized = false;
-
-    const repo = createLookupRepository(db, currentWorkspace, isCloud);
-    const sub = repo.watchDepartments().subscribe({
-      next: async (data) => {
-        if (data.length > 0) {
-          setDepartments(
-            data.map((item: any) => {
-              const raw = typeof item.data === 'string' ? JSON.parse(item.data) : item.data;
-              return { ...(raw as Department), workspace_id: currentWorkspace };
-            }) as Department[]
-          );
-          initialized = true;
-          setDepartmentsLoaded(true);
-        } else if (!initialized && data.length === 0) {
-          initialized = true;
-          try {
-            await repo.bulkInitDepartments(DEFAULT_DEPARTMENTS);
-          } catch (err) {
-            logger.error('Failed to auto-seed default departments', err);
-          }
-          setDepartmentsLoaded(true);
-        } else if (!isCloud) {
-          setDepartments([]);
-          setDepartmentsLoaded(true);
-        }
-      },
-      error: (err) => {
-        logger.error('Error watching departments', err);
-        setDepartmentsLoaded(true);
-      },
-    });
-
-    return () => sub.unsubscribe();
-  }, [db, currentWorkspace, isCloud]);
-
-  // Fallback timer for cloud loading
-  useEffect(() => {
-    if (isCloud) {
-      const timer = setTimeout(() => {
-        if (!rolesLoaded) setRolesLoaded(true);
-        if (!departmentsLoaded) setDepartmentsLoaded(true);
-      }, 2000);
-      return () => clearTimeout(timer);
-    }
-  }, [isCloud, rolesLoaded, departmentsLoaded]);
-
-  const isLoaded = personnelLoaded && rolesLoaded && departmentsLoaded && guardsLoaded;
-
-  // Domain Lookups
-  const rolesMap = useMemo(() => {
-    const map = new Map<string, StaffRole>();
-    roles.forEach((r) => map.set(r.name, r));
-    return map;
-  }, [roles]);
-
-  const departmentsMap = useMemo(() => {
-    const map = new Map<string, Department>();
-    departments.forEach((d) => map.set(d.id, d));
-    return map;
-  }, [departments]);
-
-  const getRoleByName = useCallback((name: string) => rolesMap.get(name), [rolesMap]);
-
-  const getRoleName = useCallback(
-    (name?: string) => {
-      if (!name) return '';
-      return rolesMap.get(name)?.name || name;
-    },
-    [rolesMap]
-  );
-
-  const getDepartmentById = useCallback((id: string) => departmentsMap.get(id), [departmentsMap]);
-
-  const getDepartmentName = useCallback(
-    (id?: string) => {
-      if (!id) return '';
-      return departmentsMap.get(id)?.name || id;
-    },
-    [departmentsMap]
-  );
-
-  const getMembersByGuard = useCallback(
-    (guardId: string) => {
-      const targetGuard = guards.find((g) => g.id === guardId);
-      if (!targetGuard || !targetGuard.staff) return [];
-      return Object.values(targetGuard.staff).flat();
-    },
-    [guards]
-  );
-
-  const getMembersByDepartment = useCallback(
-    (deptName: string) => {
-      return personnel.filter((m) => m.department === deptName);
-    },
-    [personnel]
-  );
-
-  const getMembersByRole = useCallback(
-    (roleName: string) => {
-      return personnel.filter((m) => m.role_id === roleName);
-    },
-    [personnel]
-  );
 
   const isCedulaDuplicate = useCallback(
     (cedula: string, excludeId?: string) => {
@@ -250,7 +94,6 @@ export function useOrganization(): UseOrganizationReturn {
     [personnel]
   );
 
-  // Personnel Mutations
   const addMember = useCallback(
     async (newMember: Omit<StaffMember, 'id'>) => {
       if (!db || !currentWorkspace) return;
@@ -338,12 +181,72 @@ export function useOrganization(): UseOrganizationReturn {
     await repo.clearAll();
   }, [db, currentWorkspace]);
 
-  // Structure Mutations
+  return {
+    personnel,
+    isLoaded,
+    addMember,
+    addMembers,
+    updateMember,
+    removeMember,
+    removeMembers,
+    savePersonnel,
+    isCedulaDuplicate,
+    clearAllPersonnel,
+  };
+}
+
+export function useRoles() {
+  const db = useDatabase();
+  const { currentWorkspace, isCloud } = useWorkspaceManager();
+  const [roles, setRoles] = useState<StaffRole[]>([]);
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  useEffect(() => {
+    if (!db || !currentWorkspace) return;
+    let initialized = false;
+
+    const repo = createLookupRepository(db, currentWorkspace);
+    const sub = repo.watchRoles().subscribe({
+      next: (data) => {
+        if (data.length > 0) {
+          setRoles(
+            data.map((item: any) => {
+              const raw = typeof item.data === 'string' ? JSON.parse(item.data) : item.data;
+              return { ...(raw as StaffRole), workspace_id: currentWorkspace };
+            }) as StaffRole[]
+          );
+          initialized = true;
+          setIsLoaded(true);
+        } else if (!initialized && data.length === 0) {
+          initialized = true;
+          setRoles(DEFAULT_ROLES as StaffRole[]);
+          setIsLoaded(true);
+        } else if (!isCloud) {
+          setRoles([]);
+          setIsLoaded(true);
+        }
+      },
+      error: (err) => {
+        logger.error('Error watching roles', err);
+        setIsLoaded(true);
+      },
+    });
+
+    return () => sub.unsubscribe();
+  }, [db, currentWorkspace, isCloud]);
+
+  useEffect(() => {
+    if (isCloud && !isLoaded) {
+      const timer = setTimeout(() => setIsLoaded(true), 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [isCloud, isLoaded]);
+
   const saveRoles = useCallback(
     async (newRoles: StaffRole[]) => {
       if (!db || !currentWorkspace) return;
       setRoles(newRoles);
-      const repo = createLookupRepository(db, currentWorkspace, isCloud);
+      const repo = createLookupRepository(db, currentWorkspace);
       await repo.saveRoles(newRoles);
     },
     [db, currentWorkspace, isCloud]
@@ -351,14 +254,73 @@ export function useOrganization(): UseOrganizationReturn {
 
   const clearAllRoles = useCallback(async () => {
     if (!db || !currentWorkspace) return;
-    const repo = createLookupRepository(db, currentWorkspace, isCloud);
+    const repo = createLookupRepository(db, currentWorkspace);
     await repo.clearAllRoles(DEFAULT_ROLES);
   }, [db, currentWorkspace, isCloud]);
+
+  return {
+    roles,
+    isLoaded,
+    saveRoles,
+    clearAllRoles,
+  };
+}
+
+export function useDepartments() {
+  const db = useDatabase();
+  const { currentWorkspace, isCloud } = useWorkspaceManager();
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  useEffect(() => {
+    if (!db || !currentWorkspace) return;
+    let initialized = false;
+
+    const repo = createLookupRepository(db, currentWorkspace);
+    const sub = repo.watchDepartments().subscribe({
+      next: async (data) => {
+        if (data.length > 0) {
+          setDepartments(
+            data.map((item: any) => {
+              const raw = typeof item.data === 'string' ? JSON.parse(item.data) : item.data;
+              return { ...(raw as Department), workspace_id: currentWorkspace };
+            }) as Department[]
+          );
+          initialized = true;
+          setIsLoaded(true);
+        } else if (!initialized && data.length === 0) {
+          initialized = true;
+          try {
+            await repo.bulkInitDepartments(DEFAULT_DEPARTMENTS);
+          } catch (err) {
+            logger.error('Failed to auto-seed default departments', err);
+          }
+          setIsLoaded(true);
+        } else if (!isCloud) {
+          setDepartments([]);
+          setIsLoaded(true);
+        }
+      },
+      error: (err) => {
+        logger.error('Error watching departments', err);
+        setIsLoaded(true);
+      },
+    });
+
+    return () => sub.unsubscribe();
+  }, [db, currentWorkspace, isCloud]);
+
+  useEffect(() => {
+    if (isCloud && !isLoaded) {
+      const timer = setTimeout(() => setIsLoaded(true), 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [isCloud, isLoaded]);
 
   const saveDepartments = useCallback(
     async (newDepartments: Department[]) => {
       if (!db || !currentWorkspace) return;
-      const repo = createLookupRepository(db, currentWorkspace, isCloud);
+      const repo = createLookupRepository(db, currentWorkspace);
       await repo.saveDepartments(newDepartments);
     },
     [db, currentWorkspace, isCloud]
@@ -367,7 +329,7 @@ export function useOrganization(): UseOrganizationReturn {
   const addDepartment = useCallback(
     async (newDepartment: Department) => {
       if (!db || !currentWorkspace) return;
-      const repo = createLookupRepository(db, currentWorkspace, isCloud);
+      const repo = createLookupRepository(db, currentWorkspace);
       await repo.addDepartment(newDepartment);
     },
     [db, currentWorkspace, isCloud]
@@ -376,7 +338,7 @@ export function useOrganization(): UseOrganizationReturn {
   const removeDepartment = useCallback(
     async (departmentId: string) => {
       if (!db || !currentWorkspace) return;
-      const repo = createLookupRepository(db, currentWorkspace, isCloud);
+      const repo = createLookupRepository(db, currentWorkspace);
       await repo.removeDepartment(departmentId);
     },
     [db, currentWorkspace, isCloud]
@@ -385,7 +347,7 @@ export function useOrganization(): UseOrganizationReturn {
   const updateDepartment = useCallback(
     async (updatedDepartment: Department) => {
       if (!db || !currentWorkspace) return;
-      const repo = createLookupRepository(db, currentWorkspace, isCloud);
+      const repo = createLookupRepository(db, currentWorkspace);
       await repo.updateDepartment(updatedDepartment);
     },
     [db, currentWorkspace, isCloud]
@@ -393,9 +355,100 @@ export function useOrganization(): UseOrganizationReturn {
 
   const clearAllDepartments = useCallback(async () => {
     if (!db || !currentWorkspace) return;
-    const repo = createLookupRepository(db, currentWorkspace, isCloud);
+    const repo = createLookupRepository(db, currentWorkspace);
     await repo.clearAllDepartments(DEFAULT_DEPARTMENTS);
   }, [db, currentWorkspace, isCloud]);
+
+  return {
+    departments,
+    isLoaded,
+    saveDepartments,
+    addDepartment,
+    removeDepartment,
+    updateDepartment,
+    clearAllDepartments,
+  };
+}
+
+// ─── Composite Aggregate Hook ─────────────────────────────────────────────────
+
+export function useOrganization(): UseOrganizationReturn {
+  const {
+    personnel,
+    isLoaded: personnelLoaded,
+    isCedulaDuplicate,
+    addMember,
+    addMembers,
+    updateMember,
+    removeMember,
+    removeMembers,
+    savePersonnel,
+    clearAllPersonnel,
+  } = usePersonnel();
+  const { roles, isLoaded: rolesLoaded, saveRoles, clearAllRoles } = useRoles();
+  const {
+    departments,
+    isLoaded: departmentsLoaded,
+    saveDepartments,
+    addDepartment,
+    removeDepartment,
+    updateDepartment,
+    clearAllDepartments,
+  } = useDepartments();
+  const { guards, isLoaded: guardsLoaded, saveGuards } = useGuards();
+
+  const isLoaded = personnelLoaded && rolesLoaded && departmentsLoaded && guardsLoaded;
+
+  const rolesMap = useMemo(() => {
+    const map = new Map<string, StaffRole>();
+    roles.forEach((r) => map.set(r.name, r));
+    return map;
+  }, [roles]);
+
+  const departmentsMap = useMemo(() => {
+    const map = new Map<string, Department>();
+    departments.forEach((d) => map.set(d.id, d));
+    return map;
+  }, [departments]);
+
+  const getRoleByName = useCallback((name: string) => rolesMap.get(name), [rolesMap]);
+
+  const getRoleName = useCallback(
+    (name?: string) => {
+      if (!name) return '';
+      return rolesMap.get(name)?.name || name;
+    },
+    [rolesMap]
+  );
+
+  const getDepartmentById = useCallback((id: string) => departmentsMap.get(id), [departmentsMap]);
+
+  const getDepartmentName = useCallback(
+    (id?: string) => {
+      if (!id) return '';
+      return departmentsMap.get(id)?.name || id;
+    },
+    [departmentsMap]
+  );
+
+  const getMembersByGuard = useCallback(
+    (guardId: string) => {
+      const targetGuard = guards.find((g) => g.id === guardId);
+      if (!targetGuard || !targetGuard.staff) return [];
+      return Object.values(targetGuard.staff).flat();
+    },
+    [guards]
+  );
+
+  const getMembersByDepartment = useCallback(
+    (deptName: string) => personnel.filter((m) => m.department === deptName),
+    [personnel]
+  );
+
+  const getMembersByRole = useCallback(
+    (roleName: string) => personnel.filter((m) => m.role_id === roleName),
+    [personnel]
+  );
 
   return {
     personnel,
@@ -433,46 +486,5 @@ export function useOrganization(): UseOrganizationReturn {
     updateDepartment,
     clearAllDepartments,
     saveGuards,
-  };
-}
-
-// ─── Projections for seamless backward compatibility ──────────────────────────
-
-export function usePersonnel() {
-  const org = useOrganization();
-  return {
-    personnel: org.personnel,
-    isLoaded: org.personnelLoaded,
-    addMember: org.addMember,
-    addMembers: org.addMembers,
-    updateMember: org.updateMember,
-    removeMember: org.removeMember,
-    removeMembers: org.removeMembers,
-    savePersonnel: org.savePersonnel,
-    isCedulaDuplicate: org.isCedulaDuplicate,
-    clearAllPersonnel: org.clearAllPersonnel,
-  };
-}
-
-export function useRoles() {
-  const org = useOrganization();
-  return {
-    roles: org.roles,
-    isLoaded: org.rolesLoaded,
-    saveRoles: org.saveRoles,
-    clearAllRoles: org.clearAllRoles,
-  };
-}
-
-export function useDepartments() {
-  const org = useOrganization();
-  return {
-    departments: org.departments,
-    isLoaded: org.departmentsLoaded,
-    saveDepartments: org.saveDepartments,
-    addDepartment: org.addDepartment,
-    removeDepartment: org.removeDepartment,
-    updateDepartment: org.updateDepartment,
-    clearAllDepartments: org.clearAllDepartments,
   };
 }

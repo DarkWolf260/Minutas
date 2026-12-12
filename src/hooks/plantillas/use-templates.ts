@@ -51,7 +51,7 @@ import {
 import { generateId } from '@/lib/utils/id';
 import { createConfigRepository, createTemplateRepository, DbKeys } from '@/lib/repositories';
 import { getUserFriendlyErrorMessage } from '@/lib/error-handler';
-import { useAdmin } from '@/hooks/admin';
+import { useUser } from '@/components/providers/user-provider';
 
 
 // Global lock to prevent multiple instances from bootstrapping the same workspace
@@ -60,7 +60,7 @@ const bootstrapLocks: Record<string, boolean> = {};
 export function useTemplates() {
   const db = useDatabase();
   const { currentWorkspace, isCloud } = useWorkspaceManager();
-  const { isAdmin } = useAdmin();
+  const { isAdmin } = useUser();
   const [templates, setTemplates] = useState<Template[]>([]);
   const [isTemplatesLoaded, setIsTemplatesLoaded] = useState(false);
 
@@ -70,7 +70,7 @@ export function useTemplates() {
   useEffect(() => {
     if (!db || !currentWorkspace) return;
 
-    const templateRepo = createTemplateRepository(db, currentWorkspace, isCloud);
+    const templateRepo = createTemplateRepository(db, currentWorkspace);
     const subTemplates = templateRepo.watchAll().subscribe(data => {
       setTemplates(data);
       setIsTemplatesLoaded(true);
@@ -200,7 +200,7 @@ export function useTemplates() {
         });
       }
 
-      const templateRepo = createTemplateRepository(db, currentWorkspace, isCloud);
+      const templateRepo = createTemplateRepository(db, currentWorkspace);
       const savedTemplate = {
         ...validatedTemplate,
         workspace_id: validatedTemplate.workspace_id ?? null,
@@ -273,7 +273,7 @@ export function useTemplates() {
     if (isCloud && isAdmin) {
       authorizeCloudTemplateDelete(template_id);
     }
-    const repo = createTemplateRepository(db, currentWorkspace, isCloud);
+    const repo = createTemplateRepository(db, currentWorkspace);
     await repo.remove(template_id);
     if (isCloud && existing) {
       void recordTemplateAuditLog({
@@ -305,7 +305,7 @@ export function useTemplates() {
         ...updatedTemplate,
         workspace_id: isCloud ? null : currentWorkspace,
       });
-      const repo = createTemplateRepository(db, currentWorkspace, isCloud);
+      const repo = createTemplateRepository(db, currentWorkspace);
       const savedTemplate = {
         ...validatedTemplate,
         workspace_id: validatedTemplate.workspace_id ?? null,
@@ -331,7 +331,7 @@ export function useTemplates() {
   const toggleTemplateActive = useCallback(async (template_id: string) => {
     if (!db || !currentWorkspace) return;
     const existing = templates.find((t) => t.id === template_id);
-    const repo = createTemplateRepository(db, currentWorkspace, isCloud);
+    const repo = createTemplateRepository(db, currentWorkspace);
     await repo.toggle(template_id);
     if (isCloud && existing) {
       void recordTemplateAuditLog({
@@ -347,7 +347,7 @@ export function useTemplates() {
     if (!db || !currentWorkspace) return;
     // Prevent auto-bootstrap from triggering immediately after manual clear
     bootstrapLocks[currentWorkspace] = true;
-    const repo = createTemplateRepository(db, currentWorkspace, isCloud);
+    const repo = createTemplateRepository(db, currentWorkspace);
     await repo.clearAll();
   }, [db, currentWorkspace, isCloud]);
 

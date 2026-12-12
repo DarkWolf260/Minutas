@@ -13,7 +13,8 @@ import type { ReportPhoto } from '@/lib/types';
 import { toast } from 'sonner';
 import { PhotoEditor } from './photo-editor';
 import { supabase } from '@/lib/supabase';
-import { OfflinePhotosDB } from '@/lib/offline-photos';
+import { OfflinePhotosDB, buildPhotoStoragePath } from '@/lib/offline-photos';
+import { useWorkspaceManager } from '@/lib/db/db-context';
 
 interface ReportPhotosProps {
   photos: ReportPhoto[];
@@ -80,11 +81,11 @@ const base64ToBlob = (base64DataUrl: string): Blob => {
 };
 
 const uploadToSupabase = async (filePath: string, blob: Blob): Promise<string> => {
-  const { data, error } = await supabase.storage
+  const { error } = await supabase.storage
     .from('activity-images')
     .upload(filePath, blob, {
       cacheControl: '3600',
-      upsert: true
+      upsert: false
     });
 
   if (error) throw error;
@@ -255,6 +256,7 @@ export const ReportPhotos: React.FC<ReportPhotosProps> = ({
   disabled = false,
   reportTitle,
 }) => {
+  const { currentWorkspace } = useWorkspaceManager();
   const [selectedPhoto, setSelectedPhoto] = useState<ReportPhoto | null>(null);
   const [editingPhoto, setEditingPhoto] = useState<ReportPhoto | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -354,7 +356,8 @@ export const ReportPhotos: React.FC<ReportPhotosProps> = ({
 
         if (navigator.onLine) {
           try {
-            url = await uploadToSupabase(customName, blob);
+            const storagePath = buildPhotoStoragePath(currentWorkspace, 'novedad', photoId, customName);
+            url = await uploadToSupabase(storagePath, blob);
           } catch (uploadErr) {
             console.warn('Online upload failed, falling back to offline storage:', uploadErr);
             await OfflinePhotosDB.save(photoId, blob);
@@ -771,7 +774,13 @@ export const ReportPhotos: React.FC<ReportPhotosProps> = ({
             try {
               if (navigator.onLine) {
                 try {
-                  url = await uploadToSupabase(editingPhoto.name || `${photoId}.jpg`, blob);
+                  const storagePath = buildPhotoStoragePath(
+                    currentWorkspace,
+                    'edited',
+                    `${photoId}-${Date.now()}`,
+                    editingPhoto.name
+                  );
+                  url = await uploadToSupabase(storagePath, blob);
                 } catch (uploadErr) {
                   console.warn('Failed to upload edited photo, storing locally:', uploadErr);
                   await OfflinePhotosDB.save(photoId, blob);

@@ -48,9 +48,6 @@ export function ReportViewer({ report, onSave, onDelete, onClose }: ReportViewer
     handleStatusChange,
     handlePreviewClick,
     handleDataChange,
-    isSecondary,
-    sendToSync,
-    isSendingSyncReport,
     settings
   } = hook;
 
@@ -177,9 +174,6 @@ export function ReportViewer({ report, onSave, onDelete, onClose }: ReportViewer
         onClose={onClose}
         saveButtonText={saveButtonText}
         isFinalizado={isFinalizado}
-        isSecondary={isSecondary}
-        sendToSync={() => sendToSync(report)}
-        isSendingSyncReport={isSendingSyncReport}
         onWhatsAppSend={handleWhatsAppSend}
         onWhatsAppSchedule={handleWhatsAppSchedule}
         isWhatsAppAvailable={bot.isAvailable && bot.status.isReady}

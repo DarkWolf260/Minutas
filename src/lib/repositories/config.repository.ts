@@ -1,11 +1,10 @@
 import type { MinutasDatabase } from '@/lib/db/db';
-import type { AppSettings, ReportDraft, FieldConfig, Guard, TemplateConfig } from '@/lib/types';
+import type { AppSettings, ReportDraft, FieldConfig, Guard } from '@/lib/types';
 import { DbKeys } from './keys';
-import { silentWrite, safeWrite } from './base.repository';
-import { map } from 'rxjs';
+import { silentWrite } from './base.repository';
 import { stableStringify } from '@/lib/db/db';
 
-export function createConfigRepository(db: MinutasDatabase | null, workspace_id: string, _isCloud?: boolean) {
+export function createConfigRepository(db: MinutasDatabase | null, workspace_id: string) {
   const ws = workspace_id;
 
   if (!db) throw new Error('Database not initialized');
@@ -263,35 +262,8 @@ export function createConfigRepository(db: MinutasDatabase | null, workspace_id:
     return silentWrite(() => doc.remove(), { feature: 'FieldDefinitions' });
   };
 
-  const clearAllFieldDefinitions = async (
-    defaults: Record<string, FieldConfig>
-  ) =>
-    silentWrite(
-      async () => {
-        // 1. Get current to identify ones to delete
-        const allDocs = await db.configs
-          .find({ selector: { type: 'field_definition', workspace_id: ws } })
-          .exec();
-        
-        const newIds = new Set(Object.keys(defaults).map(name => DbKeys.fieldDefinition(ws, name)));
-        const toDelete = allDocs.filter(d => !newIds.has(d.primary));
-        
-        if (toDelete.length > 0) {
-          await db.configs.bulkRemove(toDelete.map(d => d.primary));
-        }
-
-        // 2. Upsert defaults
-        const entries = Object.entries(defaults).map(([name, config]) => ({
-          id: DbKeys.fieldDefinition(ws, name),
-          workspace_id: ws,
-          type: 'field_definition' as const,
-          name,
-          data: { ...config },
-        }));
-        await db.configs.bulkUpsert(entries as any);
-      },
-      { feature: 'FieldDefinitions' }
-    );
+  const clearAllFieldDefinitions = (defaults: Record<string, FieldConfig>) =>
+    saveAllFieldDefinitions(defaults);
 
   const watchGuards = () =>
     db.configs.find({

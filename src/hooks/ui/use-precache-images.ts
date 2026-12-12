@@ -3,6 +3,8 @@
 import { useEffect } from 'react';
 import { useReports } from '@/hooks/novedades';
 
+const MAX_CACHED_IMAGES = 100;
+
 export function usePrecacheImages() {
   const { activeReports: reports, isLoaded } = useReports();
 
@@ -25,14 +27,20 @@ export function usePrecacheImages() {
               try {
                 const alreadyCached = await cache.match(url);
                 if (!alreadyCached) {
-                  // Perform fetch and store in cache API
                   await cache.add(url);
                 }
-              } catch (e) {
+              } catch {
                 // Ignore download errors for individual images to avoid crashing the loop
               }
             }
           }
+        }
+
+        // Enforce entry cap (oldest-first eviction) to prevent QuotaExceededError on mobile/tablets
+        const keys = await cache.keys();
+        if (keys.length > MAX_CACHED_IMAGES) {
+          const overflow = keys.slice(0, keys.length - MAX_CACHED_IMAGES);
+          await Promise.all(overflow.map((req) => cache.delete(req)));
         }
       } catch (err) {
         console.warn('Failed to precache report images:', err);

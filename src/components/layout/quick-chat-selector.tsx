@@ -259,8 +259,8 @@ export function QuickChatSelector({ className, showLabel }: QuickChatSelectorPro
                   <CheckCircle2 className="h-9 w-9 stroke-[2.2]" />
                 </div>
                 <div className="space-y-1">
-                  <h3 className="text-base font-bold text-foreground">
-                    ¡WhatsApp Conectado!
+                  <h3 className="text-base font-semibold text-foreground">
+                    WhatsApp conectado
                   </h3>
                   <p className="text-xs text-muted-foreground max-w-[300px]">
                     {bot.isAvailable

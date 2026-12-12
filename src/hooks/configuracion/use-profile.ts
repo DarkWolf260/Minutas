@@ -32,7 +32,7 @@ export function useProfile() {
   useEffect(() => {
     if (!db || !currentWorkspace) return;
 
-    const repo = createConfigRepository(db, currentWorkspace, isCloud);
+    const repo = createConfigRepository(db, currentWorkspace);
 
     const sub = repo.watchProfile().subscribe(async (doc) => {
       if (doc) {
@@ -51,7 +51,7 @@ export function useProfile() {
   const saveProfile = useCallback(
     async (newProfile: Partial<UserProfile>) => {
       if (!db || !currentWorkspace) return;
-      const repo = createConfigRepository(db, currentWorkspace, isCloud);
+      const repo = createConfigRepository(db, currentWorkspace);
       await repo.saveProfile(profile, newProfile);
     },
     [db, currentWorkspace, profile, isCloud]
@@ -59,7 +59,7 @@ export function useProfile() {
 
   const clearProfile = useCallback(async () => {
     if (!db || !currentWorkspace) return;
-    const repo = createConfigRepository(db, currentWorkspace, isCloud);
+    const repo = createConfigRepository(db, currentWorkspace);
     await repo.clearProfile();
     logger.info('User profile cleared', { workspace_id: currentWorkspace });
   }, [db, currentWorkspace, isCloud]);

@@ -395,13 +395,17 @@ export function useWhatsAppBot(customUrl?: string) {
         chats: data.isReady ? botState.chats : []
       });
 
-      // Report active status to the database (heartbeat)
+      // Report active status to the database (heartbeat), deduplicated to avoid configs replication storms
       if (db && currentWorkspace && isCloud) {
         const statusId = `whatsapp_bot_status:${currentWorkspace}`;
         const chatsId = `whatsapp_chats:${currentWorkspace}`;
-        const shouldWrite = force || isReadyChanged || Boolean(data.needsAuth) || (data.isReady && Date.now() - lastHeartbeatTime > 25000);
+        const signature = `${data.isReady}|${Boolean(data.needsAuth)}|${data.qr || ''}|${data.statusMessage || ''}`;
+        const signatureChanged = (botState as any)._lastPublishedSignature !== signature;
+        const heartbeatDue = data.isReady && Date.now() - lastHeartbeatTime > 30000;
+        const shouldWrite = force || isReadyChanged || signatureChanged || heartbeatDue;
         
         if (shouldWrite) {
+          (botState as any)._lastPublishedSignature = signature;
           if (data.isReady) {
             lastHeartbeatTime = Date.now();
           }
@@ -419,7 +423,7 @@ export function useWhatsAppBot(customUrl?: string) {
           }).catch(err => logger.error('Error writing bot heartbeat:', err));
 
           // Si el bot local ya NO está listo, limpiar los chats en la base de datos INMEDIATAMENTE
-          if (!data.isReady) {
+          if (!data.isReady && (isReadyChanged || force)) {
             db.configs.upsert({
               id: chatsId,
               workspace_id: currentWorkspace,
@@ -611,6 +615,9 @@ export function useWhatsAppBot(customUrl?: string) {
   }, [apiUrl, state.isAvailable, state.isWorkspaceMatch, state.status.isReady, isCloud, db, currentWorkspace]);
 
   const sendMessage = useCallback(async (chatId: string, message: string, media?: { id?: string; local_blob_id?: string; url: string; name?: string; description?: string }[]) => {
+    if (!botState.isAvailable && botState.isCloudActive) {
+      throw new Error('El envío directo requiere usar la PC donde corre el bot local de WhatsApp.');
+    }
     try {
       // Convert any local blob: URLs to base64 before sending to the bot
       const processedMedia = media
@@ -659,6 +666,9 @@ export function useWhatsAppBot(customUrl?: string) {
     scheduledTime: Date,
     media?: { id?: string; local_blob_id?: string; url: string; name?: string; description?: string }[]
   ) => {
+    if (!botState.isAvailable && botState.isCloudActive) {
+      throw new Error('La programación de mensajes requiere usar la PC donde corre el bot local de WhatsApp.');
+    }
     const processedMedia = media
       ? await Promise.all(
           media.map(async (item) => {

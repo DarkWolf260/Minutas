@@ -6,12 +6,17 @@ import { findValueInform_data } from '@/lib/report-sorter';
 import { renderFinalReport } from '@/lib/template-parser';
 import { LEADER_ROLES } from '@/lib/constants/roles';
 import { calcularEstadisticasDia, calcularEstadisticasPeriodo } from '@/lib/estadisticas-utils';
-import { getPeriodDurationHours } from '@/lib/formatters';
-import type { StaffMember, Report, Address } from '@/lib/types';
+import { formatStaffMemberForDisplay, getPeriodDurationHours } from '@/lib/formatters';
+import {
+  resolveActiveGuardContext,
+  resolveGuardLeaders,
+  parseGuardPeriodStartDate,
+  getSortableItemDate,
+} from '@/lib/reports/guard-context';
+import type { Report, Address } from '@/lib/types';
 import type { ArchiveMetadataInput } from '@/lib/reports/archive';
 import { useOrdenDelDiaDraft } from '@/hooks/orden-del-dia';
-import { useAdmin } from '@/hooks/admin';
-import { useGlobalConfig } from '@/hooks/configuracion';
+import { useVisibleModules } from '@/hooks/ui';
 
 interface UseReporteFinalGeneratorProps {
   reportesFinalizados: any[];
@@ -30,15 +35,6 @@ interface UseReporteFinalGeneratorProps {
   setTabActiva: (tab: string) => void;
   setEstadisticasLocal: (stats: string) => void;
 }
-
-const formatearMiembroPersonalParaReporte = (member: StaffMember | string): string => {
-  if (typeof member === 'string') return member;
-  const parts: string[] = [];
-  if (member.rank && member.rank !== 'Sin jerarquía') parts.push(member.rank);
-  if (member.titulo) parts.push(member.titulo);
-  parts.push(member.name);
-  return parts.filter(Boolean).join(' ').trim();
-};
 
 const buscarInsensible = (obj: Record<string, string>, key: string): string => {
   const keyLower = key.toLowerCase();
@@ -64,54 +60,11 @@ export function useReporteFinalGenerator({
   setEstadisticasLocal
 }: UseReporteFinalGeneratorProps) {
   const { draft: cloudDraft } = useOrdenDelDiaDraft();
-  const { isAdmin } = useAdmin();
-  const { config: globalConfig } = useGlobalConfig();
+  const { isModuleDisabled } = useVisibleModules();
   const [reporteGenerado, setReporteGenerado] = useState('');
   const [esDialogOpenResultado, setEsDialogOpenResultado] = useState(false);
   const [esDialogOpenConfirmarGuardar, setEsDialogOpenConfirmarGuardar] = useState(false);
   const [textoBotonCopiar, setTextoBotonCopiar] = useState('Copiar');
-
-  const obtenerFechaOrdenamiento = (novedad: Report | any): Date | null => {
-    if ('template_id' in novedad) {
-      const fechaStr = findValueInform_data(novedad.form_data, 'Fecha') as string | undefined;
-      const horaStr = findValueInform_data(novedad.form_data, 'Hora') as string | undefined;
-
-      if (fechaStr && horaStr) {
-        const timeMatch = horaStr.match(/(\d{2}):(\d{2})/);
-        if (timeMatch) {
-          const hours = parseInt(timeMatch[1]!, 10);
-          const minutes = parseInt(timeMatch[2]!, 10);
-          
-          let sortDate: Date;
-          const dateMatch = fechaStr.match(/(\d{2})\/(\d{2})\/(\d{4})/);
-          if (dateMatch) {
-            const [_, d, m, y] = dateMatch;
-            sortDate = new Date(parseInt(y!, 10), parseInt(m!, 10) - 1, parseInt(d!, 10));
-          } else {
-            sortDate = new Date(`${fechaStr}T00:00:00`);
-          }
-
-          if (!isNaN(sortDate.getTime())) {
-            sortDate.setHours(hours, minutes, 0, 0);
-            return sortDate;
-          }
-        }
-      }
-      return new Date(novedad.timestamp);
-    } else {
-      const sortDate = new Date(novedad.date);
-      const timeMatch = novedad.time.match(/(\d{2}):(\d{2})/);
-      
-      if (timeMatch && timeMatch[1] && timeMatch[2]) {
-        const hours = parseInt(timeMatch[1], 10);
-        const minutes = parseInt(timeMatch[2], 10);
-        if (!isNaN(hours) && !isNaN(minutes)) {
-          sortDate.setHours(hours, minutes, 0, 0);
-        }
-      }
-      return sortDate;
-    }
-  };
 
   const manejarGenerarReporte = useCallback(() => {
     if (reportesFinalizados.length === 0 && !estadisticasLocal.trim() && novedadesManuales.length === 0) {
@@ -120,41 +73,11 @@ export function useReporteFinalGenerator({
       return;
     }
 
-    const disabled_modules = [
-      ...(settings.disabled_modules || []),
-      ...(isAdmin ? (globalConfig.disabled_modules_admins || []) : [])
-    ];
-    const ordenDelDiaDeshabilitado = disabled_modules.includes('orden-del-dia');
-    const borrador = !ordenDelDiaDeshabilitado 
-      ? ((cloudDraft && cloudDraft.guard_id === settings.active_guard_id) ? cloudDraft : (settings.orden_del_dia_draft || settings.ordenDelDiaDraft))
-      : undefined;
-
-    const personalParaReporte = (borrador && (borrador.guard_id ?? borrador.guardId) === settings.active_guard_id)
-      ? borrador.staff
-      : activeGuard?.staff;
-
-    const idGuardiaParaReporte = (borrador && (borrador.guard_id ?? borrador.guardId) === settings.active_guard_id)
-      ? (borrador.guard_id ?? borrador.guardId) || ''
-      : (activeGuard?.id || settings.active_guard_id || '');
-
-    const obtenerNombreLider = (roleName: string) => {
-      if (personalParaReporte) {
-        const key = Object.keys(personalParaReporte).find(
-          (k) => k.toLowerCase() === roleName.toLowerCase()
-        );
-        if (key) {
-          const members = (personalParaReporte as any)[key];
-          const firstMember = members ? members[0] : undefined;
-          if (firstMember) {
-            return formatearMiembroPersonalParaReporte(firstMember).trim();
-          }
-        }
-      }
-      return '';
-    };
-
-    const director = obtenerNombreLider(LEADER_ROLES.DIRECTOR);
-    const jefeDeOperaciones = obtenerNombreLider(LEADER_ROLES.JEFE_OPERACIONES);
+    const ordenDelDiaDeshabilitado = isModuleDisabled('orden-del-dia');
+    const { staff: personalParaReporte, guardId: idGuardiaParaReporte, isJefeEncargado } =
+      resolveActiveGuardContext(settings, cloudDraft, activeGuard, ordenDelDiaDeshabilitado);
+    const { directorName: director, jefeOpsName: jefeDeOperaciones } =
+      resolveGuardLeaders(personalParaReporte);
     const municipio = buscarInsensible(configuracionesGlobales, 'Municipio');
 
     const rangoFechasTexto = (() => {
@@ -249,11 +172,11 @@ export function useReporteFinalGenerator({
             return name && name.trim() !== '';
           })) {
             const names = staffList
-                .map((member: any) => formatearMiembroPersonalParaReporte(member))
+                .map((member: any) => formatStaffMemberForDisplay(member).trim())
                 .join(' / ');
             
             const esJefeServicios = role.name.toLowerCase() === 'jefe de los servicios';
-            const displayRole = esJefeServicios && !ordenDelDiaDeshabilitado && (borrador?.es_jefe_encargado ?? borrador?.esJefeEncargado)
+            const displayRole = esJefeServicios && isJefeEncargado
               ? `${role.name.toUpperCase()} (E)`
               : role.name.toUpperCase();
 
@@ -266,12 +189,12 @@ export function useReporteFinalGenerator({
       ...reportesFinalizados.map((report) => ({
         type: 'report',
         data: report,
-        sortDate: obtenerFechaOrdenamiento(report),
+        sortDate: getSortableItemDate(report),
       })),
       ...novedadesManuales.map((novedad) => ({
         type: 'manual',
         data: novedad,
-        sortDate: obtenerFechaOrdenamiento(novedad),
+        sortDate: getSortableItemDate(novedad),
       })),
     ];
 
@@ -301,7 +224,7 @@ export function useReporteFinalGenerator({
               ...configuracionesGlobales,
               Guardia: idGuardiaParaReporte,
               Estatus: (report.status?.trim().toLowerCase() === 'finalizado') ? 'Finalizado' : 'En proceso',
-              Enc: !ordenDelDiaDeshabilitado && (borrador?.es_jefe_encargado ?? borrador?.esJefeEncargado) ? '(E)' : '',
+              Enc: isJefeEncargado ? '(E)' : '',
               [LEADER_ROLES.DIRECTOR]: director,
               [LEADER_ROLES.JEFE_OPERACIONES]: jefeDeOperaciones,
             };
@@ -356,31 +279,19 @@ export function useReporteFinalGenerator({
     templates, 
     configs,
     cloudDraft,
-    isAdmin,
-    globalConfig
+    isModuleDisabled
   ]);
 
   const manejarCopiarAlPortapapeles = useCallback(() => {
     navigator.clipboard.writeText(reporteGenerado);
-    setTextoBotonCopiar('¡Copiado!');
+    setTextoBotonCopiar('Copiado');
     setTimeout(() => setTextoBotonCopiar('Copiar'), 2000);
   }, [reporteGenerado]);
 
   const manejarExportarWord = useCallback(async () => {
     if (!reporteGenerado) return;
     const { exportReportToWord } = await import('@/lib/export-word');
-    // Usar la fecha del período de guardia activo (Orden del día) en el nombre del archivo
-    let fechaParaNombre: Date = new Date();
-    if (settings.guard_period) {
-      const parts = settings.guard_period.split(/ AL /i).map((p: string) => p.trim());
-      const firstPart = parts[0];
-      const match = firstPart?.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-      if (match) {
-        const [_, d, m, y] = match;
-        const extracted = new Date(parseInt(y!, 10), parseInt(m!, 10) - 1, parseInt(d!, 10));
-        if (!isNaN(extracted.getTime())) fechaParaNombre = extracted;
-      }
-    }
+    const fechaParaNombre = parseGuardPeriodStartDate(settings.guard_period);
     const filename = `Reporte de Cierre - ${format(fechaParaNombre, 'dd.MM.yyyy')}`;
     await exportReportToWord(reporteGenerado, filename);
     toast.success('Reporte exportado a Word con éxito');
@@ -395,17 +306,10 @@ export function useReporteFinalGenerator({
     try {
       const reportId = generateId();
       const now = new Date();
-      let archiveDate = now;
-      if (settings.guard_period) {
-        const parts = settings.guard_period.split(/ AL /i).map((p: string) => p.trim());
-        const firstPart = parts[0];
-        const match = firstPart?.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-        if (match) {
-          const [_, d, m, y] = match;
-          const extracted = new Date(parseInt(y!, 10), parseInt(m!, 10) - 1, parseInt(d!, 10), 8, 0, 0);
-          if (!isNaN(extracted.getTime())) archiveDate = extracted;
-        }
-      }
+      const periodStart = parseGuardPeriodStartDate(settings.guard_period, now);
+      const archiveDate = periodStart !== now
+        ? new Date(periodStart.getFullYear(), periodStart.getMonth(), periodStart.getDate(), 8, 0, 0)
+        : now;
 
       const isoDate20 = archiveDate.toISOString().split('.')[0] + 'Z';
       const fullIsoDate = now.toISOString();
