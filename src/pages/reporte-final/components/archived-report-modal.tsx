@@ -44,6 +44,7 @@ import {
   getReportStatisticsOverride,
   isReportArchived,
 } from '@/lib/reports/archive';
+import { resolveTemplateForStats } from '@/lib/reports/template-snapshot';
 import { obtenerCategoriasReporte } from '@/lib/estadisticas/categories';
 import { STATISTICS_SECTIONS } from '@/lib/constants/statistics';
 import { getReportDateTime } from '@/lib/report-sorter';
@@ -101,14 +102,12 @@ export function ArchivedReportModal({
   const [copied, setCopied] = useState(false);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
-  const template = useMemo(
-    () => (report ? templates.find((t) => t.id === report.template_id) : undefined),
-    [report, templates]
-  );
-
-  const config = useMemo(
-    () => (report ? configs[report.template_id] : undefined),
-    [report, configs]
+  const { template, config } = useMemo(
+    () =>
+      report
+        ? resolveTemplateForStats(report, templates, configs)
+        : { template: undefined, config: undefined },
+    [report, templates, configs]
   );
 
   const archiveMeta = useMemo(() => getReportArchiveMeta(report), [report]);

@@ -34,6 +34,7 @@ import {
   getReportStatisticsOverride,
   isReportArchived,
 } from '@/lib/reports/archive';
+import { getReportTemplateSnapshot } from '@/lib/reports/template-snapshot';
 import { getReportDateTime } from '@/lib/report-sorter';
 import { normalizeString, cn } from '@/lib/utils';
 
@@ -134,12 +135,19 @@ export function ReporteHistorial({ hook }: ReporteHistorialProps) {
   }, [templates]);
 
   const plantillasEnReportes = useMemo(() => {
-    const ids = new Set<string>();
+    const map = new Map<string, string>();
     allReports.forEach((r) => {
-      if (r.template_id) ids.add(r.template_id);
+      if (!r.template_id) return;
+      if (!map.has(r.template_id)) {
+        const name =
+          templateMap.get(r.template_id) ||
+          getReportTemplateSnapshot(r)?.name ||
+          'Plantilla respaldada';
+        map.set(r.template_id, name);
+      }
     });
-    return Array.from(ids)
-      .map((id) => ({ id, name: templateMap.get(id) || 'Plantilla sin nombre' }))
+    return Array.from(map.entries())
+      .map(([id, name]) => ({ id, name }))
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [allReports, templateMap]);
 
@@ -438,7 +446,8 @@ export function ReporteHistorial({ hook }: ReporteHistorialProps) {
                   const archiveMeta = getReportArchiveMeta(report);
                   const hasStatsOverride = getReportStatisticsOverride(report) !== null;
                   const photoCount = report.photos?.length || 0;
-                  const templateName = templateMap.get(report.template_id);
+                  const templateName =
+                    templateMap.get(report.template_id) || getReportTemplateSnapshot(report)?.name;
 
                   return (
                     <button

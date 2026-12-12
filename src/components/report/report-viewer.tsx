@@ -36,6 +36,10 @@ export function ReportViewer({ report, onSave, onDelete, onClose }: ReportViewer
     copyButtonText,
     template,
     config,
+    templateSource,
+    canUpdateToLive,
+    liveHasSyntaxError,
+    handleAdoptUpdatedTemplate,
     isLoaded,
     isFinalizado,
     clonedInitialData,
@@ -55,9 +59,9 @@ export function ReportViewer({ report, onSave, onDelete, onClose }: ReportViewer
   const [isSendingWhatsApp, setIsSendingWhatsApp] = useState(false);
 
   const handleWhatsAppSend = async () => {
-    if (!formRef.current) return;
-    const content = formRef.current.getRenderedContent();
-    const photos = formRef.current.getPhotos() || [];
+    const content = formRef.current ? formRef.current.getRenderedContent() : (report?.content || '');
+    const photos = formRef.current ? (formRef.current.getPhotos() || []) : (report?.photos || []);
+    if (!content.trim()) return;
     const rawChatIds = settings?.whatsapp_default_chat_ids || [];
     const chatIds = Array.from(new Set(rawChatIds));
     
@@ -142,10 +146,24 @@ export function ReportViewer({ report, onSave, onDelete, onClose }: ReportViewer
     }
   };
 
-  // Estados de carga, vacío o error
+  // Estados de carga, vacío o respaldo solo lectura (si la plantilla no existe y no hay snapshot)
   if (!report) return <ViewerEmpty />;
   if (!isLoaded) return <ViewerLoading />;
-  if (!template) return <ViewerError report={report} onDelete={onDelete} />;
+  if (!template) {
+    return (
+      <ViewerError
+        report={report}
+        onDelete={onDelete}
+        onClose={onClose}
+        status={status}
+        onStatusChange={handleStatusChange}
+        liveHasSyntaxError={liveHasSyntaxError}
+        onWhatsAppSend={handleWhatsAppSend}
+        isWhatsAppAvailable={bot.isAvailable && bot.status.isReady}
+        isSendingWhatsApp={isSendingWhatsApp}
+      />
+    );
+  }
 
   return (
     <div className="flex flex-col h-full w-full overflow-hidden relative" id="report-viewer-root">
@@ -179,6 +197,9 @@ export function ReportViewer({ report, onSave, onDelete, onClose }: ReportViewer
         onDataChange={handleDataChange}
         status={status}
         settings={settings}
+        templateSource={templateSource}
+        canUpdateToLive={canUpdateToLive}
+        onAdoptUpdatedTemplate={handleAdoptUpdatedTemplate}
       />
 
       {/* Vista Previa Compartida */}

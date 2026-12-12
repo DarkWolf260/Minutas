@@ -1,5 +1,7 @@
 import type { Report, Template, TemplateConfig, Address } from '@/lib/types';
 import { getReportStatisticsOverride } from '@/lib/reports/archive';
+import { getReportTemplateSnapshot, snapshotToTemplate } from '@/lib/reports/template-snapshot';
+import { buildTemplateConfigFromContent } from '@/lib/template/build-config';
 import { normalizarParaComp, normalizarCategoria, resolverClavesInterpolacion, buscarValores } from './utils';
 import { evaluarCondicion } from './evaluator';
 import { resolverCategoriaTraslado } from './transfer-type-resolver';
@@ -116,7 +118,16 @@ export function obtenerCategoriasReporte(
     }
   }
 
-  if (!template) return [];
+  let resolvedTemplate = template;
+  let resolvedConfig = config;
+  if (!resolvedTemplate) {
+    const snapshot = getReportTemplateSnapshot(report);
+    if (!snapshot) return [];
+    resolvedTemplate = snapshotToTemplate(snapshot, report.workspace_id);
+    resolvedConfig = resolvedConfig || buildTemplateConfigFromContent(snapshot.content);
+  }
+  template = resolvedTemplate;
+  config = resolvedConfig;
 
   // Extract meta-options if stored in statistics_rules
   const rules = template.statistics_rules || [];

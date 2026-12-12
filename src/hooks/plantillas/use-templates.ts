@@ -32,8 +32,10 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { toast } from 'sonner';
-import type { Template, TemplateConfig, FieldConfig, SectionConfig } from '@/lib/types';
+import type { Template, TemplateConfig } from '@/lib/types';
 import { parseTemplate } from '@/lib/template-parser';
+import { buildTemplateConfigFromContent } from '@/lib/template/build-config';
+import { createTemplateSnapshot } from '@/lib/reports/template-snapshot';
 import { useFieldDefinitions } from '@/hooks/configuracion';
 import { useSettings } from '@/hooks/configuracion';
 import { useDatabase, useWorkspaceManager } from '@/lib/db/db-context';
@@ -75,16 +77,6 @@ export function useTemplates() {
     };
   }, [db, currentWorkspace, isCloud]);
 
-  // Caché de parse para evitar re-parsing innecesario
-  const parsedTemplates = useMemo(() => {
-    const cache = new Map();
-    templates.forEach(template => {
-      const cacheKey = `${template.id}-${template.content.length}`;
-      cache.set(cacheKey, parseTemplate(template.content));
-    });
-    return cache;
-  }, [templates]);
-
   // Calcular las configuraciones de plantilla en memoria
   const configs = useMemo(() => {
     if (!isTemplatesLoaded || !definitionsLoaded || templates.length === 0) {
@@ -94,55 +86,11 @@ export function useTemplates() {
     const newConfigs: Record<string, TemplateConfig> = {};
 
     templates.forEach(template => {
-      const cacheKey = `${template.id}-${template.content.length}`;
-      const parsed = parsedTemplates.get(cacheKey);
-      if (!parsed) return;
-
-      const finalConfig: TemplateConfig = {
-        sections: parsed.sections.map((parsedSection: SectionConfig) => {
-          return {
-            ...parsedSection,
-            statistics_category: parsedSection.statistics_category
-          };
-        }),
-        layout: parsed.layout,
-        fields: {},
-      };
-
-      parsed.fieldNames.forEach((fieldName: string) => {
-        const globalDef = globalDefinitions[fieldName];
-        const typeFromTemplate = parsed.fieldTypes.get(fieldName);
-        const optionsFromTemplate = parsed.templateOptions.get(fieldName);
-
-        const baseConfig: FieldConfig = {
-          type: 'text',
-          label: fieldName,
-          ...globalDef,
-        };
-
-        if (typeFromTemplate) {
-          baseConfig.type = typeFromTemplate;
-        } else if (globalDef?.type) {
-          baseConfig.type = globalDef.type;
-        }
-
-        if (optionsFromTemplate) {
-          baseConfig.snippet_options = optionsFromTemplate;
-        }
-
-        const modifiersFromTemplate = parsed.fieldModifiers.get(fieldName);
-        if (modifiersFromTemplate) {
-          baseConfig.modifiers = modifiersFromTemplate;
-        }
-
-        finalConfig.fields[fieldName] = baseConfig;
-      });
-
-      newConfigs[template.id] = finalConfig;
+      newConfigs[template.id] = buildTemplateConfigFromContent(template.content, globalDefinitions);
     });
 
     return newConfigs;
-  }, [isTemplatesLoaded, definitionsLoaded, templates, parsedTemplates, globalDefinitions]);
+  }, [isTemplatesLoaded, definitionsLoaded, templates, globalDefinitions]);
 
   // Migrate templates with workspace_id !== null to null in cloud mode
   useEffect(() => {
@@ -260,8 +208,51 @@ export function useTemplates() {
     }
   };
 
+  /**
+   * Respalda automáticamente la versión actual de una plantilla dentro de todos los reportes
+   * existentes que la usan y aún no tienen `_template_snapshot`, antes de editarla o borrarla.
+   */
+  const backupTemplateToExistingReports = useCallback(
+    async (templateToBackup: Template | undefined) => {
+      if (!db || !currentWorkspace || !templateToBackup) return;
+      try {
+        const docs = await db.reports
+          .find({
+            selector: {
+              workspace_id: currentWorkspace,
+              template_id: templateToBackup.id,
+            },
+          })
+          .exec();
+
+        const snapshot = createTemplateSnapshot(templateToBackup);
+        await Promise.all(
+          docs.map(async (doc) => {
+            const json = doc.toJSON() as any;
+            const currentFormData = (json.form_data || {}) as Record<string, unknown>;
+            if (currentFormData._template_snapshot) return;
+            await doc.patch({
+              form_data: {
+                ...currentFormData,
+                _template_snapshot: snapshot,
+              } as any,
+            });
+          })
+        );
+      } catch (err) {
+        logger.warn('Failed to back up template snapshot onto existing reports', {
+          template_id: templateToBackup.id,
+          error: err,
+        });
+      }
+    },
+    [db, currentWorkspace]
+  );
+
   const removeTemplate = async (template_id: string) => {
     if (!db || !currentWorkspace) return;
+    const existing = templates.find((t) => t.id === template_id);
+    await backupTemplateToExistingReports(existing);
     const repo = createTemplateRepository(db, currentWorkspace, isCloud);
     await repo.remove(template_id);
     logger.info('Template removed', { id: template_id });
@@ -275,6 +266,11 @@ export function useTemplates() {
         logger.error(errMsg);
         toast.error(errMsg);
         return undefined;
+      }
+
+      const existing = templates.find((t) => t.id === updatedTemplate.id);
+      if (existing && existing.content.trim() !== updatedTemplate.content.trim()) {
+        await backupTemplateToExistingReports(existing);
       }
 
       const validatedTemplate = TemplateSchema.parse({

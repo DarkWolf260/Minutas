@@ -29,6 +29,8 @@ import {
   filterArchivedReports,
   type ArchiveMetadataInput,
 } from '@/lib/reports/archive';
+import { getReportTemplateSnapshot } from '@/lib/reports/template-snapshot';
+import { buildTemplateConfigFromContent } from '@/lib/template/build-config';
 
 export function useReports() {
   const db = useDatabase();
@@ -75,7 +77,10 @@ export function useReports() {
         throw err;
       }
 
-      const config = configs[report.template_id];
+      const snapshot = getReportTemplateSnapshot(report);
+      const config = snapshot
+        ? buildTemplateConfigFromContent(snapshot.content)
+        : configs[report.template_id];
       if (config && report.form_data) {
         try {
           const dynamicSchema = generateform_dataSchema(config as any);

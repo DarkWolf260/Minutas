@@ -8,6 +8,7 @@ import { useOrdenDelDiaDraft } from '@/hooks/orden-del-dia';
 import { useGuards } from '@/hooks/guardias';
 import { usePersonnel } from '@/hooks/personal';
 import { parseTemplate } from '@/lib/template-parser';
+import { createTemplateSnapshot } from '@/lib/reports/template-snapshot';
 import { getFirstReportingPerson } from '@/lib/constants/roles';
 import { toast } from 'sonner';
 import type { ReportFormRef } from '../report-form';
@@ -130,6 +131,9 @@ export function useReportGenerator({ template, initialData, onSave }: UseReportG
     debouncedSaveDraft.cancel();
     await clearDraft();
 
+    const clonedFormData = JSON.parse(JSON.stringify(form_data || {}));
+    clonedFormData._template_snapshot = createTemplateSnapshot(template);
+
     const newReport: Report = {
       id: generateId('report'),
       workspace_id: template.workspace_id || '',
@@ -139,7 +143,7 @@ export function useReportGenerator({ template, initialData, onSave }: UseReportG
       content: content,
       is_relevant: template.type === 'relevante',
       status: 'En proceso',
-      form_data: JSON.parse(JSON.stringify(form_data)),
+      form_data: clonedFormData,
       photos: photos || [],
     };
 

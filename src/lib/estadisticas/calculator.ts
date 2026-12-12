@@ -1,6 +1,7 @@
 import { DEFAULT_STATISTICS_CATEGORIES } from '@/lib/constants/statistics';
 import { getReportDateTime, findValueInform_data } from '@/lib/report-sorter';
 import { getReportArchiveMeta } from '@/lib/reports/archive';
+import { resolveTemplateForStats } from '@/lib/reports/template-snapshot';
 import type { Report, Template, TemplateConfig, GuardReport, Address } from '@/lib/types';
 import { obtenerCategoriasReporte } from './categories';
 
@@ -98,10 +99,9 @@ export function calcularEstadisticasMensuales(
     // Filtrado final por mes/año (basado en la fecha lógica)
     if (statsMonth !== month || statsYear !== year) return;
 
-    const template = templates.find((t) => t.id === report.template_id);
+    const { template, config } = resolveTemplateForStats(report, templates, configs);
 
     // 1. Procesar todas las categorías para este reporte (General, Sub, Reglas, Secciones)
-    const config = configs[report.template_id];
     const reportCategories = obtenerCategoriasReporte(report, template, config, predefinedValues, addresses);
     reportCategories.forEach(category => {
       if (!stats.has(category)) {
@@ -182,8 +182,7 @@ export function calcularEstadisticasDia(
   reports.forEach((report) => {
     if (report.status !== 'Finalizado') return;
     
-    const template = templates.find((t) => t.id === report.template_id);
-    const config = configs[report.template_id];
+    const { template, config } = resolveTemplateForStats(report, templates, configs);
     const reportCategories = obtenerCategoriasReporte(report, template, config, predefinedValues, addresses);
     
     reportCategories.forEach(category => {
@@ -367,8 +366,7 @@ export function calcularEstadisticasPeriodo(
       }
     }
 
-    const template = templates.find((t) => t.id === report.template_id);
-    const config = configs[report.template_id];
+    const { template, config } = resolveTemplateForStats(report, templates, configs);
     const reportCategories = obtenerCategoriasReporte(report, template, config, predefinedValues, addresses);
 
     reportCategories.forEach((category) => {
