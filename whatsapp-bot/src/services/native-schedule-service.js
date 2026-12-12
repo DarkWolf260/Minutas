@@ -18,14 +18,66 @@ function assertReadyAndWorkspace(requestedWorkspace) {
   }
 }
 
+const MAX_SCHEDULE_MEDIA = 10;
+const MAX_MEDIA_BASE64_LENGTH = 25 * 1024 * 1024; // ~18MB binary ceiling
+
 function normalizeChatId(chatId) {
   if (!chatId || typeof chatId !== 'string') return '';
   const trimmed = chatId.trim();
   if (!trimmed) return '';
   if (!trimmed.includes('@')) {
-    return `${trimmed.replace(/\D/g, '')}@c.us`;
+    const digits = trimmed.replace(/\D/g, '');
+    return digits ? `${digits}@c.us` : '';
   }
   return trimmed;
+}
+
+/**
+ * Validates that a remote media URL is safe to fetch (prevents SSRF against loopback/LAN/metadata).
+ */
+function isSafeRemoteMediaUrl(rawUrl) {
+  if (typeof rawUrl !== 'string') return false;
+  let parsed;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return false;
+  }
+
+  if (parsed.protocol !== 'https:') return false;
+
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (
+    !host ||
+    host === 'localhost' ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal') ||
+    host === '::1' ||
+    host === '0.0.0.0' ||
+    host.startsWith('fe80:') ||
+    host.startsWith('fc') ||
+    host.startsWith('fd')
+  ) {
+    return false;
+  }
+
+  // Block IPv4 loopback, private RFC1918 and link-local/cloud metadata ranges
+  const ipv4Match = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4Match) {
+    const [a, b] = [Number(ipv4Match[1]), Number(ipv4Match[2])];
+    if (
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168)
+    ) {
+      return false;
+    }
+  }
+
+  return true;
 }
 
 /**
@@ -103,23 +155,27 @@ async function scheduleNativeMessage({ chatId, message, media, scheduledTime, re
 
   const scheduledTimestampS = Math.floor(parsedDate.getTime() / 1000);
 
-  // Preparar adjuntos (convertir data URI o URL pública a base64 + mimetype para Puppeteer)
+  // Preparar adjuntos (convertir data URI o URL pública segura a base64 + mimetype para Puppeteer)
   const preparedMedia = [];
   if (hasMedia) {
-    for (const item of media) {
-      if (!item || !item.url) continue;
+    for (const item of media.slice(0, MAX_SCHEDULE_MEDIA)) {
+      if (!item || typeof item.url !== 'string' || !item.url) continue;
       try {
-        const matches = item.url.match(/^data:([a-zA-Z0-9]+\/[a-zA-Z0-9-.+]+);base64,(.+)$/);
+        const matches = item.url.match(/^data:((?:image|video)\/[a-zA-Z0-9-.+]+);base64,(.+)$/);
         if (matches) {
+          if (matches[2].length > MAX_MEDIA_BASE64_LENGTH) {
+            console.warn(`[NativeSchedule] Adjunto "${item.name || 'media'}" excede el límite de tamaño.`);
+            continue;
+          }
           preparedMedia.push({
             mimetype: matches[1],
             data: matches[2],
             filename: item.name || 'foto.jpg',
             caption: item.description || ''
           });
-        } else {
+        } else if (isSafeRemoteMediaUrl(item.url)) {
           const downloaded = await MessageMedia.fromUrl(item.url, { unsafeMime: true });
-          if (downloaded && downloaded.data) {
+          if (downloaded && downloaded.data && downloaded.data.length <= MAX_MEDIA_BASE64_LENGTH) {
             preparedMedia.push({
               mimetype: downloaded.mimetype || 'image/jpeg',
               data: downloaded.data,
@@ -127,11 +183,19 @@ async function scheduleNativeMessage({ chatId, message, media, scheduledTime, re
               caption: item.description || ''
             });
           }
+        } else {
+          console.warn(`[NativeSchedule] URL de adjunto bloqueada por política de seguridad: ${item.url}`);
         }
       } catch (mediaErr) {
         console.warn(`[NativeSchedule] No se pudo preparar adjunto "${item.name || 'media'}":`, mediaErr?.message || mediaErr);
       }
     }
+  }
+
+  if (!text && preparedMedia.length === 0) {
+    const error = new Error('No se pudo preparar ningún texto ni adjunto válido para programar.');
+    error.status = 400;
+    throw error;
   }
 
   const result = await state.client.pupPage.evaluate(
@@ -268,41 +332,52 @@ async function scheduleNativeMessage({ chatId, message, media, scheduledTime, re
           const PrepRawMedia = await loadMod('WAWebPrepRawMedia');
           const scheduledViewMode = viewModeMod?.ViewModeType?.SCHEDULED_MESSAGE;
 
-          for (const item of preparedMedia) {
-            const isSchedulable = item.mimetype.startsWith('image/') || item.mimetype.startsWith('video/');
-            if (!isSchedulable) {
-              mediaSkipped = true;
-              continue;
-            }
-            try {
-              const file = window.WWebJS.mediaInfoToFile({
-                data: item.data,
-                mimetype: item.mimetype,
-                filename: item.filename
-              });
-              const opaqueData = await OpaqueData.createFromData(file, item.mimetype);
-              const mediaPrep = PrepRawMedia.prepRawMedia(opaqueData, {});
-              const mediaData = await mediaPrep.waitForPrep();
-              const res = await mediaPrep.sendToChat({
-                chat,
-                options: {
-                  type: mediaData.type,
-                  caption: item.caption || '',
-                  isScheduledMsg: true,
-                  scheduledTimestampS,
-                  viewMode: scheduledViewMode
-                }
-              });
-              if (res?.msg?.id) {
-                scheduledIds.push(res.msg.id.toString());
+          if (!OpaqueData || !PrepRawMedia || !window.WWebJS?.mediaInfoToFile) {
+            mediaSkipped = true;
+          } else {
+            for (const item of preparedMedia) {
+              const isSchedulable = item.mimetype.startsWith('image/') || item.mimetype.startsWith('video/');
+              if (!isSchedulable) {
+                mediaSkipped = true;
+                continue;
               }
-              mediaScheduledCount++;
-            } catch (mediaErr) {
-              console.warn('[NativeSchedule] Error programando adjunto:', mediaErr?.message || mediaErr);
-              mediaSkipped = true;
+              try {
+                const file = window.WWebJS.mediaInfoToFile({
+                  data: item.data,
+                  mimetype: item.mimetype,
+                  filename: item.filename
+                });
+                const opaqueData = await OpaqueData.createFromData(file, item.mimetype);
+                const mediaPrep = PrepRawMedia.prepRawMedia(opaqueData, {});
+                const mediaData = await mediaPrep.waitForPrep();
+                const res = await mediaPrep.sendToChat({
+                  chat,
+                  options: {
+                    type: mediaData.type,
+                    caption: item.caption || '',
+                    isScheduledMsg: true,
+                    scheduledTimestampS,
+                    viewMode: scheduledViewMode
+                  }
+                });
+                if (res?.msg?.id) {
+                  scheduledIds.push(res.msg.id.toString());
+                }
+                mediaScheduledCount++;
+              } catch (mediaErr) {
+                console.warn('[NativeSchedule] Error programando adjunto:', mediaErr?.message || mediaErr);
+                mediaSkipped = true;
+              }
             }
           }
         }
+      }
+
+      if (!text && mediaScheduledCount === 0) {
+        return {
+          ok: false,
+          error: 'No se pudo programar ningún adjunto multimedia en este chat de WhatsApp.'
+        };
       }
 
       return {
@@ -618,8 +693,12 @@ async function cancelNativeScheduledMessage({ chatId, messageId, requestedWorksp
         }
       } catch (_) {}
 
-      await unscheduleMod.unscheduleMsgAction(resolvedChatKey, messageId, { shouldLogTap: false });
-      return { ok: true };
+      try {
+        await unscheduleMod.unscheduleMsgAction(resolvedChatKey, messageId, { shouldLogTap: false });
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err?.message || 'WhatsApp rechazó la cancelación del mensaje programado.' };
+      }
     },
     { chatId: normalizedChatId, messageId }
   );
@@ -638,5 +717,7 @@ module.exports = {
   getNativeScheduleCapabilities,
   scheduleNativeMessage,
   listNativeScheduledMessages,
-  cancelNativeScheduledMessage
+  cancelNativeScheduledMessage,
+  normalizeChatId,
+  isSafeRemoteMediaUrl
 };

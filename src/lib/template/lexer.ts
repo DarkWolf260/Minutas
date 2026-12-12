@@ -58,8 +58,15 @@ export function tokenize(template: string): Token[] {
         const char = template[position];
         const next = template[position + 1];
 
-        // Check for field start: { (but not {{ for escaping)
-        if (char === '{' && next !== '{') {
+        // Handle escaped double braces {{ or }} as literal text (matches validator.ts)
+        if ((char === '{' && next === '{') || (char === '}' && next === '}')) {
+            currentText += char + next;
+            position += 2;
+            continue;
+        }
+
+        // Check for field start: {
+        if (char === '{') {
             flushText();
             const fieldToken = extractFieldToken(template, position);
             if (fieldToken) {
@@ -434,10 +441,11 @@ function parseDirectiveContent(
             // Smart singular derivation if p0 is a phrase like "DATOS DE LOS PACIENTES" and p1 is sub-label "PACIENTE"
             const p0Upper = p0.toUpperCase();
             if (p0Upper.includes(' DE LOS ') || p0Upper.includes(' DE LAS ')) {
+                const escapedP1 = p1.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
                 const inferred = p0
                     .replace(/\bDE LOS\b/gi, 'DEL')
                     .replace(/\bDE LAS\b/gi, 'DE LA')
-                    .replace(new RegExp(`${p1}S\\b`, 'i'), p1);
+                    .replace(new RegExp(`${escapedP1}S\\b`, 'i'), p1);
                 singularTitle = inferred;
             }
         } else if (parts.length === 1) {

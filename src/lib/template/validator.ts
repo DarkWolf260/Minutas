@@ -64,16 +64,20 @@ export function validateSyntax(template: string): string[] {
     try {
         const tokens = tokenize(template);
         let openBlocks = 0;
+        let hasUnderflow = false;
         for (const t of tokens) {
             if (t.type === 'section_start' && !t.is_self_contained) {
                 openBlocks++;
             } else if (t.type === 'section_end' && !t.is_self_contained && t.raw !== '') {
                 openBlocks--;
+                if (openBlocks < 0) {
+                    hasUnderflow = true;
+                }
             }
         }
         if (openBlocks > 0) {
             errors.push('Bloques ::: sin cerrar detectados.');
-        } else if (openBlocks < 0) {
+        } else if (openBlocks < 0 || hasUnderflow) {
             errors.push('Cierres de bloque ::: huérfanos o adicionales detectados.');
         }
     } catch {

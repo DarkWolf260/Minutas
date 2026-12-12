@@ -72,7 +72,12 @@ router.post('/schedule', async (req, res) => {
 });
 
 router.delete('/schedule/:messageId', async (req, res) => {
-  const messageId = decodeURIComponent(req.params.messageId);
+  let messageId = req.params.messageId;
+  try {
+    messageId = decodeURIComponent(messageId);
+  } catch {
+    return res.status(400).json({ error: 'messageId con formato inválido' });
+  }
   const chatId = (req.query.chatId && String(req.query.chatId)) || req.body?.chatId;
   const requestedWorkspace = req.body?.workspaceId || req.query.workspace || req.headers['x-workspace-id'];
 

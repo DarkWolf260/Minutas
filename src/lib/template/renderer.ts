@@ -81,7 +81,10 @@ function getSectionRegex(section: SectionConfig): RegExp {
     if (!rawPattern) return /(?:)/g;
 
     const cached = sectionRegexCache.get(rawPattern);
-    if (cached) return cached;
+    if (cached) {
+        cached.lastIndex = 0;
+        return cached;
+    }
 
     const escaped = escapeRegExp(rawPattern).replace(/\n/g, '\\r?\\n');
     const regex = new RegExp(escaped, 'g');
@@ -94,8 +97,8 @@ function getSectionRegex(section: SectionConfig): RegExp {
     return regex;
 }
 
-// WeakMap for O(1) case-insensitive key lookups without mutating or copying repeatedly
-const lowerKeyCache = new WeakMap<object, Map<string, any>>();
+// WeakMap for O(1) case-insensitive key lookups storing key names (not stale values)
+const lowerKeyCache = new WeakMap<object, { size: number; keys: Map<string, string> }>();
 
 function getFromObjectInsensitive(
     obj: Record<string, any> | undefined | null,
@@ -105,15 +108,18 @@ function getFromObjectInsensitive(
     if (!obj || typeof obj !== 'object') return undefined;
     if (obj[exactKey] !== undefined) return obj[exactKey];
 
-    let map = lowerKeyCache.get(obj);
-    if (!map) {
-        map = new Map<string, any>();
-        for (const k of Object.keys(obj)) {
-            map.set(k.toLowerCase(), obj[k]);
+    const currentKeys = Object.keys(obj);
+    let entry = lowerKeyCache.get(obj);
+    if (!entry || entry.size !== currentKeys.length) {
+        const keyMap = new Map<string, string>();
+        for (const k of currentKeys) {
+            keyMap.set(k.toLowerCase(), k);
         }
-        lowerKeyCache.set(obj, map);
+        entry = { size: currentKeys.length, keys: keyMap };
+        lowerKeyCache.set(obj, entry);
     }
-    return map.get(lowerKey);
+    const actualKey = entry.keys.get(lowerKey);
+    return actualKey !== undefined ? obj[actualKey] : undefined;
 }
 
 /**
@@ -377,21 +383,21 @@ function sectionHasValues(
             return sectionData.some(
                 (item) =>
                     checkFieldsForContent(s.field_ids, item as form_dataRecord) ||
-                    (s.layout || []).some(
-                        (id) =>
-                            (id.startsWith('section_') || id.startsWith('sec_') || id.startsWith('cond_')) &&
-                            checkSectionRecursive(sections.find((sec) => sec.id === id)!, item as form_dataRecord)
-                    )
+                    (s.layout || []).some((id) => {
+                        if (!(id.startsWith('section_') || id.startsWith('sec_') || id.startsWith('cond_'))) return false;
+                        const nested = sections.find((sec) => sec.id === id);
+                        return nested ? checkSectionRecursive(nested, item as form_dataRecord) : false;
+                    })
             );
         } else {
             const nestedContext = (context[s.id] || context) as form_dataRecord;
             return (
                 checkFieldsForContent(s.field_ids, nestedContext) ||
-                (s.layout || []).some(
-                    (id) =>
-                        (id.startsWith('section_') || id.startsWith('sec_') || id.startsWith('cond_')) &&
-                        checkSectionRecursive(sections.find((sec) => sec.id === id)!, nestedContext)
-                )
+                (s.layout || []).some((id) => {
+                    if (!(id.startsWith('section_') || id.startsWith('sec_') || id.startsWith('cond_'))) return false;
+                    const nested = sections.find((sec) => sec.id === id);
+                    return nested ? checkSectionRecursive(nested, nestedContext) : false;
+                })
             );
         }
     };

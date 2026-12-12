@@ -54,13 +54,18 @@ export function evaluateCondition(
             }
             return val !== target;
         case '>':
-            return val > target;
         case '<':
-            return val < target;
         case '>=':
-            return val >= target;
-        case '<=':
+        case '<=': {
+            // Blank/unset values or mixed number-vs-non-numeric comparisons must not coerce "" -> 0
+            if (val === '' || target === '' || typeof val !== typeof target) {
+                return false;
+            }
+            if (operator === '>') return val > target;
+            if (operator === '<') return val < target;
+            if (operator === '>=') return val >= target;
             return val <= target;
+        }
         default:
             return false;
     }
