@@ -21,10 +21,10 @@ export const FIELD_FOCUS_WITHIN =
   'focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20';
 
 export const FIELD_CONTROL_SIZE =
-  'h-11 md:h-9 px-3.5 md:px-3 text-[15px] md:text-sm';
+  'h-11 md:h-9 px-3 text-[15px] md:text-sm';
 
 export const FIELD_COMBOBOX_SIZE =
-  'min-h-11 md:min-h-9 px-3.5 md:px-3 py-1.5 md:py-1 gap-1.5 md:gap-1 text-[15px] md:text-sm';
+  'min-h-11 md:min-h-9 px-3 py-1.5 md:py-1 gap-1.5 md:gap-1 text-[15px] md:text-sm';
 
 export const FIELD_CONTROL_BASE = `${FIELD_SURFACE} ${FIELD_CONTROL_SIZE} ${FIELD_FOCUS}`;
 

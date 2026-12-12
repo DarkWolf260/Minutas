@@ -51,6 +51,7 @@ const AdminDashboardPage = lazy(() => import('@/pages/admin'));
 const AdminUsersPage = lazy(() => import('@/pages/admin/users'));
 const AdminConfigPage = lazy(() => import('@/pages/admin/config'));
 const AdminWorkspacesPage = lazy(() => import('@/pages/admin/workspaces'));
+const AdminTemplatesPage = lazy(() => import('@/pages/admin/templates'));
 const AdminFeedbackPage = lazy(() => import('@/pages/admin/feedback'));
 const MaintenancePage = lazy(() => import('@/pages/maintenance'));
 
@@ -262,6 +263,13 @@ function AppLayout() {
                     <ProtectedRoute>
                       <AdminRoute>
                         <AdminWorkspacesPage />
+                      </AdminRoute>
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/admin/templates" element={
+                    <ProtectedRoute>
+                      <AdminRoute>
+                        <AdminTemplatesPage />
                       </AdminRoute>
                     </ProtectedRoute>
                   } />

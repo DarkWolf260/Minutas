@@ -2,6 +2,7 @@ import { replicateRxCollection } from 'rxdb/plugins/replication';
 import { MinutasDatabase } from './db';
 import { supabase, callWithTokenRefresh } from '../supabase';
 import { logger } from '../logger';
+import { consumeCloudTemplateDeleteAuthorization } from '../template/cloud/cloud-delete-guard';
 import { stableStringify } from '../utils-pure';
 import { Subject, debounceTime, map, tap } from 'rxjs';
 import { RealtimePostgresUpdatePayload } from '@supabase/supabase-js';
@@ -153,7 +154,7 @@ async function startCollectionReplication(
         const allowedColumns: Record<string, string[]> = {
           personnel: ['id', 'workspace_id', 'personnel_id', 'name', 'cedula', 'rank', 'cargo', 'titulo', 'role_id', 'status', 'department', 'sex', 'specialties', 'order', '_deleted'],
           reports: ['id', 'workspace_id', 'template_id', 'title', 'timestamp', 'content', 'is_relevant', 'status', 'form_data', 'sections', 'photos', '_deleted'],
-          templates: ['id', 'workspace_id', 'name', 'content', 'type', 'is_active', 'statistics_category', 'statistics_sub_categories', 'statistics_rules', '_deleted'],
+          templates: ['id', 'workspace_id', 'name', 'content', 'type', 'is_active', 'statistics_category', 'statistics_sub_categories', 'statistics_rules', 'disable_main_stat_on_apoyo', 'disabled_sub_categories_on_apoyo', '_deleted'],
           lookups: ['id', 'workspace_id', 'type', 'name', 'data', '_deleted'],
           configs: ['id', 'workspace_id', 'type', 'name', 'data', '_deleted'],
           history: ['id', 'workspace_id', 'type', 'date', 'personnel_id', 'data', '_deleted']
@@ -163,6 +164,12 @@ async function startCollectionReplication(
         const payloads = rows
           .map(row => row.newDocumentState)
           .filter(doc => {
+            if (collectionName === 'templates' && doc._deleted === true) {
+              if (!consumeCloudTemplateDeleteAuthorization(doc.id)) {
+                logger.info('Protected cloud template from local-only deletion/purge', { id: doc.id });
+                return false;
+              }
+            }
             if (collectionName === 'templates' && doc.workspace_id === null) return true;
             return doc.workspace_id === workspace_id;
           }) // Push records for THIS workspace or global templates

@@ -14,6 +14,7 @@ import { logger } from '@/lib/logger';
 import { generateId } from '@/lib/utils/id';
 import { getUserFriendlyErrorMessage } from '@/lib/error-handler';
 import type { Template } from '@/lib/types';
+import { recordTemplateAuditLog } from './template-audit';
 
 export interface CloudTemplate {
   id: string;
@@ -73,6 +74,7 @@ export class TemplateCloudService {
       const { data, error } = await supabase
         .from('templates')
         .select('id, name, content, type, statistics_category, statistics_sub_categories, statistics_rules, disable_main_stat_on_apoyo, disabled_sub_categories_on_apoyo')
+        .or('_deleted.is.null,_deleted.eq.false')
         .order('name');
 
       if (error) throw error;
@@ -202,7 +204,8 @@ export class TemplateCloudService {
       const { data: cloudTemplates, error: tError } = await supabase
         .from('templates')
         .select('*')
-        .is('workspace_id', null);
+        .is('workspace_id', null)
+        .or('_deleted.is.null,_deleted.eq.false');
 
       if (tError) throw tError;
 
@@ -283,28 +286,43 @@ export class TemplateCloudService {
     }
 
     try {
+      // Consultar si ya existe en la nube para registrar old_data en el historial de cambios
+      const { data: existingRow } = await supabase
+        .from('templates')
+        .select('id, workspace_id, name, content, type, is_active, statistics_category, statistics_sub_categories, statistics_rules, disable_main_stat_on_apoyo, disabled_sub_categories_on_apoyo, _deleted')
+        .eq('name', template.name)
+        .maybeSingle();
+
+      const payload = {
+        id: existingRow?.id || template.id,
+        name: template.name,
+        content: template.content,
+        type: template.type || 'normal',
+        workspace_id: null,
+        is_active: template.is_active !== undefined ? template.is_active : true,
+        statistics_category: template.statistics_category ?? null,
+        statistics_sub_categories: template.statistics_sub_categories ?? [],
+        statistics_rules: template.statistics_rules ?? [],
+        disable_main_stat_on_apoyo: template.disable_main_stat_on_apoyo ?? null,
+        disabled_sub_categories_on_apoyo: template.disabled_sub_categories_on_apoyo ?? [],
+        modified: new Date().toISOString(),
+        _deleted: false,
+      };
+
       const { data, error } = await supabase
         .from('templates')
-        .upsert(
-          [
-            {
-              id: template.id,
-              name: template.name,
-              content: template.content,
-              type: template.type || 'normal',
-              workspace_id: null,
-              statistics_category: template.statistics_category,
-              statistics_sub_categories: template.statistics_sub_categories,
-              statistics_rules: template.statistics_rules,
-              disable_main_stat_on_apoyo: template.disable_main_stat_on_apoyo,
-              disabled_sub_categories_on_apoyo: template.disabled_sub_categories_on_apoyo,
-            },
-          ],
-          { onConflict: 'name' }
-        )
+        .upsert([payload], { onConflict: 'name' })
         .select();
 
       if (error) throw error;
+
+      await recordTemplateAuditLog({
+        action: existingRow ? 'UPDATE' : 'INSERT',
+        recordId: (data?.[0]?.id as string) || payload.id,
+        oldData: existingRow || null,
+        newData: payload,
+      });
+
       return { success: true, data };
     } catch (err: any) {
       logger.error('Failed to publish template to cloud', err);
@@ -328,7 +346,8 @@ export class TemplateCloudService {
     try {
       const { data, error } = await supabase
         .from('templates')
-        .select('id, name, content, type, statistics_category, statistics_sub_categories, statistics_rules, disable_main_stat_on_apoyo, disabled_sub_categories_on_apoyo');
+        .select('id, name, content, type, statistics_category, statistics_sub_categories, statistics_rules, disable_main_stat_on_apoyo, disabled_sub_categories_on_apoyo')
+        .or('_deleted.is.null,_deleted.eq.false');
 
       if (error) throw error;
       if (!data || data.length === 0) {

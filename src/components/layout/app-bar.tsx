@@ -39,6 +39,7 @@ const SUB_TITLES: Record<string, string> = {
   users: 'Usuarios',
   config: 'Configuración',
   workspaces: 'Áreas de Trabajo',
+  templates: 'Plantillas en la Nube',
   feedback: 'Comentarios y Feedback',
 };
 

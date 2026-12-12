@@ -43,7 +43,11 @@ import { TemplateSchema } from '@/lib/validations/schemas';
 import { logger } from '@/lib/logger';
 import { stableStringify } from '@/lib/utils';
 import { supabase, isSupabaseOnline } from '@/lib/supabase';
-import { TemplateCloudService } from '@/lib/template/cloud';
+import {
+  TemplateCloudService,
+  recordTemplateAuditLog,
+  authorizeCloudTemplateDelete,
+} from '@/lib/template/cloud';
 import { generateId } from '@/lib/utils/id';
 import { createConfigRepository, createTemplateRepository, DbKeys } from '@/lib/repositories';
 import { getUserFriendlyErrorMessage } from '@/lib/error-handler';
@@ -197,11 +201,20 @@ export function useTemplates() {
       }
 
       const templateRepo = createTemplateRepository(db, currentWorkspace, isCloud);
-      await templateRepo.add({
+      const savedTemplate = {
         ...validatedTemplate,
         workspace_id: validatedTemplate.workspace_id ?? null,
         is_active: errors.length === 0,
-      });
+      };
+      await templateRepo.add(savedTemplate);
+      if (isCloud) {
+        void recordTemplateAuditLog({
+          action: 'INSERT',
+          recordId: savedTemplate.id,
+          oldData: null,
+          newData: savedTemplate,
+        });
+      }
     } catch (error) {
       logger.error('Error adding template', error);
       toast.error(getUserFriendlyErrorMessage(error));
@@ -251,10 +264,25 @@ export function useTemplates() {
 
   const removeTemplate = async (template_id: string) => {
     if (!db || !currentWorkspace) return;
+    if (isCloud && !isAdmin) {
+      toast.error('No tienes permisos para eliminar plantillas en la nube.');
+      return;
+    }
     const existing = templates.find((t) => t.id === template_id);
     await backupTemplateToExistingReports(existing);
+    if (isCloud && isAdmin) {
+      authorizeCloudTemplateDelete(template_id);
+    }
     const repo = createTemplateRepository(db, currentWorkspace, isCloud);
     await repo.remove(template_id);
+    if (isCloud && existing) {
+      void recordTemplateAuditLog({
+        action: 'DELETE',
+        recordId: template_id,
+        oldData: existing,
+        newData: { ...existing, _deleted: true } as any,
+      });
+    }
     logger.info('Template removed', { id: template_id });
   };
 
@@ -278,10 +306,19 @@ export function useTemplates() {
         workspace_id: isCloud ? null : currentWorkspace,
       });
       const repo = createTemplateRepository(db, currentWorkspace, isCloud);
-      await repo.update({
+      const savedTemplate = {
         ...validatedTemplate,
         workspace_id: validatedTemplate.workspace_id ?? null,
-      });
+      };
+      await repo.update(savedTemplate);
+      if (isCloud) {
+        void recordTemplateAuditLog({
+          action: 'UPDATE',
+          recordId: savedTemplate.id,
+          oldData: existing || null,
+          newData: savedTemplate,
+        });
+      }
       logger.info('Template updated', { id: validatedTemplate.id, workspace_id: validatedTemplate.workspace_id });
       return validatedTemplate.id;
     } catch (error) {
@@ -293,9 +330,18 @@ export function useTemplates() {
 
   const toggleTemplateActive = useCallback(async (template_id: string) => {
     if (!db || !currentWorkspace) return;
+    const existing = templates.find((t) => t.id === template_id);
     const repo = createTemplateRepository(db, currentWorkspace, isCloud);
     await repo.toggle(template_id);
-  }, [db, currentWorkspace, isCloud]);
+    if (isCloud && existing) {
+      void recordTemplateAuditLog({
+        action: 'UPDATE',
+        recordId: template_id,
+        oldData: existing,
+        newData: { ...existing, is_active: !existing.is_active },
+      });
+    }
+  }, [db, currentWorkspace, isCloud, templates]);
 
   const clearAllTemplates = useCallback(async () => {
     if (!db || !currentWorkspace) return;

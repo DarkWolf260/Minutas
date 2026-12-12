@@ -102,9 +102,9 @@ export default function BorrarDatosPage() {
       buttonLabel: 'Limpiar Reportes',
     },
     templates: {
-      title: '¿Limpiar todas las plantillas?',
+      title: '¿Limpiar todas las plantillas locales?',
       description:
-        'Esta acción es irreversible. Se eliminarán permanentemente todas las plantillas y sus configuraciones asociadas.',
+        'Se eliminarán las plantillas almacenadas localmente en este dispositivo. Las plantillas respaldadas en la nube se mantendrán intactas y podrás volver a sincronizarlas cuando quieras.',
       buttonLabel: 'Limpiar Plantillas',
     },
     staff: {

@@ -7,7 +7,8 @@ import {
   ArrowRight,
   Activity,
   Globe,
-  MessageSquare
+  MessageSquare,
+  FileText
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
@@ -28,20 +29,23 @@ export default function AdminDashboardPage() {
   const [syncReportsCount, setSyncReportsCount] = useState<number | null>(null);
   const [syncChannelsCount, setSyncChannelsCount] = useState<number | null>(null);
   const [feedbackCount, setFeedbackCount] = useState<number | null>(null);
+  const [cloudTemplatesCount, setCloudTemplatesCount] = useState<number | null>(null);
   const [loadingExtra, setLoadingExtra] = useState(true);
 
   useEffect(() => {
     async function fetchExtraCounts() {
       try {
         setLoadingExtra(true);
-        const [reportsRes, channelsRes, feedbackRes] = await Promise.all([
+        const [reportsRes, channelsRes, feedbackRes, templatesRes] = await Promise.all([
           supabase.from('sync_reports').select('*', { count: 'exact', head: true }),
           supabase.from('sync_channels').select('*', { count: 'exact', head: true }),
-          supabase.from('feedback').select('*', { count: 'exact', head: true })
+          supabase.from('feedback').select('*', { count: 'exact', head: true }),
+          supabase.from('templates').select('*', { count: 'exact', head: true }),
         ]);
         setSyncReportsCount(reportsRes.count ?? 0);
         setSyncChannelsCount(channelsRes.count ?? 0);
         setFeedbackCount(feedbackRes.count ?? 0);
+        setCloudTemplatesCount(templatesRes.count ?? 0);
       } catch (err) {
         console.error('Error fetching extra counts:', err);
       } finally {
@@ -155,6 +159,16 @@ export default function AdminDashboardPage() {
               onClick={() => navigate('/admin/workspaces')}
             />
 
+            {/* Templates Cloud Admin */}
+            <NavCard
+              title="Plantillas en la Nube"
+              description="Consulta todas las plantillas almacenadas en la nube, revisa el historial de cambios y restaura versiones anteriores."
+              icon={FileText}
+              count={loadingExtra ? null : cloudTemplatesCount}
+              color="violet"
+              onClick={() => navigate('/admin/templates')}
+            />
+
             {/* Feedback Admin */}
             <NavCard
               title="Bandeja de Feedback"
@@ -177,7 +191,7 @@ interface NavCardProps {
   icon: any;
   count?: number | null;
   label?: string;
-  color: 'blue' | 'amber' | 'emerald';
+  color: 'blue' | 'amber' | 'emerald' | 'violet';
   onClick: () => void;
 }
 
@@ -185,13 +199,15 @@ function NavCard({ title, description, icon: Icon, count, label, color, onClick 
   const colorMap = {
     blue: "border-blue-500/20 hover:border-blue-500/50 bg-blue-500/5",
     amber: "border-amber-500/20 hover:border-amber-500/50 bg-amber-500/5",
-    emerald: "border-emerald-500/20 hover:border-emerald-500/50 bg-emerald-500/5"
+    emerald: "border-emerald-500/20 hover:border-emerald-500/50 bg-emerald-500/5",
+    violet: "border-violet-500/20 hover:border-violet-500/50 bg-violet-500/5"
   };
 
   const iconColorMap = {
     blue: "text-blue-500",
     amber: "text-amber-500",
-    emerald: "text-emerald-500"
+    emerald: "text-emerald-500",
+    violet: "text-violet-500"
   };
 
   return (
