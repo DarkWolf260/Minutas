@@ -34,7 +34,7 @@ export const StatsTable = ({ hook }: StatsTableProps) => {
               {arregloDias.map((dia: number) => (
                 <TableHead
                   key={dia}
-                  className="text-center w-[35px] min-w-[35px] p-0 font-semibold text-xs text-muted-foreground border-r last:border-r-0"
+                  className="text-center w-[35px] min-w-[35px] p-0 font-semibold text-xs text-muted-foreground tabular-nums border-r last:border-r-0"
                 >
                   {dia}
                 </TableHead>

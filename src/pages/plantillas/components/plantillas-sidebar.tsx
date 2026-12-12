@@ -145,7 +145,7 @@ export const PlantillasSidebar = ({ hook }: PlantillasSidebarProps) => {
                   <div
                     key={`${template.id}-${index}`}
                     className={cn(
-                      'group w-full grid grid-cols-[auto_1fr_auto] items-center gap-2.5 rounded-xl p-2 text-left transition-all border outline-none min-w-0 overflow-hidden shrink-0',
+                      'group w-full grid grid-cols-[auto_1fr_auto] items-center gap-2.5 rounded-xl p-2 text-left transition-colors border outline-none min-w-0 overflow-hidden shrink-0',
                       idPlantillaSeleccionada === template.id
                         ? 'bg-primary/5 border-primary/20 ring-1 ring-primary/20 shadow-2xs'
                         : 'border-transparent hover:bg-muted/50'

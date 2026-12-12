@@ -84,7 +84,7 @@ export const MassActionsBar = ({
             variant="destructive"
             size="sm"
             onClick={onDeleteRequest}
-            className="h-8 gap-1.5 text-xs font-bold shadow-xs active:scale-95 transition-all"
+            className="h-8 gap-1.5 text-xs font-bold shadow-xs active:scale-95 transition-colors"
           >
             <Trash2 className="h-3.5 w-3.5" />
             <span>Eliminar</span>

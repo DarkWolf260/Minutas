@@ -110,7 +110,7 @@ function SeccionDistribucionPersonal({ hook }: SeccionDistribucionPersonalProps)
   return (
     <Card className="border shadow-sm bg-card flex flex-col md:flex-1 md:h-full overflow-hidden min-h-[360px] md:min-h-0 h-auto">
       <CardHeader className="py-2.5 border-b bg-muted/30 shrink-0">
-        <CardTitle className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+        <CardTitle className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-2">
           <GripVertical className="h-3.5 w-3.5 text-primary" />
           Distribución de Personal
         </CardTitle>
@@ -165,7 +165,7 @@ function SeccionDistribucionPersonal({ hook }: SeccionDistribucionPersonalProps)
                     )}
                     {miembroActivoDnd.name}
                   </p>
-                  <p className="text-[10px] font-mono text-muted-foreground/70 uppercase tracking-tighter">{miembroActivoDnd.cedula || 'SIN CÉDULA'}</p>
+                  <p className="text-[10px] font-mono text-muted-foreground/70 uppercase ">{miembroActivoDnd.cedula || 'SIN CÉDULA'}</p>
                 </div>
               </div>
             </div>
@@ -208,7 +208,7 @@ function SeccionActividadesDia({ hook }: SeccionActividadesDiaProps) {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Clock className="h-3.5 w-3.5 text-primary" />
-            <CardTitle className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Actividades del Día</CardTitle>
+            <CardTitle className="text-[10px] font-bold uppercase text-muted-foreground">Actividades del Día</CardTitle>
           </div>
           <Button type="button" variant="ghost" size="sm" className="h-7 text-[10px] uppercase font-bold text-primary hover:bg-primary/10" onClick={manejarRestaurarActividades}>Restaurar</Button>
         </div>

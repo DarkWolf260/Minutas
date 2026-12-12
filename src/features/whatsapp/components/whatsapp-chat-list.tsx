@@ -548,7 +548,7 @@ export function WhatsAppChatList({
               setSearch('');
             }}
             className={cn(
-              'flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all cursor-pointer',
+              'flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
               activeTab === 'chats'
                 ? 'bg-background text-emerald-700 dark:text-emerald-400 shadow-2xs font-bold'
                 : 'text-muted-foreground hover:text-foreground'
@@ -565,7 +565,7 @@ export function WhatsAppChatList({
               setSearch('');
             }}
             className={cn(
-              'flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all cursor-pointer',
+              'flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
               activeTab === 'destinatarios'
                 ? 'bg-background text-emerald-700 dark:text-emerald-400 shadow-2xs font-bold'
                 : 'text-muted-foreground hover:text-foreground'
@@ -582,7 +582,7 @@ export function WhatsAppChatList({
               setSearch('');
             }}
             className={cn(
-              'flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all cursor-pointer',
+              'flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
               activeTab === 'programados'
                 ? 'bg-background text-emerald-700 dark:text-emerald-400 shadow-2xs font-bold'
                 : 'text-muted-foreground hover:text-foreground'
@@ -695,7 +695,7 @@ export function WhatsAppChatList({
           {/* SUBSECCIÓN 1: GRUPOS DE DESTINATARIOS (LISTAS DE DISTRIBUCIÓN) */}
           <div className="space-y-2">
             <div className="flex items-center justify-between px-1">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+              <span className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1">
                 <Layers className="h-3 w-3" />
                 Grupos de Envío ({recipientGroups.length})
               </span>
@@ -725,7 +725,7 @@ export function WhatsAppChatList({
                     <div
                       key={group.id}
                       className={cn(
-                        "p-2.5 rounded-xl border bg-card shadow-2xs space-y-2 transition-all",
+                        "p-2.5 rounded-xl border bg-card shadow-2xs space-y-2 transition-colors",
                         isGroupActive
                           ? "border-emerald-500/50 bg-emerald-500/5"
                           : "border-border/80 hover:border-primary/40"
@@ -817,7 +817,7 @@ export function WhatsAppChatList({
           {/* SUBSECCIÓN 2: DESTINATARIOS ACTIVOS (SOLO LOS SELECCIONADOS) */}
           <div className="space-y-2">
             <div className="flex items-center justify-between px-1">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+              <span className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1">
                 <Send className="h-3 w-3" />
                 Destinatarios Seleccionados ({selectedRecipientChats.length})
               </span>
@@ -974,7 +974,7 @@ export function WhatsAppChatList({
             filteredScheduled.map((msg) => (
               <div
                 key={msg.id}
-                className="p-3 rounded-xl bg-card border border-border/80 shadow-2xs space-y-2 transition-all hover:border-emerald-500/30 animate-in fade-in duration-200"
+                className="p-3 rounded-xl bg-card border border-border/80 shadow-2xs space-y-2 transition-colors hover:border-emerald-500/30 animate-in fade-in duration-200"
               >
                 <div className="flex items-start justify-between gap-2">
                   <button
@@ -1149,7 +1149,7 @@ export function WhatsAppChatList({
 
                       <div
                         className={cn(
-                          'h-5 w-5 rounded-full border flex items-center justify-center shrink-0 ml-2 transition-all',
+                          'h-5 w-5 rounded-full border flex items-center justify-center shrink-0 ml-2 transition-colors',
                           isChecked
                             ? modalMode === 'group'
                               ? 'bg-primary border-primary text-white shadow-2xs'

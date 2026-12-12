@@ -279,7 +279,7 @@ export const ViewerError = ({
 
             <div className="p-5 sm:p-8 space-y-6">
               <div>
-                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-2">
+                <span className="text-[11px] font-bold text-muted-foreground uppercase block mb-2">
                   Contenido del Reporte
                 </span>
                 <pre className="p-4 sm:p-5 bg-muted/40 rounded-xl border font-mono text-xs sm:text-sm whitespace-pre-wrap leading-relaxed select-text break-words">
@@ -289,7 +289,7 @@ export const ViewerError = ({
 
               {savedFields.length > 0 && (
                 <div>
-                  <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-2">
+                  <span className="text-[11px] font-bold text-muted-foreground uppercase block mb-2">
                     Datos Capturados
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -298,7 +298,7 @@ export const ViewerError = ({
                         key={field.key}
                         className="rounded-xl border border-border/60 bg-muted/20 px-3.5 py-2.5"
                       >
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                        <div className="text-[10px] font-bold uppercase text-muted-foreground">
                           {field.key}
                         </div>
                         <div className="text-xs sm:text-sm font-medium text-foreground mt-0.5 break-words whitespace-pre-wrap">
@@ -314,7 +314,7 @@ export const ViewerError = ({
                 <div>
                   <div className="flex items-center gap-1.5 mb-2">
                     <ImageIcon className="h-3.5 w-3.5 text-primary" />
-                    <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+                    <span className="text-[11px] font-bold text-muted-foreground uppercase ">
                       Evidencia Fotográfica ({photos.length})
                     </span>
                   </div>
@@ -324,7 +324,7 @@ export const ViewerError = ({
                         key={photo.id}
                         type="button"
                         onClick={() => setLightboxUrl(photo.url)}
-                        className="aspect-square rounded-lg overflow-hidden border bg-muted hover:border-primary/50 transition-all"
+                        className="aspect-square rounded-lg overflow-hidden border bg-muted hover:border-primary/50 transition-colors"
                       >
                         <img
                           src={photo.url}

@@ -149,7 +149,7 @@ export function ReporteModals({ hook, isMobile }: ReporteModalsProps) {
             type="button"
             onClick={() => setGuardModalTab('summary')}
             className={cn(
-              'flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all',
+              'flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold transition-colors',
               guardModalTab === 'summary'
                 ? 'bg-background text-foreground shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
@@ -162,7 +162,7 @@ export function ReporteModals({ hook, isMobile }: ReporteModalsProps) {
             type="button"
             onClick={() => setGuardModalTab('reports')}
             className={cn(
-              'flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all',
+              'flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold transition-colors',
               guardModalTab === 'reports'
                 ? 'bg-background text-foreground shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
@@ -196,7 +196,7 @@ export function ReporteModals({ hook, isMobile }: ReporteModalsProps) {
                     key={rep.id}
                     type="button"
                     onClick={() => manejarVerNovedadHistorial(rep.id)}
-                    className="w-full text-left group rounded-xl border border-border/60 bg-background hover:border-primary/40 hover:bg-muted/20 p-3 transition-all flex items-center justify-between gap-3"
+                    className="w-full text-left group rounded-xl border border-border/60 bg-background hover:border-primary/40 hover:bg-muted/20 p-3 transition-colors flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -243,7 +243,7 @@ export function ReporteModals({ hook, isMobile }: ReporteModalsProps) {
     <>
       {isMobile ? (
         <Sheet open={esDialogOpenResultado} onOpenChange={setEsDialogOpenResultado}>
-          <SheetContent side="bottom" className="h-[95vh] rounded-t-[2.5rem] p-6 flex flex-col">
+          <SheetContent side="bottom" className="h-[95vh] rounded-t-2xl p-6 flex flex-col">
             <SheetHeader className="pb-4 border-b">
               <SheetTitle className="text-xl font-bold">Reporte de Cierre Generado</SheetTitle>
               <SheetDescription>Previsualización del reporte consolidado de la guardia</SheetDescription>
@@ -353,7 +353,7 @@ export function ReporteModals({ hook, isMobile }: ReporteModalsProps) {
       {/* Modal Vista Reporte de Guardia Guardado */}
       {isMobile ? (
         <Sheet open={esDialogOpenVista} onOpenChange={setEsDialogOpenVista}>
-          <SheetContent side="bottom" className="h-[95vh] rounded-t-[2.5rem] p-6 flex flex-col">
+          <SheetContent side="bottom" className="h-[95vh] rounded-t-2xl p-6 flex flex-col">
             <SheetHeader className="pb-4 border-b">
               <SheetTitle className="text-xl font-bold line-clamp-1">{reporteGuardadoSeleccionado?.summary}</SheetTitle>
               <SheetDescription className="flex items-center gap-2">
@@ -389,7 +389,7 @@ export function ReporteModals({ hook, isMobile }: ReporteModalsProps) {
         </Sheet>
       ) : (
         <Dialog open={esDialogOpenVista} onOpenChange={setEsDialogOpenVista}>
-          <DialogContent className="max-w-4xl h-[85vh] flex flex-col p-8 rounded-[2rem]">
+          <DialogContent className="max-w-4xl h-[85vh] flex flex-col p-8 rounded-2xl">
             <DialogHeader className="pb-4 border-b">
               <div className="flex items-center justify-between pr-8">
                 <div className="flex items-center gap-3">
@@ -404,7 +404,7 @@ export function ReporteModals({ hook, isMobile }: ReporteModalsProps) {
                           Grupo {guardGroupLabel}
                         </Badge>
                       )}
-                      <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">
+                      <span className="text-[10px] uppercase font-bold text-muted-foreground ">
                         {reporteGuardadoSeleccionado && format(new Date(reporteGuardadoSeleccionado.date), 'dd/MM/yyyy', { locale: es })}
                       </span>
                     </DialogDescription>

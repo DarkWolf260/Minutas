@@ -211,7 +211,7 @@ const RoleRow = React.memo(({
             variant="ghost"
             size="icon-sm"
             onClick={() => onRemove(role.name)}
-            className="flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all rounded-lg opacity-0 group-hover:opacity-100"
+            className="flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors rounded-lg opacity-0 group-hover:opacity-100"
             aria-label="Eliminar cargo"
           >
             <Trash2 className="h-4 w-4" />
@@ -301,7 +301,7 @@ const SortableRoleRow = React.memo(({
             variant="ghost"
             size="icon-sm"
             onClick={() => onRemove(role.name)}
-            className="flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all rounded-lg opacity-0 group-hover:opacity-100"
+            className="flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors rounded-lg opacity-0 group-hover:opacity-100"
             aria-label="Eliminar cargo"
           >
             <Trash2 className="h-4 w-4" />
@@ -398,7 +398,7 @@ const SortableDeptItem = React.memo(({
                 e.stopPropagation();
                 onAddRole(e);
               }}
-              className="flex items-center justify-center bg-primary/10 text-primary hover:bg-primary/20 transition-all rounded-lg"
+              className="flex items-center justify-center bg-primary/10 text-primary hover:bg-primary/20 transition-colors rounded-lg"
               title="Añadir Cargo"
               aria-label="Añadir cargo"
             >
@@ -411,7 +411,7 @@ const SortableDeptItem = React.memo(({
                 e.stopPropagation();
                 onRemoveDept(e);
               }}
-              className="flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all rounded-lg opacity-0 group-hover:opacity-100"
+              className="flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors rounded-lg opacity-0 group-hover:opacity-100"
               title="Eliminar Departamento"
               aria-label="Eliminar departamento"
             >
@@ -736,7 +736,7 @@ function StructureTreeComponent({
             variant="outline"
             size="sm"
             onClick={() => setIsAddDeptOpen(true)}
-            className="h-8 text-[10px] uppercase font-bold tracking-tight bg-background shadow-sm hover:bg-primary/5 hover:text-primary transition-all rounded-lg"
+            className="h-8 text-[10px] uppercase font-bold tracking-tight bg-background shadow-sm hover:bg-primary/5 hover:text-primary transition-colors rounded-lg"
           >
             <Plus className="h-3 w-3 mr-1.5" /> Nuevo Dept.
           </Button>
@@ -767,7 +767,7 @@ function StructureTreeComponent({
                     variant="ghost"
                     size="icon"
                     onClick={() => openAddRole()}
-                    className="h-9 w-9 flex items-center justify-center bg-primary/10 text-primary hover:bg-primary/20 transition-all rounded-full"
+                    className="h-9 w-9 flex items-center justify-center bg-primary/10 text-primary hover:bg-primary/20 transition-colors rounded-full"
                     title="Añadir Cargo"
                   >
                     <Plus className="h-5 w-5" />

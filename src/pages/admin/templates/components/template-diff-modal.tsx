@@ -91,7 +91,7 @@ export function TemplateDiffModal({
               <div className="p-6 space-y-5">
                 {details.fieldChanges.length > 0 && (
                   <div className="rounded-xl border overflow-hidden">
-                    <div className="px-4 py-2 bg-muted/30 border-b text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                    <div className="px-4 py-2 bg-muted/30 border-b text-[11px] font-bold uppercase text-muted-foreground">
                       Cambios de Propiedades y Estadísticas
                     </div>
                     <div className="divide-y">
@@ -116,7 +116,7 @@ export function TemplateDiffModal({
                 {details.contentChanged && (
                   <div className="rounded-xl border overflow-hidden">
                     <div className="px-4 py-2 bg-muted/30 border-b flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                      <span className="text-[11px] font-bold uppercase text-muted-foreground">
                         Diferencias en el Contenido
                       </span>
                       {log.action === 'UPDATE' && (

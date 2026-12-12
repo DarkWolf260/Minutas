@@ -245,7 +245,7 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = React.memo(({
                   {/* Category separator header matching NovedadSidebar */}
                   <div className="flex items-center gap-2 px-1 mb-2">
                     <group.icon className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground truncate">
+                    <span className="text-[11px] font-bold uppercase text-muted-foreground truncate">
                       {group.title}
                     </span>
                     <div className="flex-1 h-px bg-border/60" />
@@ -280,7 +280,7 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = React.memo(({
                                     </span>
                                     <Badge
                                       variant="outline"
-                                      className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground border-border/80 h-4 px-1"
+                                      className="text-[9px] font-bold uppercase text-muted-foreground border-border/80 h-4 px-1"
                                     >
                                       Bloqueado
                                     </Badge>
@@ -299,11 +299,11 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = React.memo(({
                             key={item.id}
                             to={item.path}
                             onClick={() => onSelectSection(item.id)}
-                            className="block w-full group rounded-xl transition-all duration-200 outline-none"
+                            className="block w-full group rounded-xl transition-colors duration-200 outline-none"
                           >
                             <div
                               className={cn(
-                                'w-full rounded-xl p-3 text-left transition-all duration-200 border outline-none',
+                                'w-full rounded-xl p-3 text-left transition-colors duration-200 border outline-none',
                                 isSelected
                                   ? 'bg-primary/5 border-primary/20 ring-1 ring-primary/20 shadow-2xs'
                                   : 'border-transparent hover:bg-muted/50 hover:border-border/40'
@@ -312,7 +312,7 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = React.memo(({
                               <div className="flex w-full items-start gap-3">
                                 <div
                                   className={cn(
-                                    'p-2 rounded-xl shrink-0 transition-transform group-hover:scale-105',
+                                    'p-2 rounded-xl shrink-0 transition-transform ',
                                     isSelected
                                       ? 'bg-primary text-primary-foreground shadow-2xs'
                                       : 'bg-primary/10 text-primary'
@@ -367,7 +367,7 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = React.memo(({
                           type="button"
                           onClick={() => onSelectSection(item.id)}
                           className={cn(
-                            'w-full rounded-xl p-3 text-left transition-all duration-200 group border outline-none',
+                            'w-full rounded-xl p-3 text-left transition-colors duration-200 group border outline-none',
                             isSelected
                               ? 'bg-primary/5 border-primary/20 ring-1 ring-primary/20 shadow-2xs'
                               : 'border-transparent hover:bg-muted/50 hover:border-border/40'
@@ -376,7 +376,7 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = React.memo(({
                           <div className="flex w-full items-start gap-3">
                             <div
                               className={cn(
-                                'p-2 rounded-xl shrink-0 transition-transform group-hover:scale-105',
+                                'p-2 rounded-xl shrink-0 transition-transform ',
                                 isSelected
                                   ? 'bg-primary text-primary-foreground shadow-2xs'
                                   : 'bg-primary/10 text-primary'

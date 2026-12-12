@@ -303,10 +303,10 @@ export default function AdminTemplatesPage() {
           <Card className="border-border/60 rounded-xl shadow-2xs">
             <CardContent className="p-4 flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                <p className="text-[10px] font-bold uppercase text-muted-foreground">
                   Activas en la Nube
                 </p>
-                <p className="text-2xl font-black mt-0.5 tabular-nums">
+                <p className="text-2xl font-semibold mt-0.5 tabular-nums">
                   {loading ? '...' : metrics.activeCount}
                 </p>
               </div>
@@ -319,10 +319,10 @@ export default function AdminTemplatesPage() {
           <Card className="border-border/60 rounded-xl shadow-2xs">
             <CardContent className="p-4 flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                <p className="text-[10px] font-bold uppercase text-muted-foreground">
                   Tipo Relevante
                 </p>
-                <p className="text-2xl font-black mt-0.5 tabular-nums">
+                <p className="text-2xl font-semibold mt-0.5 tabular-nums">
                   {loading ? '...' : metrics.relevantCount}
                 </p>
               </div>
@@ -335,10 +335,10 @@ export default function AdminTemplatesPage() {
           <Card className="border-border/60 rounded-xl shadow-2xs">
             <CardContent className="p-4 flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                <p className="text-[10px] font-bold uppercase text-muted-foreground">
                   Eliminadas (Recuperables)
                 </p>
-                <p className="text-2xl font-black mt-0.5 tabular-nums">
+                <p className="text-2xl font-semibold mt-0.5 tabular-nums">
                   {loading ? '...' : metrics.deletedCount}
                 </p>
               </div>
@@ -351,10 +351,10 @@ export default function AdminTemplatesPage() {
           <Card className="border-border/60 rounded-xl shadow-2xs">
             <CardContent className="p-4 flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                <p className="text-[10px] font-bold uppercase text-muted-foreground">
                   Cambios Registrados
                 </p>
-                <p className="text-2xl font-black mt-0.5 tabular-nums">
+                <p className="text-2xl font-semibold mt-0.5 tabular-nums">
                   {loading ? '...' : metrics.logsCount}
                 </p>
               </div>
@@ -478,7 +478,7 @@ export default function AdminTemplatesPage() {
                         <Card
                           key={tpl.id}
                           className={cn(
-                            'rounded-xl border transition-all hover:shadow-sm flex flex-col justify-between bg-card',
+                            'rounded-xl border transition-colors hover:shadow-sm flex flex-col justify-between bg-card',
                             tpl._deleted
                               ? 'border-rose-500/30 bg-rose-500/[0.02]'
                               : 'border-border/60 hover:border-primary/40'
@@ -687,7 +687,7 @@ export default function AdminTemplatesPage() {
                           setShowFullDiff(false);
                           setViewingLog(log);
                         }}
-                        className="w-full text-left group rounded-xl border border-border/60 bg-card hover:border-primary/40 hover:bg-muted/20 p-4 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        className="w-full text-left group rounded-xl border border-border/60 bg-card hover:border-primary/40 hover:bg-muted/20 p-4 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                       >
                         <div className="min-w-0 flex-1 space-y-1.5">
                           <div className="flex flex-wrap items-center gap-2">

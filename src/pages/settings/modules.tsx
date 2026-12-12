@@ -138,7 +138,7 @@ export default function SettingsModulesPage() {
                     type="button"
                     onClick={() => applyPreset(PRESET_DESKTOP)}
                     className={cn(
-                      'flex items-center gap-4 p-4 rounded-xl border-2 transition-all text-left',
+                      'flex items-center gap-4 p-4 rounded-xl border-2 transition-colors text-left',
                       matchesPreset(disabled_modules, PRESET_DESKTOP)
                         ? 'border-primary bg-primary/5 shadow-2xs'
                         : 'border-border/60 hover:border-border hover:bg-muted/50'
@@ -162,7 +162,7 @@ export default function SettingsModulesPage() {
                     type="button"
                     onClick={() => applyPreset(PRESET_MOBILE)}
                     className={cn(
-                      'flex items-center gap-4 p-4 rounded-xl border-2 transition-all text-left',
+                      'flex items-center gap-4 p-4 rounded-xl border-2 transition-colors text-left',
                       matchesPreset(disabled_modules, PRESET_MOBILE)
                         ? 'border-primary bg-primary/5 shadow-2xs'
                         : 'border-border/60 hover:border-border hover:bg-muted/50'

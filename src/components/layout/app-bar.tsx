@@ -112,7 +112,7 @@ export function AppBar() {
           className="flex items-center gap-2.5 group shrink-0 focus-visible:outline-none"
           title="Minutas: Inicio"
         >
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 border border-primary/20 text-primary transition-all duration-200 group-hover:bg-primary/20 shadow-2xs">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 border border-primary/20 text-primary transition-colors duration-200 group-hover:bg-primary/20 shadow-2xs">
             <img
               src="/icons/icon-192x192.png"
               alt="Logo Minutas"

@@ -396,7 +396,7 @@ function WhatsAppAlbumGrid({
       title="Toca para apilar fotos y arrastrarlas al reporte"
     >
       {/* Floating Badge in Top-Left */}
-      <div className="absolute top-2 left-2 z-20 flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-black/60 hover:bg-black/80 text-white backdrop-blur-md shadow-md transition-all">
+      <div className="absolute top-2 left-2 z-20 flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-black/60 hover:bg-black/80 text-white backdrop-blur-md shadow-md transition-colors">
         <Layers className="h-3 w-3 text-emerald-400" />
         <span>{count} fotos</span>
         <span className="text-[9px] opacity-80 hidden sm:inline">• Clic para apilar</span>
@@ -539,7 +539,7 @@ function AlbumStackedCard({
               e.stopPropagation();
               onEnlarge(resolvedSrc, message.body || `Foto ${index + 1} de ${total}`);
             }}
-            className="p-1.5 rounded-full bg-black/60 hover:bg-black/85 text-white backdrop-blur-md shadow-md transition-all hover:scale-110 active:scale-95"
+            className="p-1.5 rounded-full bg-black/60 hover:bg-black/85 text-white backdrop-blur-md shadow-md transition-colors active:scale-95"
             title="Ampliar foto"
           >
             <ZoomIn className="h-3.5 w-3.5" />
@@ -552,7 +552,7 @@ function AlbumStackedCard({
                 downloadMedia(resolvedSrc, `whatsapp-foto-${index + 1}-${Date.now()}.jpg`);
               }
             }}
-            className="p-1.5 rounded-full bg-black/60 hover:bg-black/85 text-white backdrop-blur-md shadow-md transition-all hover:scale-110 active:scale-95"
+            className="p-1.5 rounded-full bg-black/60 hover:bg-black/85 text-white backdrop-blur-md shadow-md transition-colors active:scale-95"
             title="Descargar foto"
           >
             <Download className="h-3.5 w-3.5" />
@@ -688,7 +688,7 @@ function WhatsAppImagePreview({
         }}
         loading="lazy"
         className={cn(
-          'w-full max-h-80 sm:max-h-96 object-cover rounded-xl transition-all duration-300 cursor-grab active:cursor-grabbing',
+          'w-full max-h-80 sm:max-h-96 object-cover rounded-xl transition-colors duration-300 cursor-grab active:cursor-grabbing',
           'group-hover:scale-[1.015]',
           isLoading ? 'opacity-60 blur-xs' : 'opacity-100 blur-none'
         )}
@@ -702,7 +702,7 @@ function WhatsAppImagePreview({
             e.stopPropagation();
             onClick(displaySrc || undefined);
           }}
-          className="p-1.5 rounded-full bg-black/60 hover:bg-black/85 text-white backdrop-blur-md shadow-md transition-all hover:scale-110 active:scale-95"
+          className="p-1.5 rounded-full bg-black/60 hover:bg-black/85 text-white backdrop-blur-md shadow-md transition-colors active:scale-95"
           title="Ampliar imagen"
         >
           <ZoomIn className="h-4 w-4" />
@@ -715,7 +715,7 @@ function WhatsAppImagePreview({
               downloadMedia(displaySrc, `whatsapp-${Date.now()}.jpg`);
             }
           }}
-          className="p-1.5 rounded-full bg-black/60 hover:bg-black/85 text-white backdrop-blur-md shadow-md transition-all hover:scale-110 active:scale-95"
+          className="p-1.5 rounded-full bg-black/60 hover:bg-black/85 text-white backdrop-blur-md shadow-md transition-colors active:scale-95"
           title="Descargar imagen"
         >
           <Download className="h-4 w-4" />
@@ -819,7 +819,7 @@ function WhatsAppVideoPlayer({
           className="absolute inset-0 flex items-center justify-center bg-black/30 group-hover:bg-black/40 transition-colors cursor-pointer z-10"
           title="Reproducir video"
         >
-          <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-full bg-emerald-600/90 hover:bg-emerald-600 text-white flex items-center justify-center shadow-xl ring-2 ring-white/40 transition-transform group-hover:scale-110">
+          <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-full bg-emerald-600/90 hover:bg-emerald-600 text-white flex items-center justify-center shadow-xl ring-2 ring-white/40 transition-transform ">
             <Play className="h-6 w-6 ml-1 fill-current" />
           </div>
         </div>
@@ -842,7 +842,7 @@ function WhatsAppVideoPlayer({
               e.stopPropagation();
               onExpand(safeVideoUrl || safePosterUrl || undefined);
             }}
-            className="p-1.5 rounded-full bg-black/60 hover:bg-black/85 text-white backdrop-blur-md shadow-md transition-all hover:scale-110 active:scale-95"
+            className="p-1.5 rounded-full bg-black/60 hover:bg-black/85 text-white backdrop-blur-md shadow-md transition-colors active:scale-95"
             title="Ampliar video"
           >
             <ZoomIn className="h-4 w-4" />
@@ -856,7 +856,7 @@ function WhatsAppVideoPlayer({
                 downloadMedia(target, `whatsapp-${Date.now()}.mp4`);
               }
             }}
-            className="p-1.5 rounded-full bg-black/60 hover:bg-black/85 text-white backdrop-blur-md shadow-md transition-all hover:scale-110 active:scale-95"
+            className="p-1.5 rounded-full bg-black/60 hover:bg-black/85 text-white backdrop-blur-md shadow-md transition-colors active:scale-95"
             title="Descargar video"
           >
             <Download className="h-4 w-4" />
@@ -1004,7 +1004,7 @@ function WhatsAppAudioPlayer({
         <button
           type="button"
           onClick={togglePlay}
-          className="h-10 w-10 rounded-full flex items-center justify-center shadow-xs shrink-0 transition-all active:scale-95 bg-emerald-600 hover:bg-emerald-700 text-white"
+          className="h-10 w-10 rounded-full flex items-center justify-center shadow-xs shrink-0 transition-colors active:scale-95 bg-emerald-600 hover:bg-emerald-700 text-white"
           title={isPlaying ? 'Pausar' : 'Reproducir'}
         >
           {isLoading ? (
@@ -1088,7 +1088,7 @@ function WhatsAppLocationCard({
           <img
             src={safeThumbnail}
             alt="Mapa de ubicación"
-            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+            className="w-full h-full object-cover transition-transform duration-300 "
             onError={() => setMapImgError(true)}
           />
         ) : (
@@ -1242,7 +1242,7 @@ export const WhatsAppChatBubble = memo(function WhatsAppChatBubble({
           <div
             onClick={() => onSelectReport?.(report.id)}
             className={cn(
-              'relative max-w-[88%] sm:max-w-[82%] rounded-2xl p-3 shadow-sm cursor-pointer transition-all border',
+              'relative max-w-[88%] sm:max-w-[82%] rounded-2xl p-3 shadow-sm cursor-pointer transition-colors border',
               'bg-[#d9fdd3] dark:bg-[#005c4b] text-[#111b21] dark:text-[#e9edef]',
               'rounded-tr-xs border-emerald-500/20 hover:border-emerald-500/50',
               isSelected && 'ring-2 ring-emerald-500 shadow-md scale-[1.01]'
@@ -1256,7 +1256,7 @@ export const WhatsAppChatBubble = memo(function WhatsAppChatBubble({
               <div className="flex items-center gap-1 shrink-0">
                 <span
                   className={cn(
-                    'text-[9px] font-semibold px-1.5 py-0.5 rounded-full uppercase tracking-wider',
+                    'text-[9px] font-semibold px-1.5 py-0.5 rounded-full uppercase ',
                     isFinalizado
                       ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300'
                       : 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
@@ -1301,7 +1301,7 @@ export const WhatsAppChatBubble = memo(function WhatsAppChatBubble({
                             setSelectedPhotoUrl(photo.url);
                             setPreviewTitle(photo.name || report.title);
                           }}
-                          className="p-1 rounded-full bg-black/60 hover:bg-black/85 text-white backdrop-blur-md shadow-md transition-all hover:scale-110 active:scale-95"
+                          className="p-1 rounded-full bg-black/60 hover:bg-black/85 text-white backdrop-blur-md shadow-md transition-colors active:scale-95"
                           title="Ampliar foto"
                         >
                           <ZoomIn className="h-3 w-3" />
@@ -1312,7 +1312,7 @@ export const WhatsAppChatBubble = memo(function WhatsAppChatBubble({
                             e.stopPropagation();
                             downloadMedia(photo.url, photo.name || `novedad-${Date.now()}.jpg`);
                           }}
-                          className="p-1 rounded-full bg-black/60 hover:bg-black/85 text-white backdrop-blur-md shadow-md transition-all hover:scale-110 active:scale-95"
+                          className="p-1 rounded-full bg-black/60 hover:bg-black/85 text-white backdrop-blur-md shadow-md transition-colors active:scale-95"
                           title="Descargar foto"
                         >
                           <Download className="h-3 w-3" />

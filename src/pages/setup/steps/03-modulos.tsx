@@ -80,7 +80,7 @@ export function PasoModulos({
             type="button"
             onClick={() => aplicarPreset('desktop')}
             className={cn(
-              "flex flex-col items-center text-center p-3.5 rounded-xl border-2 transition-all gap-1.5 cursor-pointer",
+              "flex flex-col items-center text-center p-3.5 rounded-xl border-2 transition-colors gap-1.5 cursor-pointer",
               preset === 'desktop'
                 ? "border-primary bg-primary/5 text-primary ring-1 ring-primary/20 font-semibold shadow-sm"
                 : "border-border/70 hover:bg-muted/40 text-muted-foreground"
@@ -97,7 +97,7 @@ export function PasoModulos({
             type="button"
             onClick={() => aplicarPreset('mobile')}
             className={cn(
-              "flex flex-col items-center text-center p-3.5 rounded-xl border-2 transition-all gap-1.5 cursor-pointer",
+              "flex flex-col items-center text-center p-3.5 rounded-xl border-2 transition-colors gap-1.5 cursor-pointer",
               preset === 'mobile'
                 ? "border-primary bg-primary/5 text-primary ring-1 ring-primary/20 font-semibold shadow-sm"
                 : "border-border/70 hover:bg-muted/40 text-muted-foreground"

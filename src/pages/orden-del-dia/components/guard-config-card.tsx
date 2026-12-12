@@ -68,7 +68,7 @@ export const GuardConfigCard = ({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
+                <h3 className="text-xs font-bold uppercase text-foreground">
                   Configuración de Guardia
                 </h3>
                 {guardiaAbierta && (
@@ -98,7 +98,7 @@ export const GuardConfigCard = ({
               onClick={manejarAbrirGuardia}
               disabled={!idGuardiaSeleccionada}
               size="sm"
-              className="h-9 px-4 rounded-[8px] gap-2 bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs font-bold text-xs cursor-pointer transition-all active:scale-95 shrink-0"
+              className="h-9 px-4 rounded-[8px] gap-2 bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs font-bold text-xs cursor-pointer transition-colors active:scale-95 shrink-0"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
               Abrir Guardia

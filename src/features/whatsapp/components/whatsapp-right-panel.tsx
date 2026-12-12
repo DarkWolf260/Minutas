@@ -71,7 +71,7 @@ export function WhatsAppRightPanel({
     return (
       <aside
         className={cn(
-          "w-12 bg-card border-l border-border/80 flex flex-col items-center py-3 shrink-0 h-full select-none transition-all duration-300 relative z-20 group",
+          "w-12 bg-card border-l border-border/80 flex flex-col items-center py-3 shrink-0 h-full select-none transition-colors duration-300 relative z-20 group",
           className
         )}
       >
@@ -98,7 +98,7 @@ export function WhatsAppRightPanel({
           className="flex-1 flex items-center justify-center cursor-pointer mt-4"
         >
           <span
-            className="text-[10px] font-bold tracking-widest text-muted-foreground/70 uppercase group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors"
+            className="text-[10px] font-bold text-muted-foreground/70 uppercase group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors"
             style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
           >
             Chat WhatsApp

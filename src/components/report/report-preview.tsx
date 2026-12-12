@@ -60,7 +60,7 @@ export function ReportPreview({
                 type="button"
                 onClick={() => setViewMode('formatted')}
                 className={cn(
-                  "px-2.5 py-1 rounded-md transition-all font-medium flex items-center gap-1.5",
+                  "px-2.5 py-1 rounded-md transition-colors font-medium flex items-center gap-1.5",
                   viewMode === 'formatted'
                     ? "bg-background text-foreground shadow-xs font-semibold"
                     : "text-muted-foreground hover:text-foreground"
@@ -74,7 +74,7 @@ export function ReportPreview({
                 type="button"
                 onClick={() => setViewMode('raw')}
                 className={cn(
-                  "px-2.5 py-1 rounded-md transition-all font-medium flex items-center gap-1.5",
+                  "px-2.5 py-1 rounded-md transition-colors font-medium flex items-center gap-1.5",
                   viewMode === 'raw'
                     ? "bg-background text-foreground shadow-xs font-semibold"
                     : "text-muted-foreground hover:text-foreground"
@@ -126,7 +126,7 @@ export function ReportPreview({
               type="button"
               onClick={() => setViewMode('formatted')}
               className={cn(
-                "px-3 py-1 rounded-md transition-all font-medium flex items-center gap-1.5",
+                "px-3 py-1 rounded-md transition-colors font-medium flex items-center gap-1.5",
                 viewMode === 'formatted'
                   ? "bg-background text-foreground shadow-xs font-semibold"
                   : "text-muted-foreground hover:text-foreground"
@@ -140,7 +140,7 @@ export function ReportPreview({
               type="button"
               onClick={() => setViewMode('raw')}
               className={cn(
-                "px-3 py-1 rounded-md transition-all font-medium flex items-center gap-1.5",
+                "px-3 py-1 rounded-md transition-colors font-medium flex items-center gap-1.5",
                 viewMode === 'raw'
                   ? "bg-background text-foreground shadow-xs font-semibold"
                   : "text-muted-foreground hover:text-foreground"

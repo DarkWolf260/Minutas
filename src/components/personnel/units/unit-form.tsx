@@ -14,7 +14,7 @@ export const UnitForm = ({ newUnitName, setNewUnitName, onAdd }: UnitFormProps) 
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <Label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground px-1">
+        <Label className="text-[10px] font-bold uppercase text-muted-foreground px-1">
           Añadir Nueva Unidad
         </Label>
         <div className="flex gap-2">

@@ -196,7 +196,7 @@ export const FieldRenderer = memo(
                 const isActive = value === '(Apoyo institucional)';
                 return (
                     <div className={cn(
-                        "flex items-center justify-between px-4 py-2.5 rounded-xl border transition-all duration-300 max-w-sm",
+                        "flex items-center justify-between px-4 py-2.5 rounded-xl border transition-colors duration-300 max-w-sm",
                         isActive
                             ? "bg-orange-500/5 border-orange-500/20 text-orange-600 dark:text-orange-400"
                             : "bg-muted/10 border-muted text-muted-foreground"

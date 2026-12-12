@@ -55,7 +55,7 @@ export function NotificationBell({ className, showLabel }: NotificationBellProps
           variant="ghost"
           size="default"
           className={cn(
-            "relative w-full h-9 p-0 rounded-xl transition-all hover:bg-muted font-medium text-sm flex items-center justify-start",
+            "relative w-full h-9 p-0 rounded-xl transition-colors hover:bg-muted font-medium text-sm flex items-center justify-start",
             className
           )}
           title="Notificaciones"

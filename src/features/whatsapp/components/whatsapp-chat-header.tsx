@@ -133,7 +133,7 @@ export function WhatsAppChatHeader({
               <div className="relative shrink-0">
                 <div
                   className={cn(
-                    'h-9 w-9 sm:h-10 sm:w-10 rounded-full flex items-center justify-center font-bold text-xs shadow-sm transition-transform group-hover:scale-105 overflow-hidden',
+                    'h-9 w-9 sm:h-10 sm:w-10 rounded-full flex items-center justify-center font-bold text-xs shadow-sm transition-transform overflow-hidden',
                     currentChat?.isGroup
                       ? 'bg-teal-600/15 text-teal-700 dark:text-teal-300'
                       : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
@@ -189,7 +189,7 @@ export function WhatsAppChatHeader({
                 />
               </div>
 
-              <div className="text-[10px] font-semibold text-muted-foreground px-2 pt-1 uppercase tracking-wider">
+              <div className="text-[10px] font-semibold text-muted-foreground px-2 pt-1 uppercase ">
                 Chats Disponibles
               </div>
 

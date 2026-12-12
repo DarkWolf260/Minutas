@@ -126,7 +126,7 @@ export function GuardAssignmentPanel({
                       <div
                         key={guard.id}
                         className={cn(
-                          "flex items-center justify-between p-1 rounded-lg transition-all group",
+                          "flex items-center justify-between p-1 rounded-lg transition-colors group",
                           selectedGuardId === guard.id ? "bg-primary/10 ring-1 ring-primary/20" : "hover:bg-muted/50"
                         )}
                       >
@@ -181,7 +181,7 @@ export function GuardAssignmentPanel({
                 <div>
                   <div className="flex items-center gap-2">
                     <CardTitle className="text-base font-bold text-primary">Guardia {selectedGuard.id}</CardTitle>
-                    <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded font-bold uppercase tracking-tighter">Activo</span>
+                    <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded font-bold uppercase ">Activo</span>
                   </div>
                   <CardDescription className="text-[11px]">Asigna personal y define la jerarquía operativa para esta guardia.</CardDescription>
                 </div>

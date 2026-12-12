@@ -23,15 +23,15 @@ export const ActivityItem: React.FC<ActivityItemProps> = React.memo(({
       <div className="flex flex-col gap-1.5 min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1 shrink-0">
-            <div className="text-[9px] font-extrabold px-1.5 py-0.5 bg-primary/5 rounded text-primary/70 whitespace-nowrap uppercase tracking-wider">
+            <div className="text-[10px] font-semibold font-mono tabular-nums px-1.5 py-0.5 bg-primary/5 rounded text-primary/80 whitespace-nowrap">
               {format(new Date(activity.date), 'dd/MM')}
             </div>
-            <div className="text-[9px] font-extrabold px-1.5 py-0.5 bg-primary/10 rounded text-primary whitespace-nowrap uppercase tracking-wider">
+            <div className="text-[10px] font-semibold font-mono tabular-nums px-1.5 py-0.5 bg-primary/10 rounded text-primary whitespace-nowrap">
               {activity.time}
             </div>
           </div>
           {isEditing && (
-            <Badge variant="outline" className="text-[8px] h-3.5 px-1 animate-pulse bg-primary/5 text-primary border-primary/20 shrink-0">
+            <Badge variant="outline" className="text-[10px] h-4 px-1.5 bg-primary/5 text-primary border-primary/20 shrink-0">
               Editando
             </Badge>
           )}

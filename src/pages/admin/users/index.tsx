@@ -214,7 +214,7 @@ export default function AdminUsersPage() {
 
         {/* BARRA DE BÚSQUEDA Y ESTADO */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shrink-0">
-          <Badge variant="outline" className="h-9 px-3.5 rounded-lg border-muted/60 bg-muted/20 font-bold uppercase text-[10px] tracking-widest text-muted-foreground w-fit">
+          <Badge variant="outline" className="h-9 px-3.5 rounded-lg border-muted/60 bg-muted/20 font-bold uppercase text-[10px] text-muted-foreground w-fit">
             {filteredUsers.length} Usuarios
           </Badge>
 
@@ -231,7 +231,7 @@ export default function AdminUsersPage() {
 
         {/* Advanced Filters Bar */}
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1.5 text-[10px] uppercase font-black text-muted-foreground/75 tracking-wider">
+          <div className="flex items-center gap-1.5 text-[10px] uppercase font-semibold text-muted-foreground/75 ">
             <Filter className="h-3.5 w-3.5 text-primary" />
             <span>Filtros:</span>
           </div>
@@ -282,7 +282,7 @@ export default function AdminUsersPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-left border-collapse">
                 <thead>
-                  <tr className="border-b bg-muted/30 uppercase text-[10px] font-bold tracking-widest text-muted-foreground select-none">
+                  <tr className="border-b bg-muted/30 uppercase text-[10px] font-bold text-muted-foreground select-none">
                     <th className="px-6 py-4 w-12 text-center">
                       <Checkbox
                         checked={isAllSelected}
@@ -344,12 +344,12 @@ export default function AdminUsersPage() {
                             className="flex items-center gap-2 group/btn"
                           >
                             {user.is_approved ? (
-                              <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-500/20 hover:bg-emerald-500/20 transition-all rounded-lg flex items-center gap-1.5 px-2">
+                              <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-500/20 hover:bg-emerald-500/20 transition-colors rounded-lg flex items-center gap-1.5 px-2">
                                 <CheckCircle2 className="h-3 w-3" />
                                 Aprobado
                               </Badge>
                             ) : (
-                              <Badge variant="outline" className="text-amber-600 border-amber-500/30 bg-amber-500/5 hover:bg-amber-500/10 transition-all rounded-lg flex items-center gap-1.5 px-2 animate-pulse">
+                              <Badge variant="outline" className="text-amber-600 border-amber-500/30 bg-amber-500/5 hover:bg-amber-500/10 transition-colors rounded-lg flex items-center gap-1.5 px-2">
                                 <ShieldAlert className="h-3 w-3" />
                                 Pendiente
                               </Badge>
@@ -374,7 +374,7 @@ export default function AdminUsersPage() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="rounded-xl w-48 shadow-xl border-muted/60">
-                            <DropdownMenuLabel className="text-[10px] uppercase font-black text-muted-foreground tracking-widest px-3 py-2">
+                            <DropdownMenuLabel className="text-[10px] uppercase font-semibold text-muted-foreground px-3 py-2">
                               Opciones de Usuario
                             </DropdownMenuLabel>
                             <DropdownMenuSeparator />
@@ -419,8 +419,8 @@ export default function AdminUsersPage() {
       {selectedUserIds.length > 0 && (
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-primary border border-primary/20 text-primary-foreground px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-6 animate-in slide-in-from-bottom-6 duration-200">
           <div className="flex flex-col">
-            <span className="text-[9px] font-bold uppercase tracking-wider opacity-75">Acciones en lote</span>
-            <span className="text-sm font-black whitespace-nowrap">{selectedUserIds.length} seleccionados</span>
+            <span className="text-[9px] font-bold uppercase opacity-75">Acciones en lote</span>
+            <span className="text-sm font-semibold whitespace-nowrap">{selectedUserIds.length} seleccionados</span>
           </div>
           
           <div className="flex gap-2 items-center">
@@ -431,7 +431,7 @@ export default function AdminUsersPage() {
                 <Button
                   variant="secondary"
                   size="sm"
-                  className="h-9 rounded-lg font-bold bg-white text-primary hover:bg-white/90 active:scale-95 transition-all"
+                  className="h-9 rounded-lg font-bold bg-white text-primary hover:bg-white/90 active:scale-95 transition-colors"
                   onClick={handleBulkApprove}
                 >
                   Aprobar
@@ -439,7 +439,7 @@ export default function AdminUsersPage() {
                 <Button
                   variant="secondary"
                   size="sm"
-                  className="h-9 rounded-lg font-bold bg-white text-primary hover:bg-white/90 active:scale-95 transition-all"
+                  className="h-9 rounded-lg font-bold bg-white text-primary hover:bg-white/90 active:scale-95 transition-colors"
                   onClick={handleBulkDisapprove}
                 >
                   Revocar
@@ -447,7 +447,7 @@ export default function AdminUsersPage() {
                 <Button
                   variant="destructive"
                   size="sm"
-                  className="h-9 rounded-lg font-bold bg-rose-600 text-white hover:bg-rose-700 active:scale-95 transition-all"
+                  className="h-9 rounded-lg font-bold bg-rose-600 text-white hover:bg-rose-700 active:scale-95 transition-colors"
                   onClick={handleBulkDelete}
                 >
                   <Trash2 className="h-4 w-4 mr-1.5" />
@@ -491,7 +491,7 @@ export default function AdminUsersPage() {
                   <h3 className="font-bold text-foreground text-lg leading-tight">
                     {selectedUser.full_name || 'Sin Nombre'}
                   </h3>
-                  <Badge variant={selectedUser.is_admin ? "default" : "secondary"} className="mt-1 text-[10px] uppercase font-black tracking-widest">
+                  <Badge variant={selectedUser.is_admin ? "default" : "secondary"} className="mt-1 text-[10px] uppercase font-semibold ">
                     {selectedUser.is_admin ? 'Administrador' : 'Usuario Estándar'}
                   </Badge>
                 </div>
@@ -504,7 +504,7 @@ export default function AdminUsersPage() {
                     <Mail className="h-4 w-4" />
                   </div>
                   <div>
-                    <p className="text-[10px] uppercase font-black text-muted-foreground tracking-widest">Correo Electrónico</p>
+                    <p className="text-[10px] uppercase font-semibold text-muted-foreground ">Correo Electrónico</p>
                     <p className="text-sm font-medium">{selectedUser.email || 'No disponible'}</p>
                   </div>
                 </div>
@@ -514,7 +514,7 @@ export default function AdminUsersPage() {
                     <Fingerprint className="h-4 w-4" />
                   </div>
                   <div>
-                    <p className="text-[10px] uppercase font-black text-muted-foreground tracking-widest">Documento de Identidad</p>
+                    <p className="text-[10px] uppercase font-semibold text-muted-foreground ">Documento de Identidad</p>
                     <p className="text-sm font-medium">{selectedUser.cedula_type}-{selectedUser.cedula_number || 'N/A'}</p>
                   </div>
                 </div>
@@ -524,7 +524,7 @@ export default function AdminUsersPage() {
                     <Clock className="h-4 w-4" />
                   </div>
                   <div>
-                    <p className="text-[10px] uppercase font-black text-muted-foreground tracking-widest">Fecha de Registro</p>
+                    <p className="text-[10px] uppercase font-semibold text-muted-foreground ">Fecha de Registro</p>
                     <p className="text-sm font-medium">
                       {new Date(selectedUser.created_at).toLocaleDateString('es-VE', {
                         day: '2-digit',
@@ -542,7 +542,7 @@ export default function AdminUsersPage() {
                     <Shield className="h-4 w-4" />
                   </div>
                   <div>
-                    <p className="text-[10px] uppercase font-black text-muted-foreground tracking-widest">Estado de Cuenta</p>
+                    <p className="text-[10px] uppercase font-semibold text-muted-foreground ">Estado de Cuenta</p>
                     <div className="mt-1">
                       {selectedUser.is_approved ? (
                         <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-500/20 rounded-lg">
@@ -562,7 +562,7 @@ export default function AdminUsersPage() {
                     <Building2 className="h-4 w-4" />
                   </div>
                   <div>
-                    <p className="text-[10px] uppercase font-black text-muted-foreground tracking-widest">Áreas de Trabajo Asignadas</p>
+                    <p className="text-[10px] uppercase font-semibold text-muted-foreground ">Áreas de Trabajo Asignadas</p>
                     <div className="mt-1 flex flex-wrap gap-1.5">
                       {(selectedUser.allowed_workspaces || []).filter((ws) => ws && ws !== 'minutasdb').length > 0 ? (
                         (selectedUser.allowed_workspaces || [])

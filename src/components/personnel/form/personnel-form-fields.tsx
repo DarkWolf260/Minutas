@@ -47,7 +47,7 @@ export const PersonnelFormFields = ({ hook, roles, departments }: PersonnelFormF
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Jerarquía */}
         <div className="space-y-2">
-          <Label htmlFor="rank" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+          <Label htmlFor="rank" className="text-xs font-semibold uppercase text-muted-foreground flex items-center gap-2">
             <Shield className="h-3 w-3" />
             Jerarquía *
           </Label>
@@ -67,7 +67,7 @@ export const PersonnelFormFields = ({ hook, roles, departments }: PersonnelFormF
 
         {/* Nombre */}
         <div className="space-y-2">
-          <Label htmlFor="name" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+          <Label htmlFor="name" className="text-xs font-semibold uppercase text-muted-foreground flex items-center gap-2">
             <User className="h-3 w-3" />
             Nombre y Apellido *
           </Label>
@@ -83,7 +83,7 @@ export const PersonnelFormFields = ({ hook, roles, departments }: PersonnelFormF
 
         {/* Cédula */}
         <div className="space-y-2">
-          <Label htmlFor="cedula" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+          <Label htmlFor="cedula" className="text-xs font-semibold uppercase text-muted-foreground flex items-center gap-2">
             <Activity className="h-3 w-3" />
             Cédula
           </Label>
@@ -97,7 +97,7 @@ export const PersonnelFormFields = ({ hook, roles, departments }: PersonnelFormF
 
         {/* Sexo */}
         <div className="space-y-2">
-          <Label htmlFor="sex" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+          <Label htmlFor="sex" className="text-xs font-semibold uppercase text-muted-foreground flex items-center gap-2">
             <User className="h-3 w-3" />
             Sexo
           </Label>
@@ -120,7 +120,7 @@ export const PersonnelFormFields = ({ hook, roles, departments }: PersonnelFormF
 
         {/* Departamento */}
         <div className="space-y-2">
-          <Label htmlFor="department" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+          <Label htmlFor="department" className="text-xs font-semibold uppercase text-muted-foreground flex items-center gap-2">
             <Building className="h-3 w-3" />
             Departamento
           </Label>
@@ -143,7 +143,7 @@ export const PersonnelFormFields = ({ hook, roles, departments }: PersonnelFormF
 
         {/* Cargo Formal (filtrado por Departamento) */}
         <div className="space-y-2">
-          <Label htmlFor="role" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+          <Label htmlFor="role" className="text-xs font-semibold uppercase text-muted-foreground flex items-center gap-2">
             <Briefcase className="h-3 w-3" />
             Cargo Institucional
           </Label>
@@ -176,7 +176,7 @@ export const PersonnelFormFields = ({ hook, roles, departments }: PersonnelFormF
 
         {/* Estado */}
         <div className="space-y-2">
-          <Label htmlFor="status" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+          <Label htmlFor="status" className="text-xs font-semibold uppercase text-muted-foreground flex items-center gap-2">
             <Activity className="h-3 w-3" />
             Estado
           </Label>
@@ -196,7 +196,7 @@ export const PersonnelFormFields = ({ hook, roles, departments }: PersonnelFormF
 
         {/* Título */}
         <div className="space-y-2">
-          <Label htmlFor="titulo" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+          <Label htmlFor="titulo" className="text-xs font-semibold uppercase text-muted-foreground flex items-center gap-2">
             <Activity className="h-3 w-3" />
             Título Académico <span className="text-[10px] opacity-70">(opcional)</span>
           </Label>

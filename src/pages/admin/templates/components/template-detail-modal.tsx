@@ -86,7 +86,7 @@ export function TemplateDetailModal({
             <ScrollArea className="flex-1 min-h-0" type="always">
               <div className="p-6 space-y-5">
                 <div className="rounded-xl border bg-muted/20 p-4 space-y-2">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                  <div className="text-[11px] font-bold uppercase text-muted-foreground flex items-center gap-1.5">
                     <BarChart3 className="h-3.5 w-3.5 text-primary" />
                     Configuración de Estadísticas
                   </div>
@@ -120,7 +120,7 @@ export function TemplateDetailModal({
 
                 <div className="rounded-xl border overflow-hidden">
                   <div className="px-4 py-2 border-b bg-muted/30 flex items-center justify-between">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                    <span className="text-[11px] font-bold uppercase text-muted-foreground">
                       Código / Contenido de la Plantilla
                     </span>
                     <Button
@@ -141,7 +141,7 @@ export function TemplateDetailModal({
 
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                    <span className="text-[11px] font-bold uppercase text-muted-foreground">
                       Cambios Recientes ({logs.length})
                     </span>
                     {logs.length > 0 && (

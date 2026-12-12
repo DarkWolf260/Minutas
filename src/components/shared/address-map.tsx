@@ -261,7 +261,7 @@ export function AddressMap({
             variant={mapType === 'street' ? 'secondary' : 'ghost'}
             onClick={() => setMapType('street')}
             className={cn(
-              "h-8 w-8 p-0 transition-all rounded-lg",
+              "h-8 w-8 p-0 transition-colors rounded-lg",
               mapType === 'street' 
                 ? "bg-primary text-primary-foreground shadow-md" 
                 : "text-muted-foreground hover:bg-muted"
@@ -275,7 +275,7 @@ export function AddressMap({
             variant={mapType === 'satellite' ? 'secondary' : 'ghost'}
             onClick={() => setMapType('satellite')}
             className={cn(
-              "h-8 w-8 p-0 transition-all rounded-lg",
+              "h-8 w-8 p-0 transition-colors rounded-lg",
               mapType === 'satellite' 
                 ? "bg-primary text-primary-foreground shadow-md" 
                 : "text-muted-foreground hover:bg-muted"
@@ -290,7 +290,7 @@ export function AddressMap({
       {/* Title/Info Overlay */}
       <div className="absolute top-4 left-4 z-[40] pointer-events-none">
         <div className="bg-background/80 backdrop-blur-md px-3 py-1.5 rounded-lg border shadow-lg max-w-[240px]">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-foreground truncate">
+          <p className="text-[10px] font-bold uppercase text-foreground truncate">
             {name || 'Mapa del Sector'}
           </p>
           {isValid && (

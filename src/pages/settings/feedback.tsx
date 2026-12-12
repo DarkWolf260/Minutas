@@ -143,7 +143,7 @@ export default function FeedbackPage() {
                   type="button"
                   onClick={() => setType(value)}
                   className={cn(
-                    'flex flex-col items-center gap-2 p-3 sm:p-4 rounded-xl border-2 transition-all text-xs sm:text-sm font-semibold',
+                    'flex flex-col items-center gap-2 p-3 sm:p-4 rounded-xl border-2 transition-colors text-xs sm:text-sm font-semibold',
                     type === value ? selected : idle
                   )}
                 >

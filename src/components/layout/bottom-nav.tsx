@@ -39,7 +39,7 @@ export function BottomNav() {
               key={item.href}
               to={item.href}
               className={cn(
-                'flex flex-col items-center justify-center flex-1 h-full transition-all duration-200 gap-1 px-1 min-w-0 touch-manipulation',
+                'flex flex-col items-center justify-center flex-1 h-full transition-colors duration-200 gap-1 px-1 min-w-0 touch-manipulation',
                 isActive
                   ? 'text-primary font-bold'
                   : 'text-muted-foreground hover:text-foreground active:scale-95'
@@ -47,7 +47,7 @@ export function BottomNav() {
             >
               <div
                 className={cn(
-                  'p-1.5 rounded-xl transition-all duration-200',
+                  'p-1.5 rounded-xl transition-colors duration-200',
                   isActive ? 'bg-primary/10 scale-110 shadow-sm' : 'hover:bg-muted/40'
                 )}
               >
@@ -71,7 +71,7 @@ export function BottomNav() {
               <button
                 type="button"
                 className={cn(
-                  'flex flex-col items-center justify-center flex-1 h-full transition-all duration-200 gap-1 px-1 min-w-0 touch-manipulation focus:outline-none',
+                  'flex flex-col items-center justify-center flex-1 h-full transition-colors duration-200 gap-1 px-1 min-w-0 touch-manipulation focus:outline-none',
                   isOverflowActive
                     ? 'text-primary font-bold'
                     : 'text-muted-foreground hover:text-foreground active:scale-95'
@@ -79,7 +79,7 @@ export function BottomNav() {
               >
                 <div
                   className={cn(
-                    'p-1.5 rounded-xl transition-all duration-200',
+                    'p-1.5 rounded-xl transition-colors duration-200',
                     isOverflowActive ? 'bg-primary/10 scale-110 shadow-sm' : 'hover:bg-muted/40'
                   )}
                 >

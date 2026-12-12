@@ -47,7 +47,7 @@ export function SideNav() {
                 title="Buscar o comandos (Ctrl+K)"
                 aria-label="Buscar o comandos (Ctrl+K)"
                 className={cn(
-                  'w-full flex items-center h-9 rounded-lg transition-all duration-150 cursor-pointer group text-sm',
+                  'w-full flex items-center h-9 rounded-lg transition-colors duration-150 cursor-pointer group text-sm',
                   isExpanded
                     ? 'border border-border/80 bg-background/60 hover:bg-background hover:border-border text-muted-foreground hover:text-foreground shadow-2xs'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted/50 border border-transparent'
@@ -218,7 +218,7 @@ export function SideNav() {
                       ) : (
                         <div
                           className={cn(
-                            'flex h-full w-full items-center justify-center text-[10px] font-black',
+                            'flex h-full w-full items-center justify-center text-[10px] font-semibold',
                             analyst ? 'bg-primary text-primary-foreground' : 'bg-primary/10 text-primary'
                           )}
                         >

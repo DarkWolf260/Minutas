@@ -171,7 +171,7 @@ export default function RegisterPage() {
                       id="email-register"
                       type="email"
                       placeholder="correo@ejemplo.com"
-                      className="pl-10 h-11 rounded-xl bg-background transition-all"
+                      className="pl-10 h-11 rounded-xl bg-background transition-colors"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       disabled={isSubmitting}
@@ -187,7 +187,7 @@ export default function RegisterPage() {
                       id="cedula-register"
                       type="text"
                       placeholder="V-12345678"
-                      className="pl-10 h-11 rounded-xl bg-background transition-all"
+                      className="pl-10 h-11 rounded-xl bg-background transition-colors"
                       value={cedula}
                       onChange={(e) => setCedula(e.target.value)}
                       disabled={isSubmitting}
@@ -205,7 +205,7 @@ export default function RegisterPage() {
                       id="password-register"
                       type="password"
                       placeholder="••••••••"
-                      className="pl-10 h-11 rounded-xl bg-background transition-all"
+                      className="pl-10 h-11 rounded-xl bg-background transition-colors"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       disabled={isSubmitting}
@@ -224,7 +224,7 @@ export default function RegisterPage() {
                       id="confirm-password-register"
                       type="password"
                       placeholder="••••••••"
-                      className="pl-10 h-11 rounded-xl bg-background transition-all"
+                      className="pl-10 h-11 rounded-xl bg-background transition-colors"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       disabled={isSubmitting}

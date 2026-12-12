@@ -51,11 +51,11 @@ export const StatsSectionRow = ({ seccion, arregloDias, estadisticas }: StatsSec
 
         return (
           <TableRow key={claveCompleta} className="hover:bg-muted/5 group">
-            <TableCell className="font-bold text-[10px] py-1.5 sticky left-0 z-10 bg-background border-r text-center shadow-[inset_-1px_0_0_0_hsl(var(--border))] group-hover:bg-muted/10">
+            <TableCell className="font-semibold text-[11px] font-mono tabular-nums py-1.5 sticky left-0 z-10 bg-background border-r text-center shadow-[inset_-1px_0_0_0_hsl(var(--border))] group-hover:bg-muted/10">
               {item.code}
             </TableCell>
             <TableCell
-              className="font-medium text-[10px] py-1.5 sticky left-[50px] z-10 bg-background border-r shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] truncate max-w-[300px] group-hover:bg-muted/10"
+              className="font-medium text-[11px] py-1.5 sticky left-[50px] z-10 bg-background border-r shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] truncate max-w-[300px] group-hover:bg-muted/10"
               title={item.label}
             >
               {item.label}
@@ -66,13 +66,13 @@ export const StatsSectionRow = ({ seccion, arregloDias, estadisticas }: StatsSec
               return (
                 <TableCell
                   key={dia}
-                  className={`text-center p-0 text-[10px] border-r border-muted/50 ${valor > 0 ? 'font-bold text-foreground bg-primary/10' : ''}`}
+                  className={`text-center p-0 text-[11px] tabular-nums border-r border-muted/50 ${valor > 0 ? 'font-semibold text-foreground bg-primary/10' : ''}`}
                 >
                   {valor > 0 ? valor : ''}
                 </TableCell>
               );
             })}
-            <TableCell className="text-center font-bold text-[10px] bg-muted/20 border-l">
+            <TableCell className="text-center font-semibold text-[11px] tabular-nums bg-muted/20 border-l">
               {total > 0 ? total : ''}
             </TableCell>
           </TableRow>

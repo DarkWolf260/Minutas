@@ -220,7 +220,7 @@ export function ReporteHistorial({ hook }: ReporteHistorialProps) {
             type="button"
             onClick={() => setSubTab('guards')}
             className={cn(
-              'flex-1 sm:flex-none flex items-center justify-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all',
+              'flex-1 sm:flex-none flex items-center justify-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors',
               subTab === 'guards'
                 ? 'bg-background text-foreground shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
@@ -237,7 +237,7 @@ export function ReporteHistorial({ hook }: ReporteHistorialProps) {
             type="button"
             onClick={() => setSubTab('reports')}
             className={cn(
-              'flex-1 sm:flex-none flex items-center justify-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all',
+              'flex-1 sm:flex-none flex items-center justify-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors',
               subTab === 'reports'
                 ? 'bg-background text-foreground shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
@@ -277,14 +277,14 @@ export function ReporteHistorial({ hook }: ReporteHistorialProps) {
                   return (
                     <Card
                       key={report.id}
-                      className="group cursor-pointer hover:border-primary/40 hover:shadow-lg transition-all duration-200 rounded-2xl border border-muted/60 overflow-hidden bg-background relative"
+                      className="group cursor-pointer hover:border-primary/40 hover:shadow-lg transition-colors duration-200 rounded-2xl border border-muted/60 overflow-hidden bg-background relative"
                       onClick={() => manejarVerReporteGuardado(report.id)}
                     >
                       <div className="absolute top-0 right-0 p-2 z-10">
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 opacity-0 group-hover:opacity-100 transition-all duration-200"
+                          className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 opacity-0 group-hover:opacity-100 transition-colors duration-200"
                           onClick={(e) => manejarEliminarReporteGuardado(report.id, e)}
                           title="Eliminar cierre de guardia"
                         >
@@ -296,7 +296,7 @@ export function ReporteHistorial({ hook }: ReporteHistorialProps) {
                           <div className="p-1.5 rounded-lg bg-primary/10 text-primary">
                             <Calendar className="h-4 w-4" />
                           </div>
-                          <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                          <span className="text-[10px] font-bold text-muted-foreground uppercase ">
                             {format(new Date(report.date), 'dd MMM yyyy', { locale: es })}
                           </span>
                         </div>
@@ -454,7 +454,7 @@ export function ReporteHistorial({ hook }: ReporteHistorialProps) {
                       key={report.id}
                       type="button"
                       onClick={() => manejarVerNovedadHistorial(report.id)}
-                      className="w-full text-left group rounded-xl border border-border/60 bg-background hover:border-primary/40 hover:bg-muted/20 p-3.5 sm:p-4 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                      className="w-full text-left group rounded-xl border border-border/60 bg-background hover:border-primary/40 hover:bg-muted/20 p-3.5 sm:p-4 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
                     >
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">

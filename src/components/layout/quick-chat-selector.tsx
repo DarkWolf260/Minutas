@@ -113,7 +113,7 @@ export function QuickChatSelector({ className, showLabel }: QuickChatSelectorPro
       size="default"
       onClick={() => setIsOpen(true)}
       className={cn(
-        "relative w-full h-9 p-0 rounded-xl transition-all hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400 font-medium text-sm flex items-center justify-start cursor-pointer",
+        "relative w-full h-9 p-0 rounded-xl transition-colors hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400 font-medium text-sm flex items-center justify-start cursor-pointer",
         className
       )}
       title={showLabel ? undefined : "WhatsApp (Escanear QR / Conexión)"}

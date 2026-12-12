@@ -13,7 +13,7 @@ export default function SettingsAboutPage() {
 
           {/* Footer simple */}
           <div className="pt-4 text-center border-t border-border/60">
-            <p className="text-[10px] text-muted-foreground uppercase font-semibold tracking-widest">
+            <p className="text-[10px] text-muted-foreground uppercase font-semibold ">
               Minutas Platform · © 2026
             </p>
           </div>

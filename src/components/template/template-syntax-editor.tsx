@@ -58,7 +58,7 @@ const BLOCK_PALETTES = [
     circleBg: 'bg-purple-600 dark:bg-purple-500',
     circleText: 'text-white',
     circleRing: 'ring-purple-400 dark:ring-purple-300',
-    colonText: 'text-purple-600 dark:text-purple-400 font-extrabold',
+    colonText: 'text-purple-600 dark:text-purple-400 font-semibold',
     badge: 'bg-purple-500/15 text-purple-900 dark:text-purple-200 border-b border-purple-500/50',
     hoverGlow: 'ring-1 ring-purple-500/80 bg-purple-500/25',
   },
@@ -67,7 +67,7 @@ const BLOCK_PALETTES = [
     circleBg: 'bg-amber-600 dark:bg-amber-500',
     circleText: 'text-white',
     circleRing: 'ring-amber-400 dark:ring-amber-300',
-    colonText: 'text-amber-600 dark:text-amber-400 font-extrabold',
+    colonText: 'text-amber-600 dark:text-amber-400 font-semibold',
     badge: 'bg-amber-500/15 text-amber-900 dark:text-amber-200 border-b border-amber-500/50',
     hoverGlow: 'ring-1 ring-amber-500/80 bg-amber-500/25',
   },
@@ -76,7 +76,7 @@ const BLOCK_PALETTES = [
     circleBg: 'bg-emerald-600 dark:bg-emerald-500',
     circleText: 'text-white',
     circleRing: 'ring-emerald-400 dark:ring-emerald-300',
-    colonText: 'text-emerald-600 dark:text-emerald-400 font-extrabold',
+    colonText: 'text-emerald-600 dark:text-emerald-400 font-semibold',
     badge: 'bg-emerald-500/15 text-emerald-900 dark:text-emerald-200 border-b border-emerald-500/50',
     hoverGlow: 'ring-1 ring-emerald-500/80 bg-emerald-500/25',
   },
@@ -85,7 +85,7 @@ const BLOCK_PALETTES = [
     circleBg: 'bg-sky-600 dark:bg-sky-500',
     circleText: 'text-white',
     circleRing: 'ring-sky-400 dark:ring-sky-300',
-    colonText: 'text-sky-600 dark:text-sky-400 font-extrabold',
+    colonText: 'text-sky-600 dark:text-sky-400 font-semibold',
     badge: 'bg-sky-500/15 text-sky-900 dark:text-sky-200 border-b border-sky-500/50',
     hoverGlow: 'ring-1 ring-sky-500/80 bg-sky-500/25',
   },
@@ -94,7 +94,7 @@ const BLOCK_PALETTES = [
     circleBg: 'bg-pink-600 dark:bg-pink-500',
     circleText: 'text-white',
     circleRing: 'ring-pink-400 dark:ring-pink-300',
-    colonText: 'text-pink-600 dark:text-pink-400 font-extrabold',
+    colonText: 'text-pink-600 dark:text-pink-400 font-semibold',
     badge: 'bg-pink-500/15 text-pink-900 dark:text-pink-200 border-b border-pink-500/50',
     hoverGlow: 'ring-1 ring-pink-500/80 bg-pink-500/25',
   },
@@ -103,7 +103,7 @@ const BLOCK_PALETTES = [
     circleBg: 'bg-indigo-600 dark:bg-indigo-500',
     circleText: 'text-white',
     circleRing: 'ring-indigo-400 dark:ring-indigo-300',
-    colonText: 'text-indigo-600 dark:text-indigo-400 font-extrabold',
+    colonText: 'text-indigo-600 dark:text-indigo-400 font-semibold',
     badge: 'bg-indigo-500/15 text-indigo-900 dark:text-indigo-200 border-b border-indigo-500/50',
     hoverGlow: 'ring-1 ring-indigo-500/80 bg-indigo-500/25',
   },
@@ -112,7 +112,7 @@ const BLOCK_PALETTES = [
     circleBg: 'bg-teal-600 dark:bg-teal-500',
     circleText: 'text-white',
     circleRing: 'ring-teal-400 dark:ring-teal-300',
-    colonText: 'text-teal-600 dark:text-teal-400 font-extrabold',
+    colonText: 'text-teal-600 dark:text-teal-400 font-semibold',
     badge: 'bg-teal-500/15 text-teal-900 dark:text-teal-200 border-b border-teal-500/50',
     hoverGlow: 'ring-1 ring-teal-500/80 bg-teal-500/25',
   },
@@ -121,7 +121,7 @@ const BLOCK_PALETTES = [
     circleBg: 'bg-orange-600 dark:bg-orange-500',
     circleText: 'text-white',
     circleRing: 'ring-orange-400 dark:ring-orange-300',
-    colonText: 'text-orange-600 dark:text-orange-400 font-extrabold',
+    colonText: 'text-orange-600 dark:text-orange-400 font-semibold',
     badge: 'bg-orange-500/15 text-orange-900 dark:text-orange-200 border-b border-orange-500/50',
     hoverGlow: 'ring-1 ring-orange-500/80 bg-orange-500/25',
   },
@@ -447,7 +447,7 @@ export function TemplateSyntaxEditor({
           <span className="absolute inset-0 flex items-center justify-center pointer-events-none" style={{ height: '22px', top: 0 }}>
             <span
               className={cn(
-                'w-[13px] h-[13px] rounded-full flex items-center justify-center font-sans font-extrabold leading-none text-white shadow-2xs transition-transform',
+                'w-[13px] h-[13px] rounded-full flex items-center justify-center font-sans font-semibold leading-none text-white shadow-2xs transition-transform',
                 palette.circleBg,
                 isHighlighted && `${palette.circleRing} ring-1 ring-offset-1 ring-offset-background scale-110 shadow-sm`,
                 blockId >= 10 ? 'text-[6.5px]' : 'text-[8px]'
@@ -525,7 +525,7 @@ export function TemplateSyntaxEditor({
                   <span className="opacity-0 font-bold select-none">:</span>
                   <span className="font-bold opacity-60">:</span>
                   <span className="absolute inset-0 flex items-center justify-center pointer-events-none" style={{ height: '22px', top: 0 }}>
-                    <span className="w-[13px] h-[13px] rounded-full bg-rose-600 text-white flex items-center justify-center text-[8px] font-extrabold leading-none shadow-2xs">
+                    <span className="w-[13px] h-[13px] rounded-full bg-rose-600 text-white flex items-center justify-center text-[8px] font-semibold leading-none shadow-2xs">
                       !
                     </span>
                   </span>
@@ -594,7 +594,7 @@ export function TemplateSyntaxEditor({
           <span
             key={key}
             title="Marcador de Resumen Ejecutivo"
-            className="inline font-extrabold rounded-xs bg-blue-500/20 text-blue-700 dark:text-blue-300 border-b border-blue-500/40"
+            className="inline font-semibold rounded-xs bg-blue-500/20 text-blue-700 dark:text-blue-300 border-b border-blue-500/40"
           >
             {token}
           </span>
@@ -702,7 +702,7 @@ export function TemplateSyntaxEditor({
   return (
     <div
       className={cn(
-        'relative flex-1 flex flex-col rounded-lg border border-border bg-card shadow-sm overflow-hidden focus-within:ring-2 focus-within:ring-primary/20 focus-within:border-primary transition-all',
+        'relative flex-1 flex flex-col rounded-lg border border-border bg-card shadow-sm overflow-hidden focus-within:ring-2 focus-within:ring-primary/20 focus-within:border-primary transition-colors',
         className
       )}
     >
@@ -724,7 +724,7 @@ export function TemplateSyntaxEditor({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-56 text-xs">
-              <DropdownMenuLabel className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <DropdownMenuLabel className="text-[11px] font-semibold text-muted-foreground uppercase ">
                 Estructura del Reporte
               </DropdownMenuLabel>
               <DropdownMenuItem onClick={() => insertSnippet('::: NOMBRE SECCIÓN :::\n\n:::\n', 4)}>
@@ -760,7 +760,7 @@ export function TemplateSyntaxEditor({
               </DropdownMenuItem>
 
               <DropdownMenuSeparator />
-              <DropdownMenuLabel className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <DropdownMenuLabel className="text-[11px] font-semibold text-muted-foreground uppercase ">
                 Condicionales
               </DropdownMenuLabel>
               <DropdownMenuItem
@@ -798,7 +798,7 @@ export function TemplateSyntaxEditor({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-56 text-xs">
-              <DropdownMenuLabel className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <DropdownMenuLabel className="text-[11px] font-semibold text-muted-foreground uppercase ">
                 Variables del Sistema
               </DropdownMenuLabel>
               <DropdownMenuItem onClick={() => insertSnippet('{Fecha:req}')}>
@@ -835,7 +835,7 @@ export function TemplateSyntaxEditor({
               </DropdownMenuItem>
 
               <DropdownMenuSeparator />
-              <DropdownMenuLabel className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <DropdownMenuLabel className="text-[11px] font-semibold text-muted-foreground uppercase ">
                 Personal y Protocolo
               </DropdownMenuLabel>
               <DropdownMenuItem onClick={() => insertSnippet('{Reporta}')}>
@@ -852,7 +852,7 @@ export function TemplateSyntaxEditor({
               </DropdownMenuItem>
 
               <DropdownMenuSeparator />
-              <DropdownMenuLabel className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <DropdownMenuLabel className="text-[11px] font-semibold text-muted-foreground uppercase ">
                 Campos Dinámicos
               </DropdownMenuLabel>
               <DropdownMenuItem onClick={() => insertSnippet('{NombreCampo:req}', 1)}>
@@ -890,7 +890,7 @@ export function TemplateSyntaxEditor({
                 : 'Activar círculos numerados de sección'
             }
           >
-            <span className="w-3.5 h-3.5 rounded-full bg-purple-600 text-white flex items-center justify-center text-[9px] font-extrabold leading-none shadow-2xs">
+            <span className="w-3.5 h-3.5 rounded-full bg-purple-600 text-white flex items-center justify-center text-[9px] font-semibold leading-none shadow-2xs">
               1
             </span>
             <span className="hidden sm:inline">

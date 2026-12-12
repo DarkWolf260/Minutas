@@ -427,7 +427,7 @@ export default function AdminWorkspacesPage() {
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <Badge variant="outline" className="h-8 px-4 rounded-lg border-muted/60 bg-muted/20 font-bold uppercase text-[10px] tracking-widest text-muted-foreground">
+          <Badge variant="outline" className="h-8 px-4 rounded-lg border-muted/60 bg-muted/20 font-bold uppercase text-[10px] text-muted-foreground">
             {filtered.length} Áreas de Trabajo
           </Badge>
         </div>
@@ -443,16 +443,16 @@ export default function AdminWorkspacesPage() {
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filtered.map((ws: any) => (
-              <Card key={ws.id} className="group shadow-2xs border-border/80 hover:border-primary/40 overflow-hidden relative bg-card transition-all duration-200">
+              <Card key={ws.id} className="group shadow-2xs border-border/80 hover:border-primary/40 overflow-hidden relative bg-card transition-colors duration-200">
                 <CardHeader className="py-5">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground transition-all duration-500 shadow-inner">
+                      <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors duration-500 shadow-inner">
                         <Database className="h-5 w-5" />
                       </div>
                       <CardTitle className="text-lg font-bold tracking-tight capitalize">{ws.name}</CardTitle>
                     </div>
-                    <div className="flex gap-1 md:opacity-0 md:group-hover:opacity-100 transition-all duration-300 md:translate-x-2 md:group-hover:translate-x-0">
+                    <div className="flex gap-1 md:opacity-0 md:group-hover:opacity-100 transition-colors duration-300 md:translate-x-2 md:group-hover:translate-x-0">
                       <Button
                         variant="secondary"
                         size="icon"
@@ -479,11 +479,11 @@ export default function AdminWorkspacesPage() {
                 <CardContent className="px-5 pb-5 space-y-5">
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-1">
-                      <p className="text-[10px] uppercase font-black tracking-widest text-muted-foreground/50">ID Área</p>
+                      <p className="text-[10px] uppercase font-semibold text-muted-foreground/50">ID Área</p>
                       <p className="font-mono text-[11px] font-bold text-primary/80">{ws.id}</p>
                     </div>
                     <div className="text-right space-y-1">
-                      <p className="text-[10px] uppercase font-black tracking-widest text-muted-foreground/50">Ubicación</p>
+                      <p className="text-[10px] uppercase font-semibold text-muted-foreground/50">Ubicación</p>
                       <p className="text-[11px] font-bold truncate">{ws.estado} • {ws.municipio}</p>
                     </div>
                   </div>
@@ -491,12 +491,12 @@ export default function AdminWorkspacesPage() {
                   <div className="pt-4 border-t border-primary/5 flex items-center justify-between">
                     <div className="flex -space-x-2">
                       {allUsers.filter((u: any) => u.allowed_workspaces?.includes(ws.id)).slice(0, 4).map((u: any) => (
-                        <div key={u.id} className="h-7 w-7 rounded-full border-2 border-background bg-muted flex items-center justify-center text-[10px] font-black overflow-hidden shadow-sm ring-1 ring-primary/5">
+                        <div key={u.id} className="h-7 w-7 rounded-full border-2 border-background bg-muted flex items-center justify-center text-[10px] font-semibold overflow-hidden shadow-sm ring-1 ring-primary/5">
                           {u.full_name?.charAt(0)}
                         </div>
                       ))}
                       {allUsers.filter((u: any) => u.allowed_workspaces?.includes(ws.id)).length > 4 && (
-                        <div className="h-7 w-7 rounded-full border-2 border-background bg-primary/10 text-primary flex items-center justify-center text-[8px] font-black shadow-sm">
+                        <div className="h-7 w-7 rounded-full border-2 border-background bg-primary/10 text-primary flex items-center justify-center text-[8px] font-semibold shadow-sm">
                           +{allUsers.filter((u: any) => u.allowed_workspaces?.includes(ws.id)).length - 4}
                         </div>
                       )}
@@ -532,10 +532,10 @@ export default function AdminWorkspacesPage() {
 
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsList className="grid w-full grid-cols-2 rounded-xl h-10 p-1 bg-muted/50 border border-muted/60">
-              <TabsTrigger value="personal" className="rounded-lg font-bold text-xs uppercase tracking-wider">
+              <TabsTrigger value="personal" className="rounded-lg font-bold text-xs uppercase ">
                 Personal Autorizado
               </TabsTrigger>
-              <TabsTrigger value="ajustes" className="rounded-lg font-bold text-xs uppercase tracking-wider">
+              <TabsTrigger value="ajustes" className="rounded-lg font-bold text-xs uppercase ">
                 Ajustes Generales
               </TabsTrigger>
             </TabsList>
@@ -562,7 +562,7 @@ export default function AdminWorkspacesPage() {
                         <div
                           key={user.id}
                           className={cn(
-                            "flex items-center justify-between p-3 rounded-lg border transition-all",
+                            "flex items-center justify-between p-3 rounded-lg border transition-colors",
                             hasAccess
                               ? "bg-primary/5 border-primary/20 shadow-sm"
                               : "bg-background border-muted/60"
@@ -607,7 +607,7 @@ export default function AdminWorkspacesPage() {
                 {isLoadingSettings ? (
                   <div className="flex flex-col items-center justify-center py-20 gap-4">
                     <Loader2 className="h-8 w-8 animate-spin text-primary/30" />
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/50">Cargando Ajustes...</p>
+                    <p className="text-[10px] font-bold uppercase text-muted-foreground/50">Cargando Ajustes...</p>
                   </div>
                 ) : (
                   <ScrollArea className="h-[50vh]" type="always">
@@ -646,7 +646,7 @@ export default function AdminWorkspacesPage() {
 
                         <div className="space-y-4">
                           <div className="space-y-2 max-w-sm">
-                            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                            <Label className="text-xs font-bold uppercase text-muted-foreground">
                               Añadir Cargo
                             </Label>
                             <Select onValueChange={(roleName) => {
@@ -669,7 +669,7 @@ export default function AdminWorkspacesPage() {
                           </div>
 
                           <div className="space-y-2">
-                            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                            <Label className="text-xs font-bold uppercase text-muted-foreground">
                               Cargos Seleccionados (Prioridad)
                             </Label>
                             <div className="space-y-2 rounded-xl border border-border/70 p-3 bg-muted/10 min-h-[100px]">
@@ -752,7 +752,7 @@ export default function AdminWorkspacesPage() {
                         <div className="space-y-6">
                           {/* Módulos para Usuarios Generales */}
                           <div className="space-y-3">
-                            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground px-1">
+                            <Label className="text-xs font-bold uppercase text-muted-foreground px-1">
                               Módulos para Usuarios Generales
                             </Label>
                             <div className="rounded-2xl border overflow-hidden divide-y bg-background shadow-sm">

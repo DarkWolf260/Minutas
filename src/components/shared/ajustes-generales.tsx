@@ -392,7 +392,7 @@ export function AjustesGenerales() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-1.5">
-                <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                <Label className="text-xs font-bold uppercase text-muted-foreground">
                   Añadir Cargo
                 </Label>
                 <Select onValueChange={handleAddReportRole} disabled={isBlocked}>
@@ -403,7 +403,7 @@ export function AjustesGenerales() {
                     {Object.entries(groupedRoles).map(([groupName, groupRoles], idx) => (
                       <SelectGroup key={groupName}>
                         {idx > 0 && <SelectSeparator />}
-                        <SelectLabel className="px-2 py-1.5 text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70 bg-muted/20">
+                        <SelectLabel className="px-2 py-1.5 text-[10px] font-bold uppercase text-muted-foreground/70 bg-muted/20">
                           {groupName}
                         </SelectLabel>
                         {groupRoles.map((role) => (
@@ -423,7 +423,7 @@ export function AjustesGenerales() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                <Label className="text-xs font-bold uppercase text-muted-foreground">
                   Cargos Seleccionados (Prioridad)
                 </Label>
                 <div className="space-y-2 rounded-xl border p-2 bg-muted/5 min-h-[50px]">
@@ -435,7 +435,7 @@ export function AjustesGenerales() {
                       return validRoles.map((roleName, index) => (
                         <div
                           key={roleName}
-                          className="flex items-center justify-between rounded-lg p-2.5 bg-background border shadow-xs transition-all"
+                          className="flex items-center justify-between rounded-lg p-2.5 bg-background border shadow-xs transition-colors"
                         >
                           <div className="flex items-center gap-3">
                             <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">
@@ -568,7 +568,7 @@ export function AjustesGenerales() {
 
                   <div className="space-y-3">
                     <div className="space-y-1.5">
-                      <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                      <Label className="text-xs font-bold uppercase text-muted-foreground">
                         Añadir Plantilla
                       </Label>
                       {(() => {
@@ -606,7 +606,7 @@ export function AjustesGenerales() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                      <Label className="text-xs font-bold uppercase text-muted-foreground">
                         Plantillas Seleccionadas para Agrupar
                       </Label>
                       <div className="space-y-2 rounded-xl border p-2 bg-background min-h-[50px]">
@@ -617,7 +617,7 @@ export function AjustesGenerales() {
                             return (
                               <div
                                 key={templateId}
-                                className="flex items-center justify-between rounded-lg p-2.5 bg-muted/20 border shadow-xs transition-all"
+                                className="flex items-center justify-between rounded-lg p-2.5 bg-muted/20 border shadow-xs transition-colors"
                               >
                                 <div className="flex items-center gap-3">
                                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">
@@ -771,7 +771,7 @@ export function AjustesGenerales() {
                         size="sm"
                         onClick={() => handleUpdateTextSize(size)}
                         className={cn(
-                          "h-8 text-[10px] uppercase font-bold rounded-lg transition-all",
+                          "h-8 text-[10px] uppercase font-bold rounded-lg transition-colors",
                           isActive ? "shadow-xs" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
                         )}
                       >

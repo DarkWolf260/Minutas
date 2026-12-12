@@ -207,7 +207,7 @@ function ListaDirecciones({ hook }: ListaDireccionesProps) {
             <div className="space-y-1.5 flex-1">
               <Label
                 htmlFor="search"
-                className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground ml-1"
+                className="text-[10px] font-bold uppercase text-muted-foreground ml-1"
               >
                 Búsqueda Inteligente
               </Label>
@@ -219,20 +219,20 @@ function ListaDirecciones({ hook }: ListaDireccionesProps) {
                   placeholder="Nombre, parroquia, sector..."
                   value={busqueda}
                   onChange={(e) => setBusqueda(e.target.value)}
-                  className="h-10 pl-10 bg-background/50 border-muted/40 focus:bg-background transition-all"
+                  className="h-10 pl-10 bg-background/50 border-muted/40 focus:bg-background transition-colors"
                 />
               </div>
             </div>
             <div className="space-y-1.5">
               <Label
                 htmlFor="municipality-filter"
-                className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground ml-1"
+                className="text-[10px] font-bold uppercase text-muted-foreground ml-1"
               >
                 Filtrar por Municipio
               </Label>
               <div className="relative">
                 <Select value={filtroMunicipio} onValueChange={setFiltroMunicipio}>
-                  <SelectTrigger id="municipality-filter" className="h-10 bg-background/50 border-muted/40 pl-10 focus:bg-background transition-all">
+                  <SelectTrigger id="municipality-filter" className="h-10 bg-background/50 border-muted/40 pl-10 focus:bg-background transition-colors">
                     <Navigation className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <SelectValue />
                   </SelectTrigger>
@@ -257,7 +257,7 @@ function ListaDirecciones({ hook }: ListaDireccionesProps) {
                   <Card
                     key={direccion.id}
                     className={cn(
-                      'group flex flex-col transition-all duration-300 overflow-hidden shadow-sm hover:shadow-md border-muted/60',
+                      'group flex flex-col transition-colors duration-300 overflow-hidden shadow-sm hover:shadow-md border-muted/60',
                       seleccionadaParaMapa?.id === direccion.id
                         ? 'border-primary ring-1 ring-primary bg-primary/5'
                         : 'hover:border-primary/40'
@@ -278,7 +278,7 @@ function ListaDirecciones({ hook }: ListaDireccionesProps) {
                             if (!typeConfig) return null;
                             return (
                               <span className={cn(
-                                'ml-6 inline-flex self-start items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase transition-all duration-200',
+                                'ml-6 inline-flex self-start items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase transition-colors duration-200',
                                 typeConfig.className
                               )}>
                                 {typeConfig.label}
@@ -294,7 +294,7 @@ function ListaDirecciones({ hook }: ListaDireccionesProps) {
                     <CardContent className="p-4 text-sm text-muted-foreground space-y-3">
                       {(direccion.street || direccion.houseNumber) && (
                         <div className="space-y-0.5">
-                          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground font-semibold">Dirección</p>
+                          <p className="text-[10px] font-bold uppercase text-muted-foreground font-semibold">Dirección</p>
                           <p className="text-foreground/90 font-medium">
                             {`${direccion.street || ''}${direccion.street && direccion.houseNumber ? ', ' : ''}${direccion.houseNumber || ''}`}
                           </p>
@@ -302,7 +302,7 @@ function ListaDirecciones({ hook }: ListaDireccionesProps) {
                       )}
                       <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-0.5">
-                          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground font-semibold">Ubicación</p>
+                          <p className="text-[10px] font-bold uppercase text-muted-foreground font-semibold">Ubicación</p>
                           <p className="text-foreground/80 text-xs">
                             {[
                               `Mcp. ${direccion.municipality}`,
@@ -314,7 +314,7 @@ function ListaDirecciones({ hook }: ListaDireccionesProps) {
                           </p>
                         </div>
                         <div className="space-y-0.5">
-                          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground font-semibold">Cuadrante</p>
+                          <p className="text-[10px] font-bold uppercase text-muted-foreground font-semibold">Cuadrante</p>
                           <p className="text-foreground/80 text-xs">
                             {direccion.peaceQuadrant}
                           </p>
@@ -368,7 +368,7 @@ function ListaDirecciones({ hook }: ListaDireccionesProps) {
                         variant={seleccionadaParaMapa?.id === direccion.id ? "secondary" : "outline"}
                         size="sm"
                         className={cn(
-                          "h-9 text-xs font-semibold px-3 transition-all",
+                          "h-9 text-xs font-semibold px-3 transition-colors",
                           seleccionadaParaMapa?.id === direccion.id ? "bg-primary text-primary-foreground hover:bg-primary/90" : ""
                         )}
                         onClick={() => {
@@ -450,7 +450,7 @@ function MapaDirecciones({ hook }: MapaDireccionesProps) {
         
         <div className="absolute bottom-4 left-4 z-[40] max-w-[200px] pointer-events-none">
           <div className="bg-background/80 backdrop-blur-md p-2.5 rounded-lg border shadow-lg animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <p className="text-[9px] font-bold uppercase tracking-widest text-primary mb-1">Mapa Interactivo</p>
+            <p className="text-[9px] font-bold uppercase text-primary mb-1">Mapa Interactivo</p>
             <p className="text-[10px] text-muted-foreground leading-tight">Pulsa en cualquier punto para registrar una nueva ubicación.</p>
           </div>
         </div>

@@ -450,7 +450,7 @@ export const NovedadSidebar = ({
               type="button"
               onClick={() => handleCambiarVista('lista')}
               className={cn(
-                'flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all',
+                'flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold transition-colors',
                 effectiveVista === 'lista'
                   ? 'bg-background text-foreground shadow-xs'
                   : 'text-muted-foreground hover:text-foreground'
@@ -463,7 +463,7 @@ export const NovedadSidebar = ({
               type="button"
               onClick={() => handleCambiarVista('whatsapp')}
               className={cn(
-                'flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all',
+                'flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold transition-colors',
                 effectiveVista === 'whatsapp'
                   ? 'bg-emerald-600 text-white shadow-xs'
                   : 'text-muted-foreground hover:text-foreground'
@@ -586,7 +586,7 @@ export const NovedadSidebar = ({
                           {/* Day separator header */}
                           <div className="flex items-center gap-2 px-1 mb-2">
                             <Calendar className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground truncate">
+                            <span className="text-[11px] font-bold uppercase text-muted-foreground truncate">
                               {group.label}
                             </span>
                             <div className="flex-1 h-px bg-border/60" />
@@ -665,7 +665,7 @@ export const NovedadSidebar = ({
                       {/* Day separator header */}
                       <div className="flex items-center gap-2 px-1 mb-2">
                         <Calendar className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground truncate">
+                        <span className="text-[11px] font-bold uppercase text-muted-foreground truncate">
                           {group.label}
                         </span>
                         <div className="flex-1 h-px bg-border/60" />

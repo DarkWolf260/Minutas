@@ -463,7 +463,7 @@ export const ViewerHeader = ({
               <div className="max-h-60 overflow-y-auto space-y-3 pr-1 custom-scrollbar">
                 {recipientGroups.length > 0 && (
                   <div className="space-y-1.5">
-                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1 px-0.5">
+                    <span className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1 px-0.5">
                       <Layers className="h-3 w-3 text-primary" />
                       Grupos de Envío ({recipientGroups.length})
                     </span>
@@ -481,7 +481,7 @@ export const ViewerHeader = ({
                             key={group.id}
                             onClick={() => handleToggleGroup(group.chatIds)}
                             className={cn(
-                              "p-2.5 rounded-xl border transition-all cursor-pointer space-y-1.5 select-none",
+                              "p-2.5 rounded-xl border transition-colors cursor-pointer space-y-1.5 select-none",
                               isGroupSelected
                                 ? "border-emerald-500/60 bg-emerald-500/10 text-emerald-950 dark:text-emerald-50 shadow-2xs"
                                 : isPartiallySelected
@@ -505,7 +505,7 @@ export const ViewerHeader = ({
                                 </span>
                               </div>
                               <div className={cn(
-                                "h-4 w-4 rounded-full border flex items-center justify-center transition-all shrink-0",
+                                "h-4 w-4 rounded-full border flex items-center justify-center transition-colors shrink-0",
                                 isGroupSelected
                                   ? "bg-emerald-600 border-emerald-600 text-white shadow-2xs"
                                   : isPartiallySelected
@@ -544,7 +544,7 @@ export const ViewerHeader = ({
                 )}
 
                 <div className="space-y-1.5">
-                  <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1 px-0.5">
+                  <span className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1 px-0.5">
                     <User className="h-3 w-3 text-emerald-600" />
                     Destinatarios individuales ({allCandidateChats.length})
                   </span>
@@ -580,7 +580,7 @@ export const ViewerHeader = ({
                               <span className="truncate flex-1">{chat.name}</span>
                             </div>
                             <div className={cn(
-                              "h-4 w-4 rounded-full border flex items-center justify-center shrink-0 ml-2 transition-all",
+                              "h-4 w-4 rounded-full border flex items-center justify-center shrink-0 ml-2 transition-colors",
                               isChecked ? "bg-emerald-600 border-emerald-600 text-white shadow-2xs" : "border-border/80 bg-background"
                             )}>
                               {isChecked && <Check className="h-2.5 w-2.5 stroke-[3]" />}

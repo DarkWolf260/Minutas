@@ -17,7 +17,7 @@ export function WorkspaceItem({ name, isActive, onSwitch, onExport, onDelete, cl
   return (
     <div
       className={cn(
-        "flex items-center justify-between p-3 rounded-lg border transition-all",
+        "flex items-center justify-between p-3 rounded-lg border transition-colors",
         isActive
           ? "bg-primary/5 border-primary ring-1 ring-primary/20"
           : "bg-muted/10 hover:bg-muted/20"
@@ -33,8 +33,8 @@ export function WorkspaceItem({ name, isActive, onSwitch, onExport, onDelete, cl
         <div>
           <p className="text-sm font-medium capitalize flex items-center gap-2">
             {isCloud ? cloudInfo.name : name.replace(/-/g, ' ')}
-            {name === 'minutasdb' && <span className="text-[10px] bg-muted px-1.5 py-0.5 rounded text-muted-foreground uppercase tracking-wider">Default</span>}
-            {isCloud && <span className="text-[10px] bg-blue-500/10 text-blue-600 px-1.5 py-0.5 rounded border border-blue-500/20 uppercase tracking-wider font-bold">Cloud</span>}
+            {name === 'minutasdb' && <span className="text-[10px] bg-muted px-1.5 py-0.5 rounded text-muted-foreground uppercase ">Default</span>}
+            {isCloud && <span className="text-[10px] bg-blue-500/10 text-blue-600 px-1.5 py-0.5 rounded border border-blue-500/20 uppercase font-bold">Cloud</span>}
           </p>
           <p className="text-xs text-muted-foreground">
             {isActive ? 'Área activa' : isCloud ? 'Sincronizada con la nube' : 'Área local offline'}

@@ -23,7 +23,7 @@ export function WorkspaceControls({ onCreate, onImport }: WorkspaceControlsProps
     return (
       <div className="pt-2 space-y-3 animate-in fade-in slide-in-from-top-2 duration-300">
         <div className="flex flex-col gap-2">
-          <p className="text-[10px] uppercase font-black tracking-widest text-muted-foreground pl-1">
+          <p className="text-[10px] uppercase font-semibold text-muted-foreground pl-1">
             Nueva Área Local (Offline)
           </p>
           <div className="flex items-center gap-2">
@@ -66,16 +66,16 @@ export function WorkspaceControls({ onCreate, onImport }: WorkspaceControlsProps
     <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
       <Button
         variant="outline"
-        className="h-12 rounded-xl border border-border/80 hover:border-primary/50 hover:bg-primary/5 transition-all group shadow-2xs"
+        className="h-12 rounded-xl border border-border/80 hover:border-primary/50 hover:bg-primary/5 transition-colors group shadow-2xs"
         onClick={() => setMode('local')}
       >
-        <Plus className="mr-2 h-4 w-4 group-hover:scale-110 transition-transform" />
+        <Plus className="mr-2 h-4 w-4 transition-transform" />
         Área Local
       </Button>
 
       <Button
         variant="outline"
-        className="h-12 rounded-xl border border-border/80 hover:bg-muted/50 transition-all shadow-2xs"
+        className="h-12 rounded-xl border border-border/80 hover:bg-muted/50 transition-colors shadow-2xs"
         onClick={() => document.getElementById('import-workspace-input')?.click()}
       >
         <Upload className="mr-2 h-4 w-4" />

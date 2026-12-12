@@ -23,8 +23,8 @@ export default function AdminConfigPage() {
       <div className="flex-1 flex items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4">
           <Loader2 className="h-10 w-10 animate-spin text-primary/30" />
-          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/50 animate-pulse">
-            Cargando Configuración...
+          <p className="text-xs font-medium text-muted-foreground">
+            Cargando configuración...
           </p>
         </div>
       </div>
@@ -37,7 +37,7 @@ export default function AdminConfigPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Registro de Usuarios */}
-          <Card className="group shadow-2xs border-border/80 hover:border-primary/40 overflow-hidden relative bg-card transition-all duration-200">
+          <Card className="group shadow-2xs border-border/80 hover:border-primary/40 overflow-hidden relative bg-card transition-colors duration-200">
             <div className="absolute top-0 right-0 p-8 opacity-[0.03] group-hover:opacity-[0.06] transition-opacity duration-200">
               <UserPlus className="h-32 w-32 rotate-6" />
             </div>
@@ -79,7 +79,7 @@ export default function AdminConfigPage() {
           </Card>
 
           {/* Mantenimiento */}
-          <Card className="group shadow-2xs border-border/80 hover:border-primary/40 overflow-hidden relative bg-card transition-all duration-200">
+          <Card className="group shadow-2xs border-border/80 hover:border-primary/40 overflow-hidden relative bg-card transition-colors duration-200">
             <div className="absolute top-0 right-0 p-8 opacity-[0.03] group-hover:opacity-[0.06] transition-opacity duration-200">
               <ShieldAlert className="h-32 w-32 -rotate-6" />
             </div>
@@ -120,7 +120,7 @@ export default function AdminConfigPage() {
         </div>
 
         {/* Módulos para Administradores */}
-        <Card className="group shadow-2xs border-border/80 hover:border-primary/40 overflow-hidden relative bg-card transition-all duration-200">
+        <Card className="group shadow-2xs border-border/80 hover:border-primary/40 overflow-hidden relative bg-card transition-colors duration-200">
           <div className="absolute top-0 right-0 p-8 opacity-[0.03] group-hover:opacity-[0.06] transition-opacity duration-200">
             <LayoutGrid className="h-32 w-32 rotate-6" />
           </div>

@@ -73,28 +73,28 @@ export const PersonnelTabs = ({ hook }: PersonnelTabsProps) => {
         <TabsList className="grid grid-cols-2 sm:grid-cols-4 w-full sm:max-w-2xl bg-muted/80 dark:bg-muted/60 p-1.5 h-auto gap-1.5 rounded-xl border border-border shadow-xs">
           <TabsTrigger 
             value="personnel" 
-            className="flex items-center justify-center gap-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md px-3.5 py-2.5 transition-all font-bold text-[11px] sm:text-xs uppercase tracking-tight text-muted-foreground hover:text-foreground hover:bg-background/40"
+            className="flex items-center justify-center gap-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md px-3.5 py-2.5 transition-colors font-bold text-[11px] sm:text-xs uppercase tracking-tight text-muted-foreground hover:text-foreground hover:bg-background/40"
           >
             <User className="h-4 w-4 shrink-0" />
             <span>Funcionarios</span>
           </TabsTrigger>
           <TabsTrigger 
             value="structure" 
-            className="flex items-center justify-center gap-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md px-3.5 py-2.5 transition-all font-bold text-[11px] sm:text-xs uppercase tracking-tight text-muted-foreground hover:text-foreground hover:bg-background/40"
+            className="flex items-center justify-center gap-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md px-3.5 py-2.5 transition-colors font-bold text-[11px] sm:text-xs uppercase tracking-tight text-muted-foreground hover:text-foreground hover:bg-background/40"
           >
             <LayoutGrid className="h-4 w-4 shrink-0" />
             <span>Estructura</span>
           </TabsTrigger>
           <TabsTrigger 
             value="guards" 
-            className="flex items-center justify-center gap-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md px-3.5 py-2.5 transition-all font-bold text-[11px] sm:text-xs uppercase tracking-tight text-muted-foreground hover:text-foreground hover:bg-background/40"
+            className="flex items-center justify-center gap-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md px-3.5 py-2.5 transition-colors font-bold text-[11px] sm:text-xs uppercase tracking-tight text-muted-foreground hover:text-foreground hover:bg-background/40"
           >
             <ShieldCheck className="h-4 w-4 shrink-0" />
             <span>Guardias</span>
           </TabsTrigger>
           <TabsTrigger 
             value="units" 
-            className="flex items-center justify-center gap-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md px-3.5 py-2.5 transition-all font-bold text-[11px] sm:text-xs uppercase tracking-tight text-muted-foreground hover:text-foreground hover:bg-background/40"
+            className="flex items-center justify-center gap-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md px-3.5 py-2.5 transition-colors font-bold text-[11px] sm:text-xs uppercase tracking-tight text-muted-foreground hover:text-foreground hover:bg-background/40"
           >
             <Car className="h-4 w-4 shrink-0" />
             <span>Unidades</span>
@@ -117,7 +117,7 @@ export const PersonnelTabs = ({ hook }: PersonnelTabsProps) => {
               </div>
               <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                 <CsvImportButton onImport={añadirMiembros} personnel={personal} />
-                <Button onClick={manejarAñadirNuevo} size="sm" className="gap-1.5 shadow-sm font-bold bg-primary hover:bg-primary/90 transition-all active:scale-95">
+                <Button onClick={manejarAñadirNuevo} size="sm" className="gap-1.5 shadow-sm font-bold bg-primary hover:bg-primary/90 transition-colors active:scale-95">
                   <PlusCircle className="h-4 w-4" />
                   Añadir Personal
                 </Button>

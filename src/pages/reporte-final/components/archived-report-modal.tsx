@@ -243,7 +243,7 @@ export function ArchivedReportModal({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <BarChart3 className="h-4 w-4 text-primary" />
-            <span className="text-xs font-bold uppercase tracking-wider text-foreground">
+            <span className="text-xs font-bold uppercase text-foreground">
               Categorías en Estadísticas
             </span>
             {hasManualOverride ? (
@@ -400,7 +400,7 @@ export function ArchivedReportModal({
                 {filteredSections.length > 0 ? (
                   filteredSections.map((section) => (
                     <div key={section.title} className="p-2 space-y-1">
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground px-1">
+                      <div className="text-[10px] font-bold uppercase text-muted-foreground px-1">
                         {section.title}
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
@@ -438,7 +438,7 @@ export function ArchivedReportModal({
       {/* Contenido original (Solo lectura) */}
       <div className="rounded-xl border bg-muted/40 overflow-hidden">
         <div className="px-4 py-2 border-b bg-muted/30 flex items-center justify-between">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+          <span className="text-[11px] font-bold uppercase text-muted-foreground">
             Contenido del Reporte
           </span>
           <span className="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground">
@@ -456,7 +456,7 @@ export function ArchivedReportModal({
         <div className="rounded-xl border border-border/70 bg-background p-4 space-y-3">
           <div className="flex items-center gap-2">
             <ImageIcon className="h-4 w-4 text-primary" />
-            <span className="text-xs font-bold uppercase tracking-wider text-foreground">
+            <span className="text-xs font-bold uppercase text-foreground">
               Evidencia Fotográfica ({photos.length})
             </span>
           </div>
@@ -466,13 +466,13 @@ export function ArchivedReportModal({
                 key={photo.id}
                 type="button"
                 onClick={() => setLightboxUrl(photo.url)}
-                className="group relative aspect-square rounded-lg overflow-hidden border bg-muted hover:border-primary/50 transition-all"
+                className="group relative aspect-square rounded-lg overflow-hidden border bg-muted hover:border-primary/50 transition-colors"
               >
                 <img
                   src={photo.url}
                   alt={photo.description || photo.name || 'Foto del reporte'}
                   loading="lazy"
-                  className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-200"
+                  className="h-full w-full object-cover transition-transform duration-200"
                 />
               </button>
             ))}
@@ -513,7 +513,7 @@ export function ArchivedReportModal({
     <>
       {isMobile ? (
         <Sheet open={open} onOpenChange={onOpenChange}>
-          <SheetContent side="bottom" className="h-[94vh] rounded-t-[2rem] p-5 flex flex-col">
+          <SheetContent side="bottom" className="h-[94vh] rounded-t-2xl p-5 flex flex-col">
             <SheetHeader className="pb-3 border-b text-left">
               <SheetTitle className="text-lg font-bold line-clamp-2 pr-6">
                 {report.title}

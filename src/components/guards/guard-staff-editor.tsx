@@ -95,7 +95,7 @@ function SortableStaffItem({
                 )}
                 {member.name}
               </p>
-              <p className="text-[10px] font-mono text-muted-foreground/70 tracking-tighter uppercase">
+              <p className="text-[10px] font-mono text-muted-foreground/70 uppercase">
                 {member.cedula || 'SIN CÉDULA'}
               </p>
             </div>
@@ -119,7 +119,7 @@ function SortableStaffItem({
           type="button"
           variant="ghost"
           size="icon"
-          className="h-9 w-9 shrink-0 text-muted-foreground hover:text-destructive hover:bg-destructive/5 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-all rounded-lg"
+          className="h-9 w-9 shrink-0 text-muted-foreground hover:text-destructive hover:bg-destructive/5 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-colors rounded-lg"
           onClick={() => onRemove(member.id)}
         >
           <Trash2 className="h-4 w-4" />
@@ -184,7 +184,7 @@ export const StaffListEditor = React.memo(({
   return (
     <div className="space-y-1.5 w-full min-w-0">
       <div className="flex items-center justify-between gap-1 px-0.5">
-        <Label className="text-xs uppercase font-bold text-muted-foreground tracking-wider truncate">
+        <Label className="text-xs uppercase font-bold text-muted-foreground truncate">
           {label}
         </Label>
         {is_single && (
@@ -230,7 +230,7 @@ export const StaffListEditor = React.memo(({
               >
                 <div className="bg-popover border rounded-md overflow-hidden">
                   {/* Fixed header outside scroll */}
-                  <div className="px-2 py-2 text-[10px] uppercase font-bold text-muted-foreground/70 tracking-widest bg-muted/30 border-b">
+                  <div className="px-2 py-2 text-[10px] uppercase font-bold text-muted-foreground/70 bg-muted/30 border-b">
                     Personal Disponible
                   </div>
                   {/* Scrollable content */}
@@ -274,7 +274,7 @@ export const StaffListEditor = React.memo(({
                               variant="ghost"
                               disabled={isSelected}
                               className={cn(
-                                'w-full justify-start text-left text-xs h-auto py-2 px-3 rounded-md transition-all',
+                                'w-full justify-start text-left text-xs h-auto py-2 px-3 rounded-md transition-colors',
                                 isSelected ? 'opacity-50' : 'hover:bg-primary/5 hover:text-primary'
                               )}
                               onClick={() => handleAdd(p)}
@@ -289,7 +289,7 @@ export const StaffListEditor = React.memo(({
                                   )}
                                   {p.name}
                                 </span>
-                                <span className="text-[10px] opacity-60 font-mono tracking-tighter">
+                                <span className="text-[10px] opacity-60 font-mono ">
                                   {p.cedula || 'SIN CÉDULA'}
                                 </span>
                               </div>
@@ -338,7 +338,7 @@ export const StaffListEditor = React.memo(({
             </SortableContext>
           ) : (
             !canAdd && (
-              <div className="p-4 text-center text-[10px] uppercase font-bold text-muted-foreground/50 tracking-widest italic">
+              <div className="p-4 text-center text-[10px] uppercase font-bold text-muted-foreground/50 italic">
                 Cargo No Asignado
               </div>
             )
@@ -614,7 +614,7 @@ export const GuardStaffEditor = forwardRef<any, GuardStaffEditorProps>(({
                     )}
                     {activeMember?.name}
                   </p>
-                  <p className="text-[10px] font-mono text-muted-foreground/70 tracking-tighter uppercase">
+                  <p className="text-[10px] font-mono text-muted-foreground/70 uppercase">
                     {activeMember?.cedula || 'SIN CÉDULA'}
                   </p>
                 </div>

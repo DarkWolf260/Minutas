@@ -228,7 +228,7 @@ export function PersonnelTable({
 
         {/* Chips de Filtro Rápido por Estado */}
         <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-          <span className="text-[11px] font-semibold text-muted-foreground mr-1 uppercase tracking-wider flex items-center gap-1">
+          <span className="text-[11px] font-semibold text-muted-foreground mr-1 uppercase flex items-center gap-1">
             <Filter className="h-3 w-3" />
             Estado:
           </span>
@@ -236,7 +236,7 @@ export function PersonnelTable({
             type="button"
             onClick={() => setStatusFilter('all')}
             className={cn(
-              'px-2.5 py-1 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 border',
+              'px-2.5 py-1 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 border',
               statusFilter === 'all'
                 ? 'bg-primary text-primary-foreground border-primary shadow-xs font-bold'
                 : 'bg-muted/40 text-muted-foreground border-border/50 hover:bg-muted/80 hover:text-foreground'
@@ -260,7 +260,7 @@ export function PersonnelTable({
                 type="button"
                 onClick={() => setStatusFilter(isSelected ? 'all' : opt.value)}
                 className={cn(
-                  'px-2.5 py-1 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 border',
+                  'px-2.5 py-1 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 border',
                   isSelected
                     ? 'bg-foreground text-background border-foreground shadow-xs font-bold'
                     : 'bg-muted/40 text-muted-foreground border-border/50 hover:bg-muted/80 hover:text-foreground'
@@ -440,7 +440,7 @@ export function PersonnelTable({
             <div
               key={member.id}
               className={cn(
-                'flex flex-col border rounded-xl overflow-hidden transition-all duration-200 shadow-sm',
+                'flex flex-col border rounded-xl overflow-hidden transition-colors duration-200 shadow-sm',
                 selectedIds.includes(member.id) 
                   ? 'bg-primary/5 border-primary/30 ring-1 ring-primary/20' 
                   : 'bg-card border-border/60 hover:border-border'
@@ -472,7 +472,7 @@ export function PersonnelTable({
                         {member.sex && (
                           <>
                             <span className="text-muted-foreground/30">•</span>
-                            <span className="text-[11px] text-primary/70 font-bold uppercase tracking-widest">
+                            <span className="text-[11px] text-primary/70 font-bold uppercase ">
                               {member.sex === 'M' ? 'M' : 'F'}
                             </span>
                           </>
@@ -490,13 +490,13 @@ export function PersonnelTable({
 
                 <div className="grid grid-cols-2 gap-4 rounded-lg bg-muted/30 p-2.5">
                   <div className="flex flex-col">
-                    <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider mb-0.5">Jerarquía</span>
+                    <span className="text-[10px] text-muted-foreground font-bold uppercase mb-0.5">Jerarquía</span>
                     <span className="text-sm font-semibold truncate">
                       {member.rank || <span className="text-muted-foreground/50 font-normal">-</span>}
                     </span>
                   </div>
                   <div className="flex flex-col">
-                    <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider mb-0.5">Cargo</span>
+                    <span className="text-[10px] text-muted-foreground font-bold uppercase mb-0.5">Cargo</span>
                     <span className="text-sm font-semibold truncate">
                       {member.role_id && member.role_id !== 'none' ? (
                         member.role_id
@@ -511,7 +511,7 @@ export function PersonnelTable({
               </div>
 
               <div className="flex justify-between items-center bg-card border-t px-4 py-2">
-                <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest opacity-60">
+                <span className="text-[10px] text-muted-foreground font-bold uppercase opacity-60">
                   Acciones
                 </span>
                 <div className="flex gap-0.5">

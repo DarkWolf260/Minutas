@@ -260,7 +260,7 @@ export function CloudTemplatesDialog({ open, onOpenChange }: CloudTemplatesDialo
                         variant={isDownloaded ? "outline" : "default"}
                         disabled={isDownloading || isBulkDownloading}
                         className={cn(
-                          "rounded-xl font-bold text-xs h-10 sm:h-9 px-6 sm:px-4 transition-all w-full sm:w-auto",
+                          "rounded-xl font-bold text-xs h-10 sm:h-9 px-6 sm:px-4 transition-colors w-full sm:w-auto",
                           isDownloaded ? "border-green-500/30 text-green-700 hover:bg-green-500/10" : "shadow-2xs"
                         )}
                         onClick={() => handleDownload(template)}
@@ -303,7 +303,7 @@ export function CloudTemplatesDialog({ open, onOpenChange }: CloudTemplatesDialo
   if (isMobile) {
     return (
       <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent side="bottom" className="p-0 h-[92vh] rounded-t-[2rem] overflow-hidden border-none shadow-2xl">
+        <SheetContent side="bottom" className="p-0 h-[92vh] rounded-t-2xl overflow-hidden border-none shadow-2xl">
           {content}
         </SheetContent>
       </Sheet>

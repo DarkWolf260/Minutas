@@ -91,7 +91,7 @@ export default function LoginPage() {
         {config.maintenance_mode && (
           <div className="mb-4 flex justify-center">
             <div className="px-3 py-1.5 bg-amber-500/10 border border-amber-500/20 rounded-lg text-xs font-semibold text-amber-600 flex items-center gap-2 animate-in fade-in duration-200">
-              <ShieldAlert className="h-3.5 w-3.5 animate-pulse" />
+              <ShieldAlert className="h-3.5 w-3.5" />
               Modo Mantenimiento Activo
             </div>
           </div>
@@ -131,7 +131,7 @@ export default function LoginPage() {
                   id="email-login"
                   type="email"
                   placeholder="correo@ejemplo.com"
-                  className="pl-10 h-11 rounded-xl bg-background transition-all"
+                  className="pl-10 h-11 rounded-xl bg-background transition-colors"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   disabled={isSubmitting}
@@ -149,7 +149,7 @@ export default function LoginPage() {
                   id="password-login"
                   type="password"
                   placeholder="••••••••"
-                  className="pl-10 h-11 rounded-xl bg-background transition-all"
+                  className="pl-10 h-11 rounded-xl bg-background transition-colors"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   disabled={isSubmitting}

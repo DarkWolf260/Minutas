@@ -90,7 +90,7 @@ export function WorkspaceSelectionDialog() {
                 key={workspace}
                 onClick={() => setSelectedWorkspace(workspace)}
                 className={cn(
-                  "flex items-center justify-between p-4 rounded-xl border transition-all duration-300 cursor-pointer hover:bg-muted/50 group",
+                  "flex items-center justify-between p-4 rounded-xl border transition-colors duration-300 cursor-pointer hover:bg-muted/50 group",
                   isSelected 
                     ? "border-primary bg-primary/5 shadow-2xs" 
                     : "border-border/50 bg-card hover:border-border"

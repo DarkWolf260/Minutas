@@ -48,7 +48,7 @@ export default function AboutAppPage() {
         <div className="max-w-4xl mx-auto w-full p-4 sm:px-6 lg:px-8 py-6 space-y-6 pb-32">
           <Card className="shadow-xs border-muted/60 overflow-hidden">
             <CardHeader className="text-center pb-6 bg-muted/20 space-y-4">
-              <div className="mx-auto bg-white rounded-2xl h-20 w-20 flex items-center justify-center shadow-xl shadow-black/10 rotate-3 overflow-hidden border p-4">
+              <div className="mx-auto bg-white rounded-xl h-16 w-16 flex items-center justify-center shadow-sm overflow-hidden border p-3">
                 <img
                   src="/icons/icon-192x192.png"
                   alt="App Logo"
@@ -57,20 +57,20 @@ export default function AboutAppPage() {
                 />
               </div>
               <div className="space-y-1">
-                <CardTitle className="text-3xl font-black tracking-tighter uppercase">Minutas</CardTitle>
-                <CardDescription className="font-bold text-primary/70">Versión {APP_VERSION}</CardDescription>
+                <CardTitle className="text-2xl font-semibold tracking-tight">Minutas</CardTitle>
+                <CardDescription className="font-mono text-xs text-muted-foreground tabular-nums">Versión {APP_VERSION}</CardDescription>
               </div>
 
               <div className="pt-2 flex justify-center">
                 <Button 
                   variant="outline" 
                   size="sm" 
-                  className="h-8 gap-2 rounded-full px-4 border-primary/20 bg-primary/5 hover:bg-primary/10 transition-all group"
+                  className="h-8 gap-2 rounded-lg px-4 border-primary/20 bg-primary/5 hover:bg-primary/10 transition-colors group"
                   onClick={handleCheckUpdates}
                   disabled={checkingForUpdates}
                 >
                   <RefreshCw className={cn("h-3.5 w-3.5 transition-transform duration-700", checkingForUpdates && "animate-spin")} />
-                  <span className="text-[11px] font-bold uppercase tracking-wider">
+                  <span className="text-xs font-medium">
                     {checkingForUpdates ? 'Buscando actualizaciones...' : 'Buscar actualizaciones'}
                   </span>
                 </Button>
@@ -88,7 +88,7 @@ export default function AboutAppPage() {
                 <div className="p-4 rounded-xl border bg-muted/10 space-y-2">
                   <div className="flex items-center gap-2 text-primary">
                     <Database className="h-4 w-4" />
-                    <span className="text-xs font-bold uppercase tracking-wider">Base de Datos</span>
+                    <span className="text-xs font-bold uppercase ">Base de Datos</span>
                   </div>
                   <p className="text-xs text-muted-foreground">
                     Almacenamiento local avanzado con <strong>RxDB</strong>. Tus datos nunca salen de tu dispositivo sin tu permiso.
@@ -97,7 +97,7 @@ export default function AboutAppPage() {
                 <div className="p-4 rounded-xl border bg-muted/10 space-y-2">
                   <div className="flex items-center gap-2 text-emerald-500">
                     <Globe className="h-4 w-4" />
-                    <span className="text-xs font-bold uppercase tracking-wider">Multiplataforma</span>
+                    <span className="text-xs font-bold uppercase ">Multiplataforma</span>
                   </div>
                   <p className="text-xs text-muted-foreground">
                     Funciona como una <strong>PWA</strong>. Instálala en tu móvil o escritorio y utilízala sin conexión.
@@ -110,7 +110,7 @@ export default function AboutAppPage() {
               <div className="space-y-4">
                 <div className="flex items-center justify-center gap-2 text-muted-foreground">
                   <Code2 className="h-4 w-4" />
-                  <h3 className="font-bold text-sm uppercase tracking-widest">Nota del Desarrollador</h3>
+                  <h3 className="font-bold text-sm uppercase ">Nota del Desarrollador</h3>
                 </div>
                 <blockquote className="relative p-6 rounded-2xl bg-muted/30 border-l-4 border-primary">
                   <p className="italic text-sm text-muted-foreground leading-relaxed">
@@ -128,7 +128,7 @@ export default function AboutAppPage() {
               </div>
 
               <div className="flex items-center justify-center pt-4">
-                <p className="text-[10px] text-muted-foreground uppercase font-medium tracking-widest">
+                <p className="text-[10px] text-muted-foreground uppercase font-medium ">
                   © 2026 Rubén Rojas
                 </p>
               </div>

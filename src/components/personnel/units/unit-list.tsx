@@ -12,7 +12,7 @@ interface UnitListProps {
 export const UnitList = ({ units, onDeleteRequest }: UnitListProps) => {
   return (
     <div className="space-y-4">
-      <Label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground px-1 flex justify-between items-center">
+      <Label className="text-[10px] font-bold uppercase text-muted-foreground px-1 flex justify-between items-center">
         <span>Unidades Registradas</span>
         <span className="text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full">
           {units.length} total
@@ -26,7 +26,7 @@ export const UnitList = ({ units, onDeleteRequest }: UnitListProps) => {
               units.map((unit) => (
                 <div
                   key={unit}
-                  className="flex items-center justify-between rounded-lg px-4 py-3 bg-card border border-transparent hover:border-primary/20 hover:bg-muted/10 transition-all group"
+                  className="flex items-center justify-between rounded-lg px-4 py-3 bg-card border border-transparent hover:border-primary/20 hover:bg-muted/10 transition-colors group"
                 >
                   <div className="flex items-center gap-3">
                     <div className="h-2 w-2 rounded-full bg-primary/40 group-hover:bg-primary transition-colors" />

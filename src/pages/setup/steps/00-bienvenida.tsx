@@ -244,7 +244,7 @@ export function PasoBienvenida({
                       id="setup-email"
                       type="email"
                       placeholder="correo@ejemplo.com"
-                      className="pl-10 h-11 rounded-xl bg-background transition-all text-sm"
+                      className="pl-10 h-11 rounded-xl bg-background transition-colors text-sm"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       disabled={iniciandoSesion}
@@ -263,7 +263,7 @@ export function PasoBienvenida({
                       id="setup-password"
                       type={showPassword ? 'text' : 'password'}
                       placeholder="••••••••"
-                      className="pl-10 pr-10 h-11 rounded-xl bg-background transition-all text-sm"
+                      className="pl-10 pr-10 h-11 rounded-xl bg-background transition-colors text-sm"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       disabled={iniciandoSesion}
@@ -377,7 +377,7 @@ export function PasoBienvenida({
                 type="button"
                 onClick={() => setTema(value)}
                 className={cn(
-                  'flex items-center justify-center gap-2 py-2.5 rounded-xl border-2 transition-all cursor-pointer font-medium text-xs',
+                  'flex items-center justify-center gap-2 py-2.5 rounded-xl border-2 transition-colors cursor-pointer font-medium text-xs',
                   tema === value
                     ? 'border-primary bg-primary/5 text-primary shadow-sm font-semibold'
                     : 'border-border/70 hover:bg-muted/40 text-muted-foreground'

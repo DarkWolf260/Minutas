@@ -16,7 +16,7 @@ export const OrdenHeader = ({ idGuardiaSeleccionada, manejarGenerarOrden }: Orde
         onClick={manejarGenerarOrden}
         disabled={!idGuardiaSeleccionada}
         size="sm"
-        className="hidden sm:flex h-9 px-4 rounded-xl gap-2 shadow-xs font-bold text-xs cursor-pointer transition-all active:scale-95"
+        className="hidden sm:flex h-9 px-4 rounded-xl gap-2 shadow-xs font-bold text-xs cursor-pointer transition-colors active:scale-95"
       >
         <FileText className="h-4 w-4" />
         <span>Generar Orden</span>

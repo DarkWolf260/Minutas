@@ -196,7 +196,7 @@
 
   /* Filas interactivas de listas */
   .list-row-item {
-    @apply w-full rounded-xl p-3 text-left transition-all duration-150 border border-transparent hover:bg-muted/50 cursor-pointer select-none active:scale-[0.99];
+    @apply w-full rounded-xl p-3 text-left transition-colors duration-150 border border-transparent hover:bg-muted/50 cursor-pointer select-none active:scale-[0.99];
   }
 
   .list-row-item-active {
@@ -205,7 +205,7 @@
 
   /* Cabeceras de grupos colapsables en listas */
   .list-group-header {
-    @apply w-full rounded-xl p-3 text-left transition-all duration-150 border border-transparent flex items-center justify-between gap-3 bg-muted/30 hover:bg-muted/50 cursor-pointer select-none;
+    @apply w-full rounded-xl p-3 text-left transition-colors duration-150 border border-transparent flex items-center justify-between gap-3 bg-muted/30 hover:bg-muted/50 cursor-pointer select-none;
   }
 
   .list-group-header-active {

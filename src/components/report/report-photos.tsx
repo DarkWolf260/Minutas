@@ -485,7 +485,7 @@ export const ReportPhotos: React.FC<ReportPhotosProps> = ({
               variant="outline"
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading}
-              className="w-full sm:w-auto relative overflow-hidden group shadow-sm border-primary/20 hover:border-primary/50 hover:bg-primary/5 transition-all duration-300 rounded-xl px-4 py-2 flex items-center justify-center gap-2"
+              className="w-full sm:w-auto relative overflow-hidden group shadow-sm border-primary/20 hover:border-primary/50 hover:bg-primary/5 transition-colors duration-300 rounded-xl px-4 py-2 flex items-center justify-center gap-2"
             >
               <Plus className="h-4 w-4 text-primary transition-transform group-hover:rotate-90 duration-300" />
               <span>Añadir Fotos</span>
@@ -498,7 +498,7 @@ export const ReportPhotos: React.FC<ReportPhotosProps> = ({
       {photos.length === 0 ? (
         <div {...dropZoneProps}>
           <Card
-            className={`border-2 border-dashed rounded-2xl transition-all duration-200 ${!disabled ? 'cursor-pointer' : ''}
+            className={`border-2 border-dashed rounded-2xl transition-colors duration-200 ${!disabled ? 'cursor-pointer' : ''}
               ${isDragging
                 ? 'border-primary bg-primary/5 shadow-[0_0_0_4px_hsl(var(--primary)/0.12)]'
                 : 'border-muted/40 bg-muted/5 hover:bg-muted/10 hover:border-muted/60'
@@ -508,7 +508,7 @@ export const ReportPhotos: React.FC<ReportPhotosProps> = ({
             <CardContent className="flex flex-col items-center justify-center py-12 text-center select-none">
               {isDragging ? (
                 <>
-                  <div className="h-14 w-14 rounded-2xl bg-primary/10 flex items-center justify-center mb-4 text-primary animate-bounce">
+                  <div className="h-14 w-14 rounded-2xl bg-primary/10 flex items-center justify-center mb-4 text-primary ">
                     <UploadCloud className="h-7 w-7" />
                   </div>
                   <p className="text-sm font-semibold text-primary">Suelta las imágenes aquí</p>
@@ -539,7 +539,7 @@ export const ReportPhotos: React.FC<ReportPhotosProps> = ({
             {photos.map((photo) => (
               <Card
                 key={photo.id}
-                className="group overflow-hidden border border-muted/20 bg-card rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 flex flex-col relative"
+                className="group overflow-hidden border border-muted/20 bg-card rounded-2xl shadow-sm hover:shadow-md transition-colors duration-300 flex flex-col relative"
               >
                 {/* Image Preview */}
                 <div className="relative aspect-video min-h-[160px] w-full bg-muted/30 overflow-hidden flex items-center justify-center">
@@ -548,7 +548,7 @@ export const ReportPhotos: React.FC<ReportPhotosProps> = ({
                     localBlobId={photo.local_blob_id}
                     src={photo.url}
                     alt={photo.name || 'Evidencia'}
-                    className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-500 ease-out"
+                    className="object-cover w-full h-full transition-transform duration-500 ease-out"
                   />
 
                   {/* Actions overlay */}
@@ -630,7 +630,7 @@ export const ReportPhotos: React.FC<ReportPhotosProps> = ({
             <div
               {...dropZoneProps}
               onClick={() => fileInputRef.current?.click()}
-              className={`w-full rounded-2xl border-2 border-dashed transition-all duration-200 cursor-pointer
+              className={`w-full rounded-2xl border-2 border-dashed transition-colors duration-200 cursor-pointer
                 flex items-center justify-center gap-3 py-4 px-6 select-none
                 ${isDragging
                   ? 'border-primary bg-primary/5 shadow-[0_0_0_4px_hsl(var(--primary)/0.12)] text-primary'
@@ -638,7 +638,7 @@ export const ReportPhotos: React.FC<ReportPhotosProps> = ({
                 }`}
             >
               {isDragging ? (
-                <UploadCloud className="h-5 w-5 animate-bounce shrink-0" />
+                <UploadCloud className="h-5 w-5 shrink-0" />
               ) : (
                 <Plus className="h-4 w-4 shrink-0" />
               )}
@@ -731,7 +731,7 @@ export const ReportPhotos: React.FC<ReportPhotosProps> = ({
                 type="button"
                 variant="ghost"
                 size="icon"
-                className={`h-8 w-8 rounded-full hover:bg-muted text-primary transition-all duration-200 ${scale > 1 || position.x !== 0 || position.y !== 0
+                className={`h-8 w-8 rounded-full hover:bg-muted text-primary transition-colors duration-200 ${scale > 1 || position.x !== 0 || position.y !== 0
                     ? 'opacity-100 scale-100 pointer-events-auto'
                     : 'opacity-0 scale-75 pointer-events-none'
                   }`}

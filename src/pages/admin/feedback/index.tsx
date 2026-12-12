@@ -148,7 +148,7 @@ export default function AdminFeedbackPage() {
         </AppBarActionPortal>
 
         <div className="flex items-center justify-between shrink-0">
-          <Badge variant="outline" className="h-8 px-3.5 rounded-lg border-muted/60 bg-muted/20 font-bold uppercase text-[10px] tracking-widest text-muted-foreground w-fit">
+          <Badge variant="outline" className="h-8 px-3.5 rounded-lg border-muted/60 bg-muted/20 font-bold uppercase text-[10px] text-muted-foreground w-fit">
             {filteredFeedback.length} Comentarios
           </Badge>
         </div>
@@ -177,7 +177,7 @@ export default function AdminFeedbackPage() {
                 <Card
                   key={item.id}
                   className={cn(
-                    "group shadow-2xs overflow-hidden relative bg-card transition-all duration-200 hover:shadow-xs border cursor-pointer",
+                    "group shadow-2xs overflow-hidden relative bg-card transition-colors duration-200 hover:shadow-xs border cursor-pointer",
                     cfg.cardBorder
                   )}
                   onClick={() => setSelectedItem(item)}
@@ -274,7 +274,7 @@ export default function AdminFeedbackPage() {
               <DialogFooter className="gap-2">
                 <Button
                   variant="destructive"
-                  className="rounded-xl font-bold transition-all duration-150 active:scale-95 bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  className="rounded-xl font-bold transition-colors duration-150 active:scale-95 bg-destructive text-destructive-foreground hover:bg-destructive/90"
                   onClick={(e) => selectedItem && handleDelete(selectedItem.id, e)}
                 >
                   <Trash2 className="h-4 w-4 mr-2" />
@@ -282,7 +282,7 @@ export default function AdminFeedbackPage() {
                 </Button>
                 <Button
                   variant="secondary"
-                  className="rounded-xl font-bold transition-all duration-150 active:scale-95"
+                  className="rounded-xl font-bold transition-colors duration-150 active:scale-95"
                   onClick={() => setSelectedItem(null)}
                 >
                   Cerrar

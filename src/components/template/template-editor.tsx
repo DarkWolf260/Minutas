@@ -144,7 +144,7 @@ const SearchableCategorySelector = React.memo(({
             ) : (
               filteredOptions.map((section: any) => (
                 <div key={section.title} className="space-y-1">
-                  <div className="px-2 py-1.5 text-xs font-semibold text-primary uppercase tracking-wider bg-primary/5 rounded-sm">
+                  <div className="px-2 py-1.5 text-xs font-semibold text-primary uppercase bg-primary/5 rounded-sm">
                     {section.title}
                   </div>
                   {section.items.map((item: any) => {
@@ -336,11 +336,11 @@ const RuleEditorCard = React.memo(({
 
   return (
     <div
-      className="bg-muted/20 p-5 rounded-2xl border border-muted/50 hover:border-primary/30 transition-all duration-300 space-y-4 animate-in fade-in duration-200"
+      className="bg-muted/20 p-5 rounded-xl border border-muted/50 hover:border-primary/30 transition-colors duration-200 space-y-4 animate-in fade-in"
     >
       {/* SI (Condición) Header */}
       <div className="flex items-center justify-between">
-        <span className="text-[10px] font-black text-primary uppercase tracking-widest bg-primary/10 px-2 py-0.5 rounded">SI (Condición)</span>
+        <span className="text-xs font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded-md">SI (Condición)</span>
       </div>
 
       {/* Primary Condition */}
@@ -352,8 +352,8 @@ const RuleEditorCard = React.memo(({
           {rule.conditions?.map((secCond, cIdx) => (
             <div key={cIdx} className="flex flex-col gap-2 w-full pt-1 relative">
               <div className="flex items-center justify-between">
-                <span className="text-[9px] font-black text-muted-foreground uppercase flex items-center gap-1.5 tracking-wider">
-                  <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></div> Y (AND)
+                <span className="text-[11px] font-semibold text-muted-foreground flex items-center gap-1.5">
+                  <div className="w-1.5 h-1.5 rounded-full bg-primary"></div> Y (AND)
                 </span>
                 <Button
                   variant="ghost"
@@ -380,8 +380,8 @@ const RuleEditorCard = React.memo(({
           {rule.or_conditions?.map((orCond, cIdx) => (
             <div key={cIdx} className="flex flex-col gap-2 w-full pt-1 relative">
               <div className="flex items-center justify-between">
-                <span className="text-[9px] font-black text-amber-500 uppercase flex items-center gap-1.5 tracking-wider">
-                  <div className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></div> O (OR)
+                <span className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                  <div className="w-1.5 h-1.5 rounded-full bg-amber-500"></div> O (OR)
                 </span>
                 <Button
                   variant="ghost"
@@ -412,7 +412,7 @@ const RuleEditorCard = React.memo(({
         <Button
           variant="outline"
           size="sm"
-          className="h-8 flex-1 text-[10px] font-bold uppercase tracking-wider border-border/80 text-muted-foreground hover:text-foreground rounded-lg"
+          className="h-8 flex-1 text-[10px] font-bold uppercase border-border/80 text-muted-foreground hover:text-foreground rounded-lg"
           onClick={() => {
             const newSecConditions = [...(rule.conditions || []), { field_id: '', operator: '=' as const, condition: '' }];
             onUpdate(id, { conditions: newSecConditions as any });
@@ -424,7 +424,7 @@ const RuleEditorCard = React.memo(({
         <Button
           variant="outline"
           size="sm"
-          className="h-8 flex-1 text-[10px] font-bold uppercase tracking-wider border-border/80 text-muted-foreground hover:text-foreground rounded-lg"
+          className="h-8 flex-1 text-[10px] font-bold uppercase border-border/80 text-muted-foreground hover:text-foreground rounded-lg"
           onClick={() => {
             const newOrConditions = [...(rule.or_conditions || []), { field_id: '', operator: '=' as const, condition: '' }];
             onUpdate(id, { or_conditions: newOrConditions as any });
@@ -440,7 +440,7 @@ const RuleEditorCard = React.memo(({
       {/* ENTONCES (Asignar) Header & Action Block */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex-1 min-w-0 space-y-3">
-          <span className="text-[10px] font-black text-emerald-500 uppercase tracking-widest bg-emerald-500/10 px-2 py-0.5 rounded inline-block">ENTONCES (Asignar)</span>
+          <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md inline-block">Entonces (Asignar)</span>
           <div className="flex flex-wrap items-center gap-2 min-w-0">
             {currentCategories.length === 0 ? (
               <span className="text-[10px] text-muted-foreground/60 italic py-1">Sin categorías estadísticas asignadas</span>
@@ -486,7 +486,7 @@ const RuleEditorCard = React.memo(({
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-7 text-[10px] bg-emerald-500/5 hover:bg-emerald-500/10 border-emerald-500/20 text-emerald-500 font-black uppercase tracking-wider rounded-lg shrink-0 animate-pulse"
+                  className="h-7 text-xs bg-emerald-500/5 hover:bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-semibold rounded-lg shrink-0"
                   disabled={isReadOnly}
                 >
                   <Plus className="h-3 w-3 mr-1" /> Añadir
@@ -499,7 +499,7 @@ const RuleEditorCard = React.memo(({
         {/* Duplicate / Delete Buttons */}
         <div className="flex items-center justify-end gap-2 shrink-0 sm:pt-6">
           <div className="flex items-center gap-2 bg-muted/20 px-3 py-1 rounded-xl border border-muted/50 h-8 mr-2 shadow-sm animate-in fade-in duration-300">
-            <Label htmlFor={`disable-rule-apoyo-${index}`} className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground/75 cursor-pointer">
+            <Label htmlFor={`disable-rule-apoyo-${index}`} className="text-[9px] font-bold uppercase text-muted-foreground/75 cursor-pointer">
               Omitir por Apoyo
             </Label>
             <Switch
@@ -779,7 +779,7 @@ export function TemplateEditor({
                   variant="outline"
                   size="sm"
                   onClick={handleOpenBuilder}
-                  className="h-9 px-3.5 text-xs font-semibold rounded-xl border-muted-foreground/30 hover:bg-muted text-foreground gap-1.5 transition-all shadow-2xs"
+                  className="h-9 px-3.5 text-xs font-semibold rounded-xl border-muted-foreground/30 hover:bg-muted text-foreground gap-1.5 transition-colors shadow-2xs"
                   title="Abrir esta plantilla en el Constructor"
                 >
                   <FileText className="h-3.5 w-3.5" />
@@ -790,7 +790,7 @@ export function TemplateEditor({
                 onClick={handleSaveChanges}
                 disabled={!hasChanges || isReadOnly}
                 className={cn(
-                  "h-9 px-6 text-xs shadow-md font-bold rounded-xl shrink-0 sm:w-auto transition-all duration-300",
+                  "h-9 px-6 text-xs shadow-md font-bold rounded-xl shrink-0 sm:w-auto transition-colors duration-300",
                   hasChanges && !isReadOnly
                     ? "bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-600/20 text-white"
                     : "bg-muted text-muted-foreground hover:bg-muted"
@@ -809,13 +809,13 @@ export function TemplateEditor({
             {/* Left Column (lg:col-span-4): Datos Generales */}
             <div className="lg:col-span-4 space-y-6 lg:border-r lg:border-muted lg:pr-8 flex flex-col overflow-y-auto max-h-full pr-2">
               <div className="flex items-center gap-2">
-                <div className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
-                <h3 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Datos Generales</h3>
+                <div className="h-1.5 w-1.5 rounded-full bg-primary" />
+                <h3 className="text-xs font-semibold text-muted-foreground">Datos generales</h3>
               </div>
 
               {/* Nombre de la Plantilla */}
               <div className="space-y-2">
-                <Label htmlFor="template-name" className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">
+                <Label htmlFor="template-name" className="text-[10px] font-bold uppercase text-muted-foreground/70">
                   Nombre de la Plantilla
                 </Label>
                 <DebouncedInput
@@ -832,7 +832,7 @@ export function TemplateEditor({
 
               {/* Categoría Estadística */}
               <div className="space-y-2">
-                <Label htmlFor="stats-category" className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">
+                <Label htmlFor="stats-category" className="text-[10px] font-bold uppercase text-muted-foreground/70">
                   Categoría Estadística (Defecto)
                 </Label>
                 <SearchableCategorySelector
@@ -849,7 +849,7 @@ export function TemplateEditor({
               {/* Omitir por Apoyo Institucional - Principal */}
               <div className="flex items-center justify-between px-3.5 py-2.5 bg-muted/20 border border-muted/50 rounded-xl animate-in fade-in duration-300">
                 <div className="flex flex-col space-y-0.5 max-w-[80%]">
-                  <Label htmlFor="disable-main-stat-on-apoyo" className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/80 cursor-pointer">
+                  <Label htmlFor="disable-main-stat-on-apoyo" className="text-[10px] font-bold uppercase text-muted-foreground/80 cursor-pointer">
                     Omitir Estadística Principal
                   </Label>
                   <span className="text-[9px] text-muted-foreground leading-normal">
@@ -872,13 +872,13 @@ export function TemplateEditor({
               {/* Sub-categorías */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <Label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">
+                  <Label className="text-[10px] font-bold uppercase text-muted-foreground/70">
                     Sub-categorías Estadísticas
                   </Label>
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="h-6 text-[10px] text-primary hover:bg-primary/5 px-2 font-bold uppercase tracking-wider rounded-lg"
+                    className="h-6 text-[10px] text-primary hover:bg-primary/5 px-2 font-bold uppercase rounded-lg"
                     onClick={() => {
                       const current = localTemplate.statistics_sub_categories || [];
                       setLocalTemplate(p => ({ ...p, statistics_sub_categories: [...current, ''] }));
@@ -908,7 +908,7 @@ export function TemplateEditor({
                         />
                       </div>
                       <div className="flex items-center gap-1.5 bg-muted/20 px-3 py-1 rounded-xl border border-muted/50 shrink-0 h-9 shadow-sm">
-                        <Label htmlFor={`disable-sub-apoyo-${idx}`} className="text-[9px] font-black uppercase tracking-wider text-muted-foreground/75 cursor-pointer">
+                        <Label htmlFor={`disable-sub-apoyo-${idx}`} className="text-[9px] font-semibold uppercase text-muted-foreground/75 cursor-pointer">
                           Omitir Apoyo
                         </Label>
                         <Switch
@@ -956,7 +956,7 @@ export function TemplateEditor({
               <div className="flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-2">
                   <BarChart3 className="h-4 w-4 text-primary" />
-                  <h3 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Reglas Condicionales</h3>
+                  <h3 className="text-[10px] font-bold uppercase text-muted-foreground">Reglas Condicionales</h3>
                   {localRules.length > 0 && (
                     <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 text-[9px] h-4 px-1.5">
                       {localRules.length}

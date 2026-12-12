@@ -1009,9 +1009,9 @@ export const PhotoEditor: React.FC<PhotoEditorProps> = ({
                     type="button"
                     style={{ backgroundColor: col.value }}
                     onClick={() => setColor(col.value)}
-                    className={`h-6 w-6 rounded-full border border-black/10 flex items-center justify-center transition-all ${color === col.value
+                    className={`h-6 w-6 rounded-full border border-black/10 flex items-center justify-center transition-colors ${color === col.value
                         ? 'ring-2 ring-primary ring-offset-2 scale-110 shadow-md'
-                        : 'hover:scale-105'
+                        : ''
                       }`}
                     title={col.name}
                   >

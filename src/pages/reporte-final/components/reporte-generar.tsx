@@ -91,7 +91,7 @@ export function ReporteGenerar({ hook }: ReporteGenerarProps) {
     <div className="space-y-8 flex-1 flex flex-col md:min-h-0">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 flex-1 md:min-h-0">
         {/* Estadísticas Card */}
-        <Card className="flex flex-col border-muted/50 shadow-sm hover:border-primary/20 transition-all duration-300 md:min-h-0">
+        <Card className="flex flex-col border-muted/50 shadow-sm hover:border-primary/20 transition-colors duration-300 md:min-h-0">
           <CardHeader className="pb-3 border-b bg-muted/30">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2">
@@ -117,7 +117,7 @@ export function ReporteGenerar({ hook }: ReporteGenerarProps) {
                     type="button"
                     onClick={() => setVistaStats('visual')}
                     className={cn(
-                      "px-2.5 py-1 text-xs font-semibold rounded-md transition-all flex items-center gap-1 cursor-pointer",
+                      "px-2.5 py-1 text-xs font-semibold rounded-md transition-colors flex items-center gap-1 cursor-pointer",
                       vistaStats === 'visual'
                         ? "bg-background text-foreground shadow-2xs font-bold"
                         : "text-muted-foreground hover:text-foreground"
@@ -130,7 +130,7 @@ export function ReporteGenerar({ hook }: ReporteGenerarProps) {
                     type="button"
                     onClick={() => setVistaStats('texto')}
                     className={cn(
-                      "px-2.5 py-1 text-xs font-semibold rounded-md transition-all flex items-center gap-1 cursor-pointer",
+                      "px-2.5 py-1 text-xs font-semibold rounded-md transition-colors flex items-center gap-1 cursor-pointer",
                       vistaStats === 'texto'
                         ? "bg-background text-foreground shadow-2xs font-bold"
                         : "text-muted-foreground hover:text-foreground"
@@ -168,7 +168,7 @@ export function ReporteGenerar({ hook }: ReporteGenerarProps) {
                     <div
                       key={dayGroup.dayNumber}
                       className={cn(
-                        "p-2.5 rounded-xl border flex flex-col justify-between transition-all duration-200",
+                        "p-2.5 rounded-xl border flex flex-col justify-between transition-colors duration-200",
                         isDay1 && "bg-orange-500/5 border-orange-500/20",
                         isDay2 && "bg-blue-500/5 border-blue-500/20",
                         isCierre && "bg-purple-500/5 border-purple-500/20"
@@ -177,7 +177,7 @@ export function ReporteGenerar({ hook }: ReporteGenerarProps) {
                       <div className="flex flex-col gap-0.5">
                         <div className="flex items-center justify-between">
                           <span className={cn(
-                            "text-[10px] font-black uppercase tracking-wider",
+                            "text-[10px] font-semibold uppercase ",
                             isDay1 && "text-orange-600",
                             isDay2 && "text-blue-600",
                             isCierre && "text-purple-600"
@@ -190,7 +190,7 @@ export function ReporteGenerar({ hook }: ReporteGenerarProps) {
                         </span>
                       </div>
                       <div className="mt-2 flex items-baseline gap-1">
-                        <span className="text-xl font-black tracking-tight text-foreground">{count}</span>
+                        <span className="text-xl font-semibold tracking-tight text-foreground">{count}</span>
                         <span className="text-[10px] text-muted-foreground font-medium">nov.</span>
                       </div>
                     </div>
@@ -204,7 +204,7 @@ export function ReporteGenerar({ hook }: ReporteGenerarProps) {
                   <p className="text-[11px] text-muted-foreground">Estadísticas consolidadas del período activo</p>
                 </div>
                 <div className="flex items-baseline gap-1">
-                  <span className="text-2xl font-black text-foreground">{totalStatsCount}</span>
+                  <span className="text-2xl font-semibold text-foreground">{totalStatsCount}</span>
                   <span className="text-[10px] text-muted-foreground font-medium">novedades</span>
                 </div>
               </div>
@@ -289,7 +289,7 @@ export function ReporteGenerar({ hook }: ReporteGenerarProps) {
         </Card>
 
         {/* Novedades Manuales Card */}
-        <Card className="flex flex-col border-muted/50 shadow-sm hover:border-primary/20 transition-all duration-300 md:min-h-0">
+        <Card className="flex flex-col border-muted/50 shadow-sm hover:border-primary/20 transition-colors duration-300 md:min-h-0">
           <CardHeader className="pb-3 border-b bg-muted/30">
             <div className="flex items-center gap-2">
               <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-600">
@@ -304,21 +304,21 @@ export function ReporteGenerar({ hook }: ReporteGenerarProps) {
           <CardContent className="pt-6 flex-1 flex flex-col gap-6 md:min-h-0">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-muted/40 rounded-xl border border-muted/50">
               <div className="space-y-2">
-                <Label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Fecha</Label>
+                <Label className="text-[10px] font-bold uppercase text-muted-foreground">Fecha</Label>
                 <DatePicker
                   value={format(nuevaNovedadFecha, 'yyyy-MM-dd')}
                   onChange={(val: string) => setNuevaNovedadFecha(new Date(val + 'T00:00:00'))}
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Hora</Label>
+                <Label className="text-[10px] font-bold uppercase text-muted-foreground">Hora</Label>
                 <TimeHlvInput
                   value={nuevaNovedadHora}
                   onChange={setNuevaNovedadHora}
                 />
               </div>
               <div className="space-y-2 sm:col-span-2">
-                <Label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Descripción del Evento</Label>
+                <Label className="text-[10px] font-bold uppercase text-muted-foreground">Descripción del Evento</Label>
                 <div className="flex gap-2">
                   <Textarea
                     placeholder="Ej: Se inicia la guardia preventiva..."
@@ -355,7 +355,7 @@ export function ReporteGenerar({ hook }: ReporteGenerarProps) {
                 {novedadesManualesOrdenadas.map((novedad: NovedadManual) => (
                   <div
                     key={novedad.id}
-                    className={`group flex items-start gap-4 p-3 rounded-xl border transition-all duration-200 shadow-2xs ${idEditandoManual === novedad.id ? 'border-primary bg-primary/5 ring-1 ring-primary/20' : 'border-border/60 hover:border-border bg-background'}`}
+                    className={`group flex items-start gap-4 p-3 rounded-xl border transition-colors duration-200 shadow-2xs ${idEditandoManual === novedad.id ? 'border-primary bg-primary/5 ring-1 ring-primary/20' : 'border-border/60 hover:border-border bg-background'}`}
                   >
                     <div className="flex flex-col items-center gap-1 shrink-0 pt-1">
                       <Badge variant="outline" className="text-[9px] font-bold px-1.5 py-0 border-primary/30 text-primary bg-primary/5">

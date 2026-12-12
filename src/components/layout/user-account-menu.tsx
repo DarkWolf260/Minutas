@@ -173,7 +173,7 @@ export function UserAccountMenu({
                     type="button"
                     onClick={() => setTheme(id)}
                     className={cn(
-                      'flex flex-col items-center gap-1 py-2 rounded-lg transition-all',
+                      'flex flex-col items-center gap-1 py-2 rounded-lg transition-colors',
                       theme === id
                         ? `bg-background shadow-sm ring-1 ${activeClass}`
                         : 'text-muted-foreground hover:text-foreground'
