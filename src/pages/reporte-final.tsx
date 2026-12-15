@@ -41,7 +41,7 @@ export default function ReporteFinalPage() {
       )}
 
       <Tabs value={tabActiva} onValueChange={setTabActiva} className="flex-1 min-h-0 flex flex-col md:overflow-hidden">
-        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-32 sm:pb-6 flex flex-col md:flex-1 md:min-h-0">
+        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-32 sm:pb-6 flex flex-col md:flex-1 md:min-h-0 md:overflow-hidden">
           
           {/* Cabecera */}
           <ReporteHeader hook={hook} isMobile={isMobile} />
@@ -55,7 +55,7 @@ export default function ReporteFinalPage() {
 
           <TabsContent
             value="history"
-            className="mt-0 focus-visible:outline-none ring-offset-background data-[state=active]:flex data-[state=active]:flex-col md:data-[state=active]:flex-1 md:min-h-0 bg-transparent animate-in fade-in slide-in-from-right-4 duration-500 ease-in-out"
+            className="mt-0 focus-visible:outline-none ring-offset-background data-[state=active]:flex data-[state=active]:flex-col md:data-[state=active]:flex-1 md:min-h-0 md:overflow-hidden bg-transparent animate-in fade-in slide-in-from-right-4 duration-500 ease-in-out"
           >
             <ReporteHistorial hook={hook} />
           </TabsContent>

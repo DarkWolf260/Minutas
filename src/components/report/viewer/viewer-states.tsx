@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import {
   FileText,
   Trash2,
-  ClipboardCheck,
   FileDown,
   Lock,
   MoreVertical,
@@ -13,7 +12,6 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   Select,
   SelectContent,
@@ -32,6 +30,7 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { getReportDateTime } from '@/lib/report-sorter';
+import { FormattedReportContent } from '@/components/report/formatted-report-content';
 import type { Report } from '@/lib/types';
 
 export const ViewerEmpty = () => (
@@ -111,7 +110,6 @@ export const ViewerError = ({
   isWhatsAppAvailable = false,
   isSendingWhatsApp = false,
 }: ViewerErrorProps) => {
-  const [copied, setCopied] = useState(false);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
   const effectiveStatus = status || report.status || 'En proceso';
@@ -131,17 +129,6 @@ export const ViewerError = ({
       .map(([key, val]) => ({ key, value: formatFieldDisplayValue(val) }))
       .filter((entry) => entry.value.trim().length > 0);
   }, [report.form_data]);
-
-  const handleCopy = () => {
-    const text =
-      report.content?.trim() ||
-      savedFields.map((f) => `${f.key}: ${f.value}`).join('\n');
-    if (!text) return;
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    toast.success('Contenido copiado al portapapeles');
-    setTimeout(() => setCopied(false), 2000);
-  };
 
   const handleExportWord = async () => {
     const text =
@@ -200,16 +187,6 @@ export const ViewerError = ({
             type="button"
             variant="outline"
             size="sm"
-            onClick={handleCopy}
-            className="h-8 px-3 text-xs font-semibold rounded-lg"
-          >
-            <ClipboardCheck className="h-3.5 w-3.5 sm:mr-1.5" />
-            <span className="hidden sm:inline">{copied ? 'Copiado' : 'Copiar'}</span>
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
             onClick={handleExportWord}
             className="h-8 px-3 text-xs font-semibold rounded-lg"
           >
@@ -249,7 +226,7 @@ export const ViewerError = ({
       </div>
 
       {/* Contenido respaldado */}
-      <ScrollArea className="flex-1 w-full bg-background sm:bg-muted/30" type="always">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain w-full bg-background sm:bg-muted/30">
         <div className="w-full max-w-4xl mx-auto p-4 sm:p-6 pb-32 space-y-4">
           {/* Aviso informativo (sin alarma roja) */}
           <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-900 dark:text-amber-200">
@@ -261,7 +238,7 @@ export const ViewerError = ({
                   : 'La plantilla original no está disponible'}
               </p>
               <p className="opacity-90">
-                Se muestra la información respaldada en modo solo lectura. Puedes copiarla, exportarla o cambiar el estatus del reporte sin perder datos.
+                Se muestra la información respaldada en modo solo lectura. Puedes exportarla o cambiar el estatus del reporte sin perder datos.
               </p>
             </div>
           </div>
@@ -278,14 +255,11 @@ export const ViewerError = ({
             </div>
 
             <div className="p-5 sm:p-8 space-y-6">
-              <div>
-                <span className="text-[11px] font-bold text-muted-foreground uppercase block mb-2">
-                  Contenido del Reporte
-                </span>
-                <pre className="p-4 sm:p-5 bg-muted/40 rounded-xl border font-mono text-xs sm:text-sm whitespace-pre-wrap leading-relaxed select-text break-words">
-                  {report.content?.trim() || 'Este reporte aún no tenía texto renderizado al momento de guardarse.'}
-                </pre>
-              </div>
+              <FormattedReportContent
+                content={report.content}
+                emptyMessage="Este reporte aún no tenía texto renderizado al momento de guardarse."
+                label="Contenido del reporte"
+              />
 
               {savedFields.length > 0 && (
                 <div>
@@ -340,7 +314,7 @@ export const ViewerError = ({
             </div>
           </div>
         </div>
-      </ScrollArea>
+      </div>
 
       {lightboxUrl && (
         <Dialog open={!!lightboxUrl} onOpenChange={(o) => !o && setLightboxUrl(null)}>

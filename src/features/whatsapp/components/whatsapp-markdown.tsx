@@ -181,8 +181,8 @@ export const WhatsAppMarkdown = memo(function WhatsAppMarkdown({
             continue;
           }
 
-          // Lista con viñeta (- item o * item)
-          const bulletMatch = line.match(/^[-*]\s+(.*)$/);
+          // Lista con viñeta (- item o * item, con o sin sangría inicial)
+          const bulletMatch = line.match(/^\s*[-*]\s+(.*)$/);
           if (bulletMatch && bulletMatch[1]) {
             elements.push(
               <div key={lineKey} className="flex items-start gap-2.5 my-1 sm:my-1.5 pl-1 leading-relaxed">

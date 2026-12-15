@@ -6,6 +6,7 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogClose,
 } from '@/components/ui/dialog';
 import {
   Sheet,
@@ -14,13 +15,12 @@ import {
   SheetTitle,
   SheetDescription,
   SheetFooter,
+  SheetClose,
 } from '@/components/ui/sheet';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import {
-  ClipboardCheck,
   FileDown,
   Lock,
   BarChart3,
@@ -39,6 +39,7 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { Report, Template, TemplateConfig, Address } from '@/lib/types';
+import { useUser } from '@/components/providers/user-provider';
 import {
   getReportArchiveMeta,
   getReportStatisticsOverride,
@@ -48,6 +49,7 @@ import { resolveTemplateForStats } from '@/lib/reports/template-snapshot';
 import { obtenerCategoriasReporte } from '@/lib/estadisticas/categories';
 import { STATISTICS_SECTIONS } from '@/lib/constants/statistics';
 import { getReportDateTime } from '@/lib/report-sorter';
+import { FormattedReportContent } from '@/components/report/formatted-report-content';
 import { normalizeString } from '@/lib/utils';
 
 export interface ArchivedReportModalProps {
@@ -95,11 +97,11 @@ export function ArchivedReportModal({
   addresses,
   onSaveStatisticsOverride,
 }: ArchivedReportModalProps) {
+  const { isAdmin } = useUser();
   const [isEditingStats, setIsEditingStats] = useState(false);
   const [draftCounts, setDraftCounts] = useState<{ category: string; count: number }[]>([]);
   const [categorySearch, setCategorySearch] = useState('');
   const [isSavingStats, setIsSavingStats] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
   const { template, config } = useMemo(
@@ -192,7 +194,7 @@ export function ArchivedReportModal({
   };
 
   const handleSaveStats = async () => {
-    if (!report) return;
+    if (!isAdmin || !report) return;
     setIsSavingStats(true);
     try {
       await onSaveStatisticsOverride(report.id, countsToCategories(draftCounts));
@@ -203,7 +205,7 @@ export function ArchivedReportModal({
   };
 
   const handleRestoreAutomatic = async () => {
-    if (!report) return;
+    if (!isAdmin || !report) return;
     setIsSavingStats(true);
     try {
       await onSaveStatisticsOverride(report.id, null);
@@ -212,14 +214,6 @@ export function ArchivedReportModal({
     } finally {
       setIsSavingStats(false);
     }
-  };
-
-  const handleCopyContent = () => {
-    if (!report?.content) return;
-    navigator.clipboard.writeText(report.content);
-    setCopied(true);
-    toast.success('Novedad copiada al portapapeles');
-    setTimeout(() => setCopied(false), 2000);
   };
 
   const handleExportWord = async () => {
@@ -238,7 +232,8 @@ export function ArchivedReportModal({
 
   const bodyContent = (
     <div className="space-y-4">
-      {/* Estadísticas del reporte */}
+      {/* Estadísticas del reporte (solo administradores) */}
+      {isAdmin && (
       <div className="rounded-xl border border-border/70 bg-muted/20 p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -248,7 +243,7 @@ export function ArchivedReportModal({
             </span>
             {hasManualOverride ? (
               <Badge variant="secondary" className="text-[10px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30">
-                Corregido manualmente
+                Editado manualmente
               </Badge>
             ) : (
               <Badge variant="outline" className="text-[10px] font-medium text-muted-foreground">
@@ -265,7 +260,7 @@ export function ArchivedReportModal({
               onClick={handleStartEditStats}
               className="h-7 px-2.5 text-xs font-semibold rounded-lg"
             >
-              Corregir estadísticas
+              Editar estadísticas
             </Button>
           ) : (
             <div className="flex items-center gap-1.5">
@@ -434,22 +429,20 @@ export function ArchivedReportModal({
           </div>
         )}
       </div>
+      )}
 
-      {/* Contenido original (Solo lectura) */}
-      <div className="rounded-xl border bg-muted/40 overflow-hidden">
-        <div className="px-4 py-2 border-b bg-muted/30 flex items-center justify-between">
-          <span className="text-[11px] font-bold uppercase text-muted-foreground">
-            Contenido del Reporte
-          </span>
-          <span className="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground">
+      {/* Contenido original formateado (Solo lectura) */}
+      <FormattedReportContent
+        content={report.content}
+        emptyMessage="Sin contenido de texto."
+        label="Contenido de la novedad"
+        extraMeta={
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
             <Lock className="h-3 w-3" />
             Solo lectura
           </span>
-        </div>
-        <pre className="p-4 sm:p-5 font-mono text-xs sm:text-sm leading-relaxed whitespace-pre-wrap select-text break-words">
-          {report.content || 'Sin contenido de texto.'}
-        </pre>
-      </div>
+        }
+      />
 
       {/* Evidencia fotográfica (si existe) */}
       {photos.length > 0 && (
@@ -513,49 +506,46 @@ export function ArchivedReportModal({
     <>
       {isMobile ? (
         <Sheet open={open} onOpenChange={onOpenChange}>
-          <SheetContent side="bottom" className="h-[94vh] rounded-t-2xl p-5 flex flex-col">
-            <SheetHeader className="pb-3 border-b text-left">
+          <SheetContent side="bottom" className="h-[94vh] rounded-t-2xl p-5 flex flex-col gap-0 overflow-hidden">
+            <SheetHeader className="pb-3 border-b text-left shrink-0">
               <SheetTitle className="text-lg font-bold line-clamp-2 pr-6">
                 {report.title}
               </SheetTitle>
               <SheetDescription asChild>{headerMeta}</SheetDescription>
             </SheetHeader>
 
-            <div className="flex-1 min-h-0 overflow-y-auto py-4 pr-1">{bodyContent}</div>
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain py-4 pr-1">{bodyContent}</div>
 
-            <SheetFooter className="pt-3 border-t flex flex-row gap-2">
-              <Button onClick={handleCopyContent} className="flex-1 h-11 font-bold rounded-xl">
-                <ClipboardCheck className="h-4 w-4 mr-2" />
-                {copied ? 'Copiado' : 'Copiar'}
-              </Button>
+            <SheetFooter className="pt-3 border-t flex flex-row gap-2 shrink-0">
               <Button
                 variant="outline"
                 onClick={handleExportWord}
                 className="flex-1 h-11 font-bold rounded-xl border-2"
               >
                 <FileDown className="h-4 w-4 mr-2" />
-                Word
+                Exportar a Word
               </Button>
+              <SheetClose asChild>
+                <Button variant="secondary" className="h-11 px-5 font-bold rounded-xl">
+                  Cerrar
+                </Button>
+              </SheetClose>
             </SheetFooter>
           </SheetContent>
         </Sheet>
       ) : (
         <Dialog open={open} onOpenChange={onOpenChange}>
-          <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col p-0 overflow-hidden rounded-2xl">
-            <DialogHeader className="p-6 pb-4 bg-muted/20 border-b">
+          <DialogContent className="max-w-4xl h-[90vh] max-h-[90vh] flex flex-col gap-0 p-0 overflow-hidden rounded-2xl">
+            <DialogHeader className="p-6 pb-4 bg-muted/20 border-b shrink-0">
               <DialogTitle className="text-xl font-bold pr-8">{report.title}</DialogTitle>
               <DialogDescription asChild>{headerMeta}</DialogDescription>
             </DialogHeader>
 
-            <ScrollArea className="flex-1 min-h-0" type="always">
-              <div className="p-6">{bodyContent}</div>
-            </ScrollArea>
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-6">
+              {bodyContent}
+            </div>
 
-            <DialogFooter className="p-4 px-6 bg-muted/20 border-t flex items-center justify-end gap-2">
-              <Button onClick={handleCopyContent} className="h-10 px-5 font-bold rounded-xl">
-                <ClipboardCheck className="h-4 w-4 mr-2" />
-                {copied ? 'Copiado' : 'Copiar texto'}
-              </Button>
+            <DialogFooter className="p-4 px-6 bg-muted/20 border-t flex items-center justify-end gap-2 shrink-0">
               <Button
                 variant="outline"
                 onClick={handleExportWord}
@@ -564,6 +554,11 @@ export function ArchivedReportModal({
                 <FileDown className="h-4 w-4 mr-2" />
                 Exportar a Word
               </Button>
+              <DialogClose asChild>
+                <Button variant="secondary" className="h-10 px-5 font-bold rounded-xl">
+                  Cerrar
+                </Button>
+              </DialogClose>
             </DialogFooter>
           </DialogContent>
         </Dialog>

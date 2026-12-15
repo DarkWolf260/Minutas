@@ -1,10 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   Select,
   SelectContent,
@@ -36,7 +35,45 @@ import {
 } from '@/lib/reports/archive';
 import { getReportTemplateSnapshot } from '@/lib/reports/template-snapshot';
 import { getReportDateTime } from '@/lib/report-sorter';
+import { getPeriodDurationHours } from '@/lib/formatters';
 import { normalizeString, cn } from '@/lib/utils';
+
+function parsePeriodDates(summary?: string, fallbackIso?: string): {
+  start: Date | null;
+  end: Date | null;
+  durationHours: number | null;
+} {
+  if (summary) {
+    const matches = Array.from(summary.matchAll(/(\d{1,2})\/(\d{1,2})\/(\d{4})/g));
+    if (matches.length >= 1) {
+      const toDate = (m: RegExpMatchArray) => {
+        const d = new Date(parseInt(m[3]!, 10), parseInt(m[2]!, 10) - 1, parseInt(m[1]!, 10));
+        return isNaN(d.getTime()) ? null : d;
+      };
+      const start = toDate(matches[0]!);
+      const end = matches.length >= 2 ? toDate(matches[1]!) : null;
+      const durationHours = start && end ? getPeriodDurationHours(summary) : null;
+      if (start) return { start, end, durationHours };
+    }
+  }
+
+  if (fallbackIso) {
+    const d = new Date(fallbackIso);
+    if (!isNaN(d.getTime())) return { start: d, end: null, durationHours: null };
+  }
+  return { start: null, end: null, durationHours: null };
+}
+
+function formatGroupTitle(rawGroup: string): string {
+  const clean = rawGroup.trim();
+  if (!clean) return 'Cierre de guardia';
+  if (/^(grupo|guardia)\b/i.test(clean)) return clean;
+  return `Grupo ${clean}`;
+}
+
+function capitalizeFirst(text: string): string {
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : text;
+}
 
 const MESES = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
@@ -212,7 +249,7 @@ export function ReporteHistorial({ hook }: ReporteHistorialProps) {
   }
 
   return (
-    <div className="space-y-4 flex-1 flex flex-col md:min-h-0">
+    <div className="space-y-4 flex-1 flex flex-col md:min-h-0 md:overflow-hidden">
       {/* Barra superior: Selector de sub-vista + buscador rápido */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
         <div className="inline-flex items-center p-1 rounded-xl bg-muted/60 border border-border/50 w-full sm:w-auto">
@@ -266,71 +303,117 @@ export function ReporteHistorial({ hook }: ReporteHistorialProps) {
 
       {/* Sub-vista 1: Cierres de Guardia */}
       {subTab === 'guards' ? (
-        <ScrollArea className="flex-1 md:min-h-0" type="always">
+        <div className="flex-1 md:min-h-0 md:overflow-y-auto overscroll-contain">
           <div className="pr-1 pb-6">
             {guardiasFiltradas.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 animate-in fade-in slide-in-from-bottom-4 duration-300">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 animate-in fade-in duration-200">
                 {guardiasFiltradas.map((report: any) => {
-                  const groupLabel = report.guard_group || report.guardGroup || '';
+                  const groupRaw = report.guard_group || report.guardGroup || '';
+                  const groupTitle = formatGroupTitle(groupRaw);
                   const linkedCount = linkedCountByGuardId.get(report.id) || 0;
+                  const { start, end, durationHours } = parsePeriodDates(report.summary, report.date);
+
+                  const dayNumber = start ? format(start, 'dd') : '--';
+                  const monthShort = start ? format(start, 'MMM', { locale: es }).replace('.', '') : '---';
+                  const yearLabel = start ? format(start, 'yyyy') : '';
+
+                  const rangeText = start && end
+                    ? `${capitalizeFirst(format(start, 'EEE dd MMM', { locale: es }).replace('.', ''))} → ${capitalizeFirst(format(end, 'EEE dd MMM', { locale: es }).replace('.', ''))}`
+                    : start
+                      ? capitalizeFirst(format(start, "EEEE dd 'de' MMMM", { locale: es }))
+                      : report.summary || 'Sin fecha';
+
+                  const closedAtLabel = (() => {
+                    const dateVal = report.generated_at || report.generatedAt || report.date;
+                    if (!dateVal) return '--:--';
+                    const d = new Date(dateVal);
+                    return isNaN(d.getTime()) ? '--:--' : `${format(d, 'HH:mm')} HLV`;
+                  })();
+
+                  const statsTotal = report.statistics && typeof report.statistics === 'object'
+                    ? Object.values(report.statistics as Record<string, unknown>).reduce<number>(
+                        (sum, v) => sum + (typeof v === 'number' && Number.isFinite(v) ? v : 0),
+                        0
+                      )
+                    : 0;
 
                   return (
                     <Card
                       key={report.id}
-                      className="group cursor-pointer hover:border-primary/40 hover:shadow-lg transition-colors duration-200 rounded-2xl border border-muted/60 overflow-hidden bg-background relative"
+                      className="group cursor-pointer hover:border-primary/40 hover:shadow-sm transition-colors duration-150 rounded-xl border border-border/80 overflow-hidden bg-card flex flex-col justify-between relative"
                       onClick={() => manejarVerReporteGuardado(report.id)}
                     >
-                      <div className="absolute top-0 right-0 p-2 z-10">
+                      <div className="p-4 flex items-start gap-3.5">
+                        {/* Calendario compacto */}
+                        <div className="w-12 shrink-0 rounded-lg border border-border/80 bg-muted/30 flex flex-col items-center justify-center py-1.5 text-center">
+                          <span className="text-[10px] font-semibold uppercase text-primary leading-none">
+                            {monthShort}
+                          </span>
+                          <span className="text-xl font-semibold text-foreground tabular-nums leading-tight mt-0.5">
+                            {dayNumber}
+                          </span>
+                          {yearLabel && (
+                            <span className="text-[9px] font-mono text-muted-foreground tabular-nums leading-none">
+                              {yearLabel}
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Encabezado: Guardia + duración + rango legible */}
+                        <div className="min-w-0 flex-1 pr-7 space-y-1.5">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <h3 className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors truncate">
+                              {groupTitle}
+                            </h3>
+                            {durationHours && (
+                              <Badge
+                                variant="secondary"
+                                className="h-5 px-1.5 text-[10px] font-mono font-semibold tabular-nums rounded-md"
+                              >
+                                {durationHours}h
+                              </Badge>
+                            )}
+                          </div>
+
+                          <p className="text-xs text-muted-foreground leading-snug line-clamp-2">
+                            {rangeText}
+                          </p>
+                        </div>
+
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 opacity-0 group-hover:opacity-100 transition-colors duration-200"
+                          className="absolute top-2.5 right-2.5 h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
                           onClick={(e) => manejarEliminarReporteGuardado(report.id, e)}
                           title="Eliminar cierre de guardia"
+                          aria-label="Eliminar cierre de guardia"
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 className="h-3.5 w-3.5" />
                         </Button>
                       </div>
-                      <CardHeader className="pb-3 bg-muted/20">
-                        <div className="flex items-center gap-2 mb-2">
-                          <div className="p-1.5 rounded-lg bg-primary/10 text-primary">
-                            <Calendar className="h-4 w-4" />
-                          </div>
-                          <span className="text-[10px] font-bold text-muted-foreground uppercase ">
-                            {format(new Date(report.date), 'dd MMM yyyy', { locale: es })}
+
+                      {/* Pie con métricas tabulares y hora de cierre */}
+                      <div className="px-4 py-2.5 border-t border-border/60 bg-muted/20 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="inline-flex items-center gap-1 font-medium text-foreground/80 tabular-nums">
+                            <FileText className="h-3.5 w-3.5 text-primary shrink-0" />
+                            <span>
+                              {linkedCount} {linkedCount === 1 ? 'novedad' : 'novedades'}
+                            </span>
                           </span>
-                        </div>
-                        <CardTitle className="text-base line-clamp-2 min-h-[3rem] group-hover:text-primary transition-colors">
-                          {report.summary}
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent className="pt-3.5 border-t bg-background space-y-2">
-                        <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
-                          <div className="flex items-center gap-1.5">
-                            <Users className="h-3.5 w-3.5" />
-                            <span>{groupLabel ? `Grupo ${groupLabel}` : 'Guardia'}</span>
-                          </div>
-                          <div className="flex items-center gap-1.5">
-                            <Clock className="h-3.5 w-3.5" />
-                            <span>
-                              {(() => {
-                                const dateVal = report.generated_at || report.generatedAt || report.date;
-                                if (!dateVal) return '--:--';
-                                const d = new Date(dateVal);
-                                return isNaN(d.getTime()) ? '--:--' : format(d, 'HH:mm');
-                              })()}
+                          {statsTotal > 0 && (
+                            <span className="inline-flex items-center gap-1 tabular-nums">
+                              <BarChart3 className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                              <span>{statsTotal} est.</span>
                             </span>
-                          </div>
+                          )}
                         </div>
-                        {linkedCount > 0 && (
-                          <div className="pt-1 flex items-center gap-1.5 text-[11px] font-semibold text-primary">
-                            <FileText className="h-3.5 w-3.5" />
-                            <span>
-                              {linkedCount} {linkedCount === 1 ? 'novedad respaldada' : 'novedades respaldadas'}
-                            </span>
-                          </div>
-                        )}
-                      </CardContent>
+
+                        <span className="inline-flex items-center gap-1 font-mono text-[11px] tabular-nums shrink-0">
+                          <Clock className="h-3 w-3 shrink-0" />
+                          {closedAtLabel}
+                        </span>
+                      </div>
                     </Card>
                   );
                 })}
@@ -351,10 +434,10 @@ export function ReporteHistorial({ hook }: ReporteHistorialProps) {
               </div>
             )}
           </div>
-        </ScrollArea>
+        </div>
       ) : (
         /* Sub-vista 2: Todas las Novedades (Historial Completo Respaldado) */
-        <div className="flex-1 flex flex-col md:min-h-0 space-y-3">
+        <div className="flex-1 flex flex-col md:min-h-0 md:overflow-hidden space-y-3">
           {/* Barra de filtros */}
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <div className="relative flex-1 min-w-[200px]">
@@ -437,7 +520,7 @@ export function ReporteHistorial({ hook }: ReporteHistorialProps) {
             )}
           </div>
 
-          <ScrollArea className="flex-1 md:min-h-0" type="always">
+          <div className="flex-1 md:min-h-0 md:overflow-y-auto overscroll-contain">
             <div className="pr-1 pb-6 space-y-2">
               {novedadesFiltradas.length > 0 ? (
                 novedadesFiltradas.map((report) => {
@@ -487,7 +570,7 @@ export function ReporteHistorial({ hook }: ReporteHistorialProps) {
                               className="text-[10px] font-semibold gap-1 text-amber-700 dark:text-amber-400 border-amber-500/30 bg-amber-500/10"
                             >
                               <BarChart3 className="h-3 w-3" />
-                              Est. corregida
+                              Est. editada
                             </Badge>
                           )}
                         </div>
@@ -536,12 +619,12 @@ export function ReporteHistorial({ hook }: ReporteHistorialProps) {
                   <p className="empty-state-desc max-w-sm mt-1">
                     {hayFiltrosNovedades
                       ? 'Prueba cambiando el mes, año, plantilla o término de búsqueda.'
-                      : 'Cada novedad registrada y archivada al cerrar guardia quedará disponible aquí para consulta y corrección estadística.'}
+                      : 'Cada novedad registrada y archivada al cerrar guardia quedará disponible aquí para consulta y respaldo histórico.'}
                   </p>
                 </div>
               )}
             </div>
-          </ScrollArea>
+          </div>
         </div>
       )}
     </div>
