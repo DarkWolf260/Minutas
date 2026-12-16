@@ -82,6 +82,11 @@ function getExtraAllowedOrigins() {
     .filter(Boolean);
 }
 
+const PRODUCTION_ALLOWED_ORIGINS = new Set([
+  'https://minutas.vercel.app',
+  'https://minutas-phi.vercel.app',
+]);
+
 // Validación estricta de orígenes permitidos:
 // solo localhost/127.0.0.1, producción oficial exacta y orígenes explícitos en BOT_ALLOWED_ORIGINS.
 function isAllowedOrigin(origin) {
@@ -92,8 +97,8 @@ function isAllowedOrigin(origin) {
   // localhost o 127.0.0.1 con cualquier puerto y protocolo (http o https)
   if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(normalized)) return true;
 
-  // Dominio oficial de producción (nunca comodín *.vercel.app)
-  if (normalized === 'https://minutas.vercel.app') return true;
+  // Dominios oficiales exactos de producción (nunca comodín *.vercel.app)
+  if (PRODUCTION_ALLOWED_ORIGINS.has(normalized)) return true;
 
   // Orígenes adicionales explícitamente autorizados por el operador (ej. LAN o dominio propio)
   const extraOrigins = getExtraAllowedOrigins();

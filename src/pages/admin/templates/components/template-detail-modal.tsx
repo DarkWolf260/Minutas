@@ -4,6 +4,9 @@ import {
   RotateCcw,
   ClipboardCheck,
   BarChart3,
+  Pencil,
+  Settings2,
+  Trash2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -43,6 +46,9 @@ interface TemplateDetailModalProps {
   onOpenTemplateHistory: (templateId: string) => void;
   onSelectLog: (log: TemplateAuditLog) => void;
   onRequestRestore: (target: RestoreTargetPayload) => void;
+  onRequestHardDelete?: (template: AdminCloudTemplate) => void;
+  onEditBuilder?: (template: AdminCloudTemplate) => void;
+  onEditConfig?: (template: AdminCloudTemplate) => void;
 }
 
 export function TemplateDetailModal({
@@ -56,6 +62,9 @@ export function TemplateDetailModal({
   onOpenTemplateHistory,
   onSelectLog,
   onRequestRestore,
+  onRequestHardDelete,
+  onEditBuilder,
+  onEditConfig,
 }: TemplateDetailModalProps) {
   return (
     <Dialog open={!!template} onOpenChange={(o) => !o && onClose()}>
@@ -191,7 +200,39 @@ export function TemplateDetailModal({
               </div>
             </ScrollArea>
 
-            <DialogFooter className="p-4 px-6 bg-muted/20 border-t flex items-center justify-end gap-2">
+            <DialogFooter className="p-4 px-6 bg-muted/20 border-t flex flex-wrap items-center justify-end gap-2">
+              {!template._deleted && onEditConfig && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => onEditConfig(template)}
+                  className="rounded-xl font-semibold"
+                >
+                  <Settings2 className="h-4 w-4 mr-1.5" />
+                  Configurar
+                </Button>
+              )}
+              {!template._deleted && onEditBuilder && (
+                <Button
+                  type="button"
+                  onClick={() => onEditBuilder(template)}
+                  className="rounded-xl font-semibold"
+                >
+                  <Pencil className="h-4 w-4 mr-1.5" />
+                  Editar código
+                </Button>
+              )}
+              {template._deleted && onRequestHardDelete && (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  onClick={() => onRequestHardDelete(template)}
+                  className="rounded-xl font-semibold"
+                >
+                  <Trash2 className="h-4 w-4 mr-1.5" />
+                  Eliminar permanentemente
+                </Button>
+              )}
               {template._deleted && (
                 <Button
                   type="button"

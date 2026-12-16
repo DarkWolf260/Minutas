@@ -1,5 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { logger } from '@/lib/logger';
+import { generateId } from '@/lib/utils/id';
+import { triggerCloudSync } from '@/lib/db/replication';
 import type { Template } from '@/lib/types';
 
 export interface AdminCloudTemplate {
@@ -231,12 +233,200 @@ export async function restoreCloudTemplateVersion(
       newData: payload,
     });
 
+    triggerCloudSync();
+
     return { success: true };
   } catch (err: any) {
     logger.error('Failed to restore cloud template version', err);
     return {
       success: false,
       error: err?.message || 'No se pudo restaurar la plantilla en la nube.',
+    };
+  }
+}
+
+/**
+ * Creates or updates a global cloud template (`workspace_id = null`) directly from Admin Panel,
+ * logging the diff in `audit_logs` and triggering RxDB resync.
+ */
+export async function saveAdminCloudTemplate(
+  input: Partial<AdminCloudTemplate> & { name: string; content: string },
+  currentRow?: AdminCloudTemplate | null
+): Promise<{ success: boolean; template?: AdminCloudTemplate; error?: string }> {
+  const cleanName = input.name.trim();
+  if (!cleanName || !input.content) {
+    return { success: false, error: 'La plantilla debe tener nombre y contenido.' };
+  }
+
+  try {
+    const nowIso = new Date().toISOString();
+    const recordId = input.id || currentRow?.id || generateId('template');
+
+    const payload = {
+      id: recordId,
+      workspace_id: null,
+      name: cleanName,
+      content: input.content,
+      type: (input.type || currentRow?.type || 'normal') as 'normal' | 'relevante',
+      is_active:
+        input.is_active !== undefined
+          ? Boolean(input.is_active)
+          : currentRow?.is_active !== undefined
+            ? Boolean(currentRow.is_active)
+            : true,
+      statistics_category:
+        input.statistics_category !== undefined
+          ? input.statistics_category
+          : (currentRow?.statistics_category ?? null),
+      statistics_sub_categories:
+        input.statistics_sub_categories !== undefined
+          ? input.statistics_sub_categories
+          : (currentRow?.statistics_sub_categories ?? []),
+      statistics_rules:
+        input.statistics_rules !== undefined
+          ? input.statistics_rules
+          : (currentRow?.statistics_rules ?? []),
+      disable_main_stat_on_apoyo:
+        input.disable_main_stat_on_apoyo !== undefined
+          ? input.disable_main_stat_on_apoyo
+          : (currentRow?.disable_main_stat_on_apoyo ?? null),
+      disabled_sub_categories_on_apoyo:
+        input.disabled_sub_categories_on_apoyo !== undefined
+          ? input.disabled_sub_categories_on_apoyo
+          : (currentRow?.disabled_sub_categories_on_apoyo ?? []),
+      modified: nowIso,
+      _deleted: false,
+    };
+
+    const { data, error } = await supabase
+      .from('templates')
+      .upsert(payload, { onConflict: currentRow ? 'id' : 'name' })
+      .select(
+        'id, workspace_id, name, content, type, is_active, statistics_category, statistics_sub_categories, statistics_rules, disable_main_stat_on_apoyo, disabled_sub_categories_on_apoyo, modified, _deleted'
+      )
+      .single();
+
+    if (error) throw error;
+
+    const saved = normalizeTemplateRow(data || payload);
+
+    await recordTemplateAuditLog({
+      action: currentRow ? 'UPDATE' : 'INSERT',
+      recordId: saved.id,
+      oldData: currentRow || null,
+      newData: saved,
+    });
+
+    triggerCloudSync();
+
+    return { success: true, template: saved };
+  } catch (err: any) {
+    logger.error('Failed to save admin cloud template', err);
+    return {
+      success: false,
+      error: err?.message || 'No se pudo guardar la plantilla en la nube.',
+    };
+  }
+}
+
+/**
+ * Soft-deletes a cloud template (`_deleted = true`) from Admin Panel so it remains recoverable.
+ */
+export async function softDeleteAdminCloudTemplate(
+  target: AdminCloudTemplate
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const nowIso = new Date().toISOString();
+    const { error } = await supabase
+      .from('templates')
+      .update({ _deleted: true, modified: nowIso })
+      .eq('id', target.id);
+
+    if (error) throw error;
+
+    await recordTemplateAuditLog({
+      action: 'DELETE',
+      recordId: target.id,
+      oldData: target,
+      newData: { ...target, _deleted: true, modified: nowIso },
+    });
+
+    triggerCloudSync();
+
+    return { success: true };
+  } catch (err: any) {
+    logger.error('Failed to soft-delete admin cloud template', err);
+    return {
+      success: false,
+      error: err?.message || 'No se pudo eliminar la plantilla en la nube.',
+    };
+  }
+}
+
+/**
+ * Permanently deletes a cloud template row from Supabase `public.templates` (irreversible).
+ */
+export async function hardDeleteAdminCloudTemplate(
+  target: AdminCloudTemplate
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const { error } = await supabase
+      .from('templates')
+      .delete()
+      .eq('id', target.id);
+
+    if (error) throw error;
+
+    await recordTemplateAuditLog({
+      action: 'DELETE',
+      recordId: target.id,
+      oldData: target,
+      newData: null,
+    });
+
+    triggerCloudSync();
+
+    return { success: true };
+  } catch (err: any) {
+    logger.error('Failed to permanently delete admin cloud template', err);
+    return {
+      success: false,
+      error: err?.message || 'No se pudo eliminar permanentemente la plantilla.',
+    };
+  }
+}
+
+/**
+ * Toggles `is_active` on a cloud template directly from Admin Panel.
+ */
+export async function toggleAdminCloudTemplateActive(
+  target: AdminCloudTemplate
+): Promise<{ success: boolean; is_active?: boolean; error?: string }> {
+  const nextActive = !target.is_active;
+  try {
+    const nowIso = new Date().toISOString();
+    const { error } = await supabase
+      .from('templates')
+      .update({ is_active: nextActive, modified: nowIso })
+      .eq('id', target.id);
+
+    if (error) throw error;
+
+    await recordTemplateAuditLog({
+      action: 'UPDATE',
+      recordId: target.id,
+      oldData: target,
+      newData: { ...target, is_active: nextActive, modified: nowIso },
+    });
+
+    triggerCloudSync();
+
+    return { success: true, is_active: nextActive };
+  } catch (err: any) {
+    logger.error('Failed to toggle admin cloud template active flag', err);
+    return {
+      success: false,
+      error: err?.message || 'No se pudo actualizar el estado de la plantilla.',
     };
   }
 }

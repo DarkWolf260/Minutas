@@ -1,5 +1,5 @@
 import React from 'react';
-import { Upload, CloudDownload, FileText, AlertTriangle, Pencil, CloudUpload, Trash2, MoreVertical } from 'lucide-react';
+import { Upload, CloudDownload, Cloud, FileText, AlertTriangle, Trash2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -8,7 +8,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn, getTemplateIcon } from '@/lib/utils';
@@ -25,15 +24,11 @@ export interface PlantillasSidebarProps {
     | 'manejarClickSubirLocal'
     | 'inputArchivoRef'
     | 'manejarCambioArchivo'
-    | 'manejarClickEditarEnBuilder'
-    | 'estaAutenticado'
-    | 'isAdmin'
     | 'isCloud'
-    | 'manejarSubirANube'
-    | 'estaSubiendo'
     | 'manejarClickEliminar'
     | 'sincronizarDesdeNube'
     | 'estaSincronizando'
+    | 'setEsDialogOpenNube'
     | 'manejarDescargarTodasTXT'
     | 'manejarDescargarBackupJSON'
     | 'manejarDescargarPlantilla'
@@ -41,22 +36,18 @@ export interface PlantillasSidebarProps {
 }
 
 export const PlantillasSidebar = ({ hook }: PlantillasSidebarProps) => {
-  const { 
-    idPlantillaSeleccionada, 
-    setIdPlantillaSeleccionada, 
-    templates, 
+  const {
+    idPlantillaSeleccionada,
+    setIdPlantillaSeleccionada,
+    templates,
     manejarClickSubirLocal,
     inputArchivoRef,
     manejarCambioArchivo,
-    manejarClickEditarEnBuilder,
-    estaAutenticado,
-    isAdmin,
     isCloud,
-    manejarSubirANube,
-    estaSubiendo,
     manejarClickEliminar,
     sincronizarDesdeNube,
     estaSincronizando,
+    setEsDialogOpenNube,
     manejarDescargarTodasTXT,
     manejarDescargarBackupJSON,
     manejarDescargarPlantilla,
@@ -71,28 +62,54 @@ export const PlantillasSidebar = ({ hook }: PlantillasSidebarProps) => {
     >
       <CardHeader className="p-4 sm:p-6 shrink-0">
         <CardTitle>Plantillas</CardTitle>
-        <CardDescription>Sube y gestiona tus plantillas de reportes.</CardDescription>
+        <CardDescription>
+          {isCloud
+            ? 'Carga y consulta las plantillas disponibles en la nube.'
+            : 'Carga plantillas desde archivos locales o desde la nube.'}
+        </CardDescription>
       </CardHeader>
       <div className="p-4 pt-0 space-y-2 shrink-0">
         <div className="grid grid-cols-3 gap-1.5">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button className="w-full text-[11px] h-9 px-1.5" size="sm" disabled={isCloud && !isAdmin}>
-                <Upload className="mr-1 h-3.5 w-3.5 shrink-0" />
-                Subir...
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-48">
-              <DropdownMenuItem onClick={manejarClickSubirLocal} className="cursor-pointer">
-                <FileText className="mr-2 h-4 w-4" />
-                <span>Archivos .txt (Varios)</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={manejarClickSubirLocal} className="cursor-pointer">
-                <Upload className="mr-2 h-4 w-4" />
-                <span>Copia de seguridad (.json)</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {isCloud ? (
+            <Button
+              className="w-full text-[11px] h-9 px-1.5"
+              size="sm"
+              onClick={sincronizarDesdeNube}
+              disabled={estaSincronizando}
+            >
+              <RefreshCw className={cn('mr-1 h-3.5 w-3.5 shrink-0', estaSincronizando && 'animate-spin')} />
+              Sincronizar
+            </Button>
+          ) : (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button className="w-full text-[11px] h-9 px-1.5" size="sm">
+                  <Upload className="mr-1 h-3.5 w-3.5 shrink-0" />
+                  Cargar...
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-52">
+                <DropdownMenuItem onClick={manejarClickSubirLocal} className="cursor-pointer">
+                  <FileText className="mr-2 h-4 w-4" />
+                  <span>Archivos .txt (Varios)</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={manejarClickSubirLocal} className="cursor-pointer">
+                  <Upload className="mr-2 h-4 w-4" />
+                  <span>Copia de seguridad (.json)</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+
+          <Button
+            className="w-full text-[11px] h-9 px-1.5"
+            size="sm"
+            variant="secondary"
+            onClick={() => setEsDialogOpenNube(true)}
+          >
+            <Cloud className="mr-1 h-3.5 w-3.5 shrink-0" />
+            Catálogo
+          </Button>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -101,7 +118,7 @@ export const PlantillasSidebar = ({ hook }: PlantillasSidebarProps) => {
                 Descargar...
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="center" className="w-48">
+            <DropdownMenuContent align="end" className="w-48">
               <DropdownMenuItem onClick={manejarDescargarTodasTXT} className="cursor-pointer">
                 <FileText className="mr-2 h-4 w-4" />
                 <span>Individuales (.txt)</span>
@@ -112,27 +129,20 @@ export const PlantillasSidebar = ({ hook }: PlantillasSidebarProps) => {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-
-          <Button 
-            className="w-full text-[11px] h-9 px-1.5" 
-            size="sm" 
-            variant="secondary"
-            onClick={sincronizarDesdeNube}
-            disabled={estaSincronizando}
-          >
-            <CloudDownload className={cn("mr-1 h-3.5 w-3.5 shrink-0", estaSincronizando && "animate-spin")} />
-            Sincronizar
-          </Button>
         </div>
-        <input
-          type="file"
-          ref={inputArchivoRef}
-          onChange={manejarCambioArchivo}
-          className="hidden"
-          accept=".txt,.json"
-          multiple
-        />
+
+        {!isCloud && (
+          <input
+            type="file"
+            ref={inputArchivoRef}
+            onChange={manejarCambioArchivo}
+            className="hidden"
+            accept=".txt,.json"
+            multiple
+          />
+        )}
       </div>
+
       <div className="flex-1 min-h-0 w-full overflow-hidden">
         <ScrollArea className="h-full w-full overflow-hidden" type="always">
           <TooltipProvider>
@@ -167,8 +177,8 @@ export const PlantillasSidebar = ({ hook }: PlantillasSidebarProps) => {
                         );
                       })()}
                     </div>
-                    
-                    <div 
+
+                    <div
                       className="min-w-0 cursor-pointer overflow-hidden"
                       onClick={() => setIdPlantillaSeleccionada(template.id)}
                     >
@@ -184,23 +194,6 @@ export const PlantillasSidebar = ({ hook }: PlantillasSidebarProps) => {
                     </div>
 
                     <div className="flex items-center gap-0.5 shrink-0 justify-end">
-                      {!(isCloud && !isAdmin) && (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              className="text-muted-foreground hover:text-foreground"
-                              onClick={(e) => manejarClickEditarEnBuilder(e, template)}
-                              aria-label="Editar plantilla en Constructor"
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent><p>Editar plantilla (Constructor)</p></TooltipContent>
-                        </Tooltip>
-                      )}
-
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Button
@@ -216,64 +209,21 @@ export const PlantillasSidebar = ({ hook }: PlantillasSidebarProps) => {
                         <TooltipContent><p>Descargar (.txt)</p></TooltipContent>
                       </Tooltip>
 
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            className={cn(
-                              "transition-colors",
-                              estaAutenticado && isAdmin ? "text-primary hover:bg-primary/10" : "text-muted-foreground hover:text-foreground"
-                            )}
-                            onClick={(e) => manejarSubirANube(e, template)}
-                            disabled={estaSubiendo || !isAdmin}
-                            aria-label="Subir a la nube"
-                          >
-                            <CloudUpload className="h-3.5 w-3.5" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p>
-                            {!estaAutenticado 
-                              ? 'Inicia sesión para subir' 
-                              : !isAdmin 
-                                ? 'Solo los administradores pueden subir plantillas' 
-                                : 'Subir a la Comunidad'}
-                          </p>
-                        </TooltipContent>
-                      </Tooltip>
-                      
-                      {!(isCloud && !isAdmin) && (
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
+                      {!isCloud && (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
                             <Button
                               variant="ghost"
                               size="icon-sm"
-                              className="text-muted-foreground hover:text-foreground"
-                              onClick={(e) => e.stopPropagation()}
-                              aria-label="Más opciones"
+                              className="text-muted-foreground hover:text-destructive"
+                              onClick={(e) => manejarClickEliminar(e, template.id)}
+                              aria-label="Quitar plantilla local"
                             >
-                              <MoreVertical className="h-3.5 w-3.5" />
+                              <Trash2 className="h-3.5 w-3.5" />
                             </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-52">
-                            <DropdownMenuItem 
-                              className="cursor-pointer gap-2"
-                              onClick={(e) => manejarClickEditarEnBuilder(e, template)}
-                            >
-                              <FileText className="h-4 w-4 text-muted-foreground" />
-                              <span>Editar en Constructor</span>
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem 
-                              className="text-destructive focus:text-destructive focus:bg-destructive/10 cursor-pointer gap-2"
-                              onClick={(e: React.MouseEvent) => manejarClickEliminar(e, template.id)}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                              <span>Eliminar plantilla</span>
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                          </TooltipTrigger>
+                          <TooltipContent><p>Quitar de este dispositivo</p></TooltipContent>
+                        </Tooltip>
                       )}
                     </div>
                   </div>
@@ -284,9 +234,11 @@ export const PlantillasSidebar = ({ hook }: PlantillasSidebarProps) => {
                   <div className="empty-state-icon-box">
                     <FileText className="h-6 w-6 text-muted-foreground" />
                   </div>
-                  <h3 className="empty-state-title">Sin plantillas</h3>
+                  <h3 className="empty-state-title">Sin plantillas cargadas</h3>
                   <p className="empty-state-desc">
-                    No has subido ninguna plantilla de reporte todavía.
+                    {isCloud
+                      ? 'Pulsa "Sincronizar" o abre el "Catálogo" para cargar las plantillas desde la nube.'
+                      : 'Carga plantillas desde archivos locales o desde el Catálogo de la nube.'}
                   </p>
                 </div>
               )}

@@ -93,7 +93,8 @@ export class TemplateCloudService {
     db: any,
     currentWorkspace: string,
     cloudTemplate: CloudTemplate,
-    localTemplates: Template[]
+    localTemplates: Template[],
+    isCloud = false
   ): Promise<CloudDownloadResult> {
     if (!db || !currentWorkspace) {
       return { success: false, action: 'created', templateName: cloudTemplate.name, error: 'Base de datos no disponible' };
@@ -135,8 +136,8 @@ export class TemplateCloudService {
         return { success: true, action: 'updated', templateName: cloudTemplate.name };
       } else {
         const newTemplate: Template = {
-          id: generateId('template'),
-          workspace_id: currentWorkspace,
+          id: isCloud ? cloudTemplate.id : generateId('template'),
+          workspace_id: isCloud ? (cloudTemplate.workspace_id ?? null) : currentWorkspace,
           name: cloudTemplate.name,
           content: cloudTemplate.content,
           type: cloudTemplate.type || 'normal',
@@ -148,7 +149,7 @@ export class TemplateCloudService {
           disabled_sub_categories_on_apoyo: cloudTemplate.disabled_sub_categories_on_apoyo,
         };
 
-        await db.templates.insert(newTemplate);
+        await db.templates.upsert(newTemplate);
         return { success: true, action: 'created', templateName: cloudTemplate.name };
       }
     } catch (err: any) {
@@ -164,7 +165,8 @@ export class TemplateCloudService {
     db: any,
     currentWorkspace: string,
     cloudTemplates: CloudTemplate[],
-    localTemplates: Template[]
+    localTemplates: Template[],
+    isCloud = false
   ): Promise<CloudSyncResult> {
     if (!db || !currentWorkspace || cloudTemplates.length === 0) {
       return { success: true, count: 0 };
@@ -177,7 +179,7 @@ export class TemplateCloudService {
 
     let successCount = 0;
     for (const ct of cloudTemplates) {
-      const res = await this.downloadTemplate(db, currentWorkspace, ct, localTemplates);
+      const res = await this.downloadTemplate(db, currentWorkspace, ct, localTemplates, isCloud);
       if (res.success) {
         successCount++;
       }

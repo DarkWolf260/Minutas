@@ -71,7 +71,7 @@ export function CloudTemplatesDialog({ open, onOpenChange }: CloudTemplatesDialo
   }, [open, refetch]);
 
   const { templates: localTemplates } = useTemplates();
-  const { currentWorkspace } = useWorkspaceManager();
+  const { currentWorkspace, isCloud } = useWorkspaceManager();
   const [downloadingIds, setDownloadingIds] = useState<Set<string>>(new Set());
   const [isBulkDownloading, setIsBulkDownloading] = useState(false);
 
@@ -83,7 +83,7 @@ export function CloudTemplatesDialog({ open, onOpenChange }: CloudTemplatesDialo
     }
 
     try {
-      const res = await TemplateCloudService.downloadTemplate(db, currentWorkspace, cloudTemplate, localTemplates);
+      const res = await TemplateCloudService.downloadTemplate(db, currentWorkspace, cloudTemplate, localTemplates, isCloud);
       if (!silent) {
         if (res.success) {
           toast.success(
@@ -113,7 +113,7 @@ export function CloudTemplatesDialog({ open, onOpenChange }: CloudTemplatesDialo
     toast.info(`Iniciando descarga de ${cloudTemplates.length} plantillas...`);
 
     try {
-      const res = await TemplateCloudService.downloadBulk(db, currentWorkspace, cloudTemplates, localTemplates);
+      const res = await TemplateCloudService.downloadBulk(db, currentWorkspace, cloudTemplates, localTemplates, isCloud);
       if (res.success) {
         toast.success(`Se han procesado ${res.count} plantillas correctamente.`);
       } else {

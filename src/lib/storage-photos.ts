@@ -106,12 +106,23 @@ export async function resolveActivityImageUrl(
         return data.signedUrl;
       }
     } catch {
-      // Fallback to original URL if offline or signing fails
+      // Fallback below if offline or before private-bucket migration is applied
     } finally {
       inFlightSignRequests.delete(storagePath);
     }
 
-    return trimmed.startsWith('http') ? trimmed : '';
+    if (trimmed.startsWith('http')) {
+      return trimmed;
+    }
+
+    // Graceful fallback while `activity-images` is still public (prior to running the SQL migration):
+    // once the bucket is switched to `public = false`, this URL is rejected by Supabase Storage.
+    try {
+      const { data } = supabase.storage.from(ACTIVITY_IMAGES_BUCKET).getPublicUrl(storagePath);
+      return data?.publicUrl || '';
+    } catch {
+      return '';
+    }
   })();
 
   inFlightSignRequests.set(storagePath, promise);

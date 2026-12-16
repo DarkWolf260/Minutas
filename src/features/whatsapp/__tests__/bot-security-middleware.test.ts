@@ -81,11 +81,16 @@ describe('whatsapp-bot security middleware', () => {
     expect(prodRes.getHeader('access-control-allow-origin')).toBe('https://minutas.vercel.app');
     expect(next).toHaveBeenCalledTimes(1);
 
+    const prodPhiRes = createMockRes();
+    corsMiddleware({ method: 'GET', headers: { origin: 'https://minutas-phi.vercel.app' } }, prodPhiRes, next);
+    expect(prodPhiRes.getHeader('access-control-allow-origin')).toBe('https://minutas-phi.vercel.app');
+    expect(next).toHaveBeenCalledTimes(2);
+
     process.env.BOT_ALLOWED_ORIGINS = 'http://192.168.1.50:3000';
     const lanRes = createMockRes();
     corsMiddleware({ method: 'GET', headers: { origin: 'http://192.168.1.50:3000' } }, lanRes, next);
     expect(lanRes.getHeader('access-control-allow-origin')).toBe('http://192.168.1.50:3000');
-    expect(next).toHaveBeenCalledTimes(2);
+    expect(next).toHaveBeenCalledTimes(3);
   });
 
   it('authTokenMiddleware fails closed when unconfigured and enforces constant-time token match', () => {
