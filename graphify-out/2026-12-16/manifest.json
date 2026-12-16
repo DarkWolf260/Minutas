@@ -2787,8 +2787,8 @@
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\components\\template\\template-editor.tsx": {
-    "mtime": 1797369538.685545,
-    "ast_hash": "30519d0bb0a9d6cad0c9bc6eae987782",
+    "mtime": 1797447620.960917,
+    "ast_hash": "0405f6154b55a08d9107118e2857f931",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\components\\template\\template-syntax-editor.tsx": {
@@ -3272,23 +3272,23 @@
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\hooks\\reporte-final\\use-manual-novedades.ts": {
-    "mtime": 1779049234.889047,
-    "ast_hash": "5910c0522c57850e1648dd118a996acc",
+    "mtime": 1797446406.208672,
+    "ast_hash": "83369f5cfcf1bfbead0a314063a7d93d",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\hooks\\reporte-final\\use-reporte-final-generator.ts": {
-    "mtime": 1797384866.1932352,
-    "ast_hash": "7ee3c1d93c37d56fbdbae1975e94b744",
+    "mtime": 1797446406.605282,
+    "ast_hash": "0215864c5aeddf9065771eac61370b19",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\hooks\\reporte-final\\use-reporte-final-history.ts": {
-    "mtime": 1797369538.754862,
-    "ast_hash": "c27530a8c8dff82930db32e1a3c424f3",
+    "mtime": 1797446407.027993,
+    "ast_hash": "b66b6906a1a1584efc67c50b21e01aae",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\hooks\\reporte-final\\use-reporte-final-stats.ts": {
-    "mtime": 1797369538.7588656,
-    "ast_hash": "5bdf340b784bea2b640a582e249a3ab1",
+    "mtime": 1797446405.6536374,
+    "ast_hash": "90bd94f36c65301b02e88062dc6952cb",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\hooks\\reporte-final\\use-reporte-final.ts": {
@@ -3877,28 +3877,28 @@
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\pages\\reporte-final.tsx": {
-    "mtime": 1797369538.8628616,
-    "ast_hash": "929787677351a674db2d7a7bf39b539d",
+    "mtime": 1797446491.213916,
+    "ast_hash": "f3fa68e5b76f65d9120282b40aeb2f52",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\pages\\reporte-final\\components\\reporte-generar.tsx": {
-    "mtime": 1797369538.865862,
-    "ast_hash": "dbaf556d7bbb1ded8051f3c3972bbf5e",
+    "mtime": 1797446492.163251,
+    "ast_hash": "63a3060b48c064e125465eb0147c7676",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\pages\\reporte-final\\components\\reporte-header.tsx": {
-    "mtime": 1793213842.0342946,
-    "ast_hash": "031e43961475e1ea8f0397f6b3f4ed85",
+    "mtime": 1797446491.7130048,
+    "ast_hash": "576d1867cad1621121f6c254d92ec45c",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\pages\\reporte-final\\components\\reporte-historial.tsx": {
-    "mtime": 1797369538.866862,
-    "ast_hash": "61dc16ab2ec3a74bda365714ade7aaf3",
+    "mtime": 1797446613.8118868,
+    "ast_hash": "81dc5687809187d59c1ecbf55d2b8c4a",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\pages\\reporte-final\\components\\reporte-modals.tsx": {
-    "mtime": 1797369538.8678615,
-    "ast_hash": "2261f4d26a6e02dacef87622798e87af",
+    "mtime": 1797446614.2599947,
+    "ast_hash": "73aea31adea1d3ca23f2edb04ea562c4",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\pages\\settings\\about.tsx": {
@@ -4672,13 +4672,13 @@
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\pages\\admin\\templates\\index.tsx": {
-    "mtime": 1797382416.5641625,
-    "ast_hash": "8f859c87a4672d145801cda2dcd3c05c",
+    "mtime": 1797447562.2844026,
+    "ast_hash": "5e3f94c934e480f9ba9155a472e4a2a7",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\pages\\reporte-final\\components\\archived-report-modal.tsx": {
-    "mtime": 1797371125.6944718,
-    "ast_hash": "7eedf232e27a14dc4d4bc38576f01074",
+    "mtime": 1797446614.6955442,
+    "ast_hash": "36967754622b8fceed376c5d9edfa757",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\supabase\\migrations\\20261212010000_security_sync_indexes.sql": {

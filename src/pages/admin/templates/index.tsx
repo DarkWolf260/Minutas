@@ -407,9 +407,9 @@ export default function AdminTemplatesPage() {
     }
   };
 
-  const handleSaveConfiguredTemplate = async (updated: Template) => {
+  const handleSaveConfiguredTemplate = async (updated: Template): Promise<boolean> => {
     const current = templates.find((t) => t.id === updated.id) || configuringTemplate;
-    if (!current) return;
+    if (!current) return false;
     setIsMutating(true);
     try {
       const res = await saveAdminCloudTemplate(
@@ -426,8 +426,10 @@ export default function AdminTemplatesPage() {
         setConfiguringTemplate(res.template);
         toast.success(`Configuración de "${res.template.name}" guardada en la nube.`);
         await loadData();
+        return true;
       } else {
         toast.error(res.error || 'No se pudo guardar la configuración en la nube.');
+        return false;
       }
     } finally {
       setIsMutating(false);

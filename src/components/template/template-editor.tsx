@@ -7,10 +7,12 @@ import type {
   TemplateConfig,
   FieldConfig,
   TextModifier,
+  StatisticRule,
 } from '@/lib/types';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import {
   Select,
   SelectContent,
@@ -24,10 +26,26 @@ import { parseTemplate } from '@/lib/template-parser';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { STATISTICS_SECTIONS } from '@/lib/constants/statistics';
-import { BarChart3, Settings2, Plus, Trash2, ChevronDown, Save, Search, Check, X, Copy, FileText } from 'lucide-react';
+import {
+  BarChart3,
+  Settings2,
+  Plus,
+  Trash2,
+  ChevronDown,
+  ChevronRight,
+  Save,
+  Search,
+  Check,
+  X,
+  Copy,
+  FileText,
+  ArrowRight,
+  Loader2,
+  ChevronsUpDown,
+} from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { ConfirmDialog } from '@/components/ui/custom/confirm-dialog';
 import { cn, normalizeString } from '@/lib/utils';
-import type { StatisticRule } from '@/lib/types';
 import { Switch } from '@/components/ui/switch';
 
 const initialConfig: TemplateConfig = {
@@ -37,514 +55,770 @@ const initialConfig: TemplateConfig = {
 };
 
 const OPERATORS = [
-  { value: '=', label: '=' },
-  { value: '!=', label: '!=' },
-  { value: 'filled', label: 'Lleno' },
-  { value: 'empty', label: 'Vacío' },
-  { value: 'not_empty', label: 'No Vacío' },
-  { value: 'contains', label: 'Contiene' },
-  { value: 'not_contains', label: 'No Contiene' },
-  { value: 'starts_with', label: 'Empieza con' },
-  { value: 'ends_with', label: 'Termina con' },
-  { value: 'extract_value', label: 'Extraer num' },
-  { value: '>', label: 'Mayor que' },
-  { value: '<', label: 'Menor que' },
-  { value: '>=', label: 'Mayor/igual' },
-  { value: '<=', label: 'Menor/igual' }
+  { value: '=', label: 'Es igual a (=)', shortLabel: '=' },
+  { value: '!=', label: 'Es distinto de (!=)', shortLabel: '≠' },
+  { value: 'filled', label: 'Está lleno', shortLabel: 'está lleno' },
+  { value: 'empty', label: 'Está vacío', shortLabel: 'está vacío' },
+  { value: 'not_empty', label: 'No está vacío', shortLabel: 'no está vacío' },
+  { value: 'contains', label: 'Contiene', shortLabel: 'contiene' },
+  { value: 'not_contains', label: 'No contiene', shortLabel: 'no contiene' },
+  { value: 'starts_with', label: 'Empieza con', shortLabel: 'empieza con' },
+  { value: 'ends_with', label: 'Termina con', shortLabel: 'termina con' },
+  { value: 'extract_value', label: 'Extraer número', shortLabel: 'extraer núm.' },
+  { value: '>', label: 'Mayor que (>)', shortLabel: '>' },
+  { value: '<', label: 'Menor que (<)', shortLabel: '<' },
+  { value: '>=', label: 'Mayor o igual (>=)', shortLabel: '≥' },
+  { value: '<=', label: 'Menor o igual (<=)', shortLabel: '≤' },
 ] as const;
 
+const VALUELESS_OPERATORS = new Set(['filled', 'empty', 'not_empty', 'extract_value']);
+
+function operatorNeedsValue(operator?: string | null): boolean {
+  return !VALUELESS_OPERATORS.has(operator || '=');
+}
+
+function getOperatorShortLabel(operator?: string | null): string {
+  const op = OPERATORS.find((o) => o.value === (operator || '='));
+  return op?.shortLabel ?? (operator || '=');
+}
+
+function splitCategoryLabel(fullLabel: string): { code: string; name: string } {
+  const match = fullLabel.trim().match(/^([\d.]+)\s+(.+)$/);
+  if (match && match[1] && match[2]) {
+    return { code: match[1], name: match[2] };
+  }
+  return { code: '', name: fullLabel };
+}
+
 // Searchable Category Selector Component
-const SearchableCategorySelector = React.memo(({
-  value,
-  onSelect,
-  placeholder = "Selecciona una categoría...",
-  className = "",
-  customTrigger,
-  disabled = false
-}: {
-  value: string;
-  onSelect: (val: string) => void;
-  placeholder?: string;
-  className?: string;
-  customTrigger?: React.ReactNode;
-  disabled?: boolean;
-}) => {
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
+const SearchableCategorySelector = React.memo(
+  ({
+    value,
+    onSelect,
+    placeholder = 'Selecciona una categoría...',
+    className = '',
+    customTrigger,
+    disabled = false,
+    allowNone = true,
+  }: {
+    value: string;
+    onSelect: (val: string) => void;
+    placeholder?: string;
+    className?: string;
+    customTrigger?: React.ReactNode;
+    disabled?: boolean;
+    allowNone?: boolean;
+  }) => {
+    const [open, setOpen] = useState(false);
+    const [search, setSearch] = useState('');
 
-  const filteredOptions = useMemo(() => {
-    const all = STATISTICS_SECTIONS;
-    const lowerSearch = normalizeString(search);
-    if (!lowerSearch) return all;
+    useEffect(() => {
+      if (!open) setSearch('');
+    }, [open]);
 
-    return all.map((section: any) => ({
-      ...section,
-      items: (section.items || []).filter((item: any) =>
-        normalizeString(item.label).includes(lowerSearch) ||
-        normalizeString(item.code).includes(lowerSearch)
-      )
-    })).filter((section: any) => section.items.length > 0);
-  }, [search]);
+    const filteredOptions = useMemo(() => {
+      const lowerSearch = normalizeString(search);
+      if (!lowerSearch) return STATISTICS_SECTIONS;
 
-  return (
-    <Popover open={open} onOpenChange={disabled ? undefined : setOpen}>
-      <PopoverTrigger asChild>
-        {customTrigger || (
+      return STATISTICS_SECTIONS.map((section) => ({
+        ...section,
+        items: section.items.filter(
+          (item) =>
+            normalizeString(item.label).includes(lowerSearch) ||
+            normalizeString(item.code).includes(lowerSearch) ||
+            normalizeString(section.title).includes(lowerSearch)
+        ),
+      })).filter((section) => section.items.length > 0);
+    }, [search]);
+
+    return (
+      <Popover open={open} onOpenChange={disabled ? undefined : setOpen}>
+        <PopoverTrigger asChild>
+          {customTrigger || (
+            <Button
+              type="button"
+              variant="outline"
+              role="combobox"
+              aria-expanded={open}
+              disabled={disabled}
+              className={cn(
+                'w-full justify-between text-left font-normal h-9 text-xs rounded-lg bg-background',
+                className,
+                value === 'none' && 'text-muted-foreground'
+              )}
+            >
+              <span className="truncate">{value === 'none' ? placeholder : value}</span>
+              <ChevronDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
+            </Button>
+          )}
+        </PopoverTrigger>
+        <PopoverContent className="w-[320px] sm:w-[400px] p-0" align="start">
+          <div className="flex items-center border-b px-3">
+            <Search className="mr-2 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+            <input
+              className="flex h-9 w-full bg-transparent py-2 text-xs outline-none placeholder:text-muted-foreground"
+              placeholder="Buscar categoría por código o nombre..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            {search && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-5 w-5 rounded-full"
+                onClick={() => setSearch('')}
+                aria-label="Limpiar búsqueda"
+              >
+                <X className="h-3 w-3" />
+              </Button>
+            )}
+          </div>
+          <ScrollArea className="h-[280px]">
+            <div className="p-1.5 space-y-2">
+              {allowNone && (
+                <button
+                  type="button"
+                  className={cn(
+                    'relative flex w-full cursor-pointer select-none items-center rounded-md py-1.5 pl-7 pr-2 text-xs text-left outline-none hover:bg-accent hover:text-accent-foreground',
+                    value === 'none' && 'bg-accent/60 text-accent-foreground font-medium'
+                  )}
+                  onClick={() => {
+                    onSelect('none');
+                    setOpen(false);
+                  }}
+                >
+                  {value === 'none' && (
+                    <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
+                      <Check className="h-3.5 w-3.5" />
+                    </span>
+                  )}
+                  Ninguna (sin categoría por defecto)
+                </button>
+              )}
+
+              {filteredOptions.length === 0 ? (
+                <div className="py-6 text-center text-xs text-muted-foreground">
+                  No se encontraron categorías.
+                </div>
+              ) : (
+                filteredOptions.map((section) => (
+                  <div key={section.title} className="space-y-0.5">
+                    <div className="px-2 py-1 text-[11px] font-medium text-muted-foreground bg-muted/40 rounded-md">
+                      {section.title}
+                    </div>
+                    {section.items.map((item) => {
+                      const fullLabel = `${item.code} ${item.label}`;
+                      const isSelected = value === fullLabel;
+                      return (
+                        <button
+                          key={item.code}
+                          type="button"
+                          className={cn(
+                            'relative flex w-full cursor-pointer select-none items-center rounded-md py-1.5 pl-7 pr-2 text-xs text-left outline-none hover:bg-accent hover:text-accent-foreground',
+                            isSelected && 'bg-accent text-accent-foreground font-medium'
+                          )}
+                          onClick={() => {
+                            onSelect(fullLabel);
+                            setOpen(false);
+                          }}
+                        >
+                          {isSelected && (
+                            <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
+                              <Check className="h-3.5 w-3.5" />
+                            </span>
+                          )}
+                          <span className="font-mono text-[11px] text-muted-foreground mr-2 shrink-0">
+                            {item.code}
+                          </span>
+                          <span className="truncate">{item.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))
+              )}
+            </div>
+          </ScrollArea>
+        </PopoverContent>
+      </Popover>
+    );
+  }
+);
+SearchableCategorySelector.displayName = 'SearchableCategorySelector';
+
+// Searchable Field Selector Component
+const SearchableFieldSelector = React.memo(
+  ({
+    value,
+    fields,
+    onSelect,
+    disabled = false,
+  }: {
+    value: string;
+    fields: string[];
+    onSelect: (val: string) => void;
+    disabled?: boolean;
+  }) => {
+    const [open, setOpen] = useState(false);
+    const [search, setSearch] = useState('');
+
+    useEffect(() => {
+      if (!open) setSearch('');
+    }, [open]);
+
+    const filteredFields = useMemo(() => {
+      const q = normalizeString(search);
+      if (!q) return fields;
+      return fields.filter((f) => normalizeString(f).includes(q));
+    }, [fields, search]);
+
+    return (
+      <Popover open={open} onOpenChange={disabled ? undefined : setOpen}>
+        <PopoverTrigger asChild>
           <Button
+            type="button"
             variant="outline"
             role="combobox"
             aria-expanded={open}
             disabled={disabled}
-            className={cn("w-full justify-between text-left font-normal truncate", className, value === 'none' && "text-muted-foreground")}
+            className={cn(
+              'h-8 w-full justify-between text-left text-xs font-normal rounded-lg bg-background px-2.5',
+              !value && 'text-muted-foreground'
+            )}
           >
-            {value === 'none' ? placeholder : value}
-            <ChevronDown className="ml-2 h-3 w-3 shrink-0 opacity-50" />
+            <span className="truncate">{value || 'Campo...'}</span>
+            <ChevronDown className="ml-1.5 h-3.5 w-3.5 shrink-0 opacity-50" />
           </Button>
-        )}
-      </PopoverTrigger>
-      <PopoverContent className="w-[300px] sm:w-[400px] p-0" align="start">
-        <div className="flex items-center border-b px-3">
-          <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
-          <input
-            className="flex h-10 w-full rounded-md bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
-            placeholder="Buscar categoría..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          {search && (
-            <Button variant="ghost" size="icon" className="h-6 w-6 rounded-full" onClick={() => setSearch("")}>
-              <X className="h-3 w-3" />
-            </Button>
-          )}
-        </div>
-        <ScrollArea className="h-[300px]">
-          <div className="p-2 space-y-3">
-            <div
-              className={cn(
-                "relative flex w-full cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none hover:bg-accent hover:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-                value === 'none' && "bg-accent/50 text-accent-foreground font-medium"
-              )}
-              onClick={() => {
-                onSelect('none');
-                setOpen(false);
-              }}
-            >
-              {value === 'none' && (
-                <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
-                  <Check className="h-4 w-4" />
-                </span>
-              )}
-              Ninguna (Ignorar)
-            </div>
-
-            {filteredOptions.length === 0 ? (
-              <div className="py-6 text-center text-sm text-muted-foreground">
-                No se encontraron categorías.
-              </div>
-            ) : (
-              filteredOptions.map((section: any) => (
-                <div key={section.title} className="space-y-1">
-                  <div className="px-2 py-1.5 text-xs font-semibold text-primary uppercase bg-primary/5 rounded-sm">
-                    {section.title}
-                  </div>
-                  {section.items.map((item: any) => {
-                    const fullLabel = `${item.code} ${item.label}`;
-                    const isSelected = value === fullLabel;
-                    return (
-                      <div
-                        key={item.code}
-                        className={cn(
-                          "relative flex w-full cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none hover:bg-accent hover:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-                          isSelected && "bg-accent text-accent-foreground font-medium"
-                        )}
-                        onClick={() => {
-                          onSelect(fullLabel);
-                          setOpen(false);
-                        }}
-                      >
-                        {isSelected && (
-                          <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
-                            <Check className="h-4 w-4" />
-                          </span>
-                        )}
-                        <span className="font-mono text-xs opacity-70 mr-2">{item.code}</span>
-                        <span className="truncate">{item.label}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              ))
+        </PopoverTrigger>
+        <PopoverContent className="w-[280px] sm:w-[340px] p-0" align="start">
+          <div className="flex items-center border-b px-3">
+            <Search className="mr-2 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+            <input
+              className="flex h-9 w-full bg-transparent py-2 text-xs outline-none placeholder:text-muted-foreground"
+              placeholder="Buscar campo..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            {search && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-5 w-5 rounded-full"
+                onClick={() => setSearch('')}
+                aria-label="Limpiar búsqueda"
+              >
+                <X className="h-3 w-3" />
+              </Button>
             )}
           </div>
-        </ScrollArea>
-      </PopoverContent>
-    </Popover>
-  );
-});
-SearchableCategorySelector.displayName = 'SearchableCategorySelector';
+          <ScrollArea className="max-h-[240px]">
+            <div className="p-1.5 space-y-0.5">
+              {filteredFields.length === 0 ? (
+                <div className="py-5 text-center text-xs text-muted-foreground">
+                  No hay campos que coincidan.
+                </div>
+              ) : (
+                filteredFields.map((field) => {
+                  const isSelected = value === field;
+                  return (
+                    <button
+                      key={field}
+                      type="button"
+                      className={cn(
+                        'relative flex w-full cursor-pointer select-none items-center rounded-md py-1.5 pl-7 pr-2 text-xs text-left hover:bg-accent hover:text-accent-foreground',
+                        isSelected && 'bg-accent text-accent-foreground font-medium'
+                      )}
+                      onClick={() => {
+                        onSelect(field);
+                        setOpen(false);
+                      }}
+                    >
+                      {isSelected && (
+                        <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
+                          <Check className="h-3.5 w-3.5" />
+                        </span>
+                      )}
+                      <span className="truncate">{field}</span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </ScrollArea>
+        </PopoverContent>
+      </Popover>
+    );
+  }
+);
+SearchableFieldSelector.displayName = 'SearchableFieldSelector';
 
-// Debounced Input Component to prevent keystroke lag in complex forms
-const DebouncedInput = ({
-  value,
-  onChange,
-  placeholder,
-  disabled,
-  className,
-  ...props
-}: {
-  value: string;
-  onChange: (val: string) => void;
-  placeholder?: string;
-  disabled?: boolean;
-  className?: string;
-  [key: string]: any;
-}) => {
-  const [localValue, setLocalValue] = useState(value || '');
+// Compact Collapsible Rule Card
+const RuleEditorCard = React.memo(
+  ({
+    id,
+    rule,
+    index,
+    isExpanded,
+    onToggleExpand,
+    availableFields,
+    localConfig,
+    isReadOnly,
+    onUpdate,
+    onDuplicate,
+    onDelete,
+  }: {
+    id: string;
+    rule: StatisticRule;
+    index: number;
+    isExpanded: boolean;
+    onToggleExpand: (id: string) => void;
+    availableFields: string[];
+    localConfig: TemplateConfig;
+    isReadOnly: boolean;
+    onUpdate: (id: string, updatedFields: Partial<StatisticRule>) => void;
+    onDuplicate: (id: string) => void;
+    onDelete: (id: string) => void;
+  }) => {
+    const currentCategories = rule.categories || (rule.category ? [rule.category] : []);
+    const extraConditionsCount =
+      (rule.conditions?.length || 0) + (rule.or_conditions?.length || 0);
+    const needsVal = operatorNeedsValue(rule.operator);
+    const isIncomplete = !rule.field_id || currentCategories.length === 0;
 
-  useEffect(() => {
-    setLocalValue(value || '');
-  }, [value]);
+    const renderConditionRow = (
+      cond: { field_id?: string | null; operator?: string | null; condition?: string | null },
+      onChange: (field: string, val: string) => void,
+      prefix: React.ReactNode,
+      onRemove?: () => void
+    ) => {
+      const showValue = operatorNeedsValue(cond.operator);
+      const fieldConfig = cond.field_id ? localConfig.fields[cond.field_id] : undefined;
+      const isDropdown = fieldConfig?.type === 'dropdown';
+      const options = fieldConfig?.snippet_options || [];
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (localValue !== (value || '')) {
-        onChange(localValue);
-      }
-    }, 150);
-    return () => clearTimeout(timer);
-  }, [localValue, onChange, value]);
+      return (
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+          <div className="flex items-center justify-between sm:w-14 shrink-0">
+            {prefix}
+            {onRemove && !isReadOnly && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="sm:hidden h-6 w-6 text-muted-foreground hover:text-destructive"
+                onClick={onRemove}
+                aria-label="Eliminar condición"
+              >
+                <X className="h-3.5 w-3.5" />
+              </Button>
+            )}
+          </div>
 
-  return (
-    <Input
-      className={className}
-      placeholder={placeholder}
-      value={localValue}
-      onChange={(e) => setLocalValue(e.target.value)}
-      disabled={disabled}
-      {...props}
-    />
-  );
-};
+          <div className="flex-1 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center min-w-0">
+            <div className={cn(showValue ? 'sm:col-span-5' : 'sm:col-span-7')}>
+              <SearchableFieldSelector
+                value={cond.field_id || ''}
+                fields={availableFields}
+                onSelect={(val) => onChange('field_id', val)}
+                disabled={isReadOnly}
+              />
+            </div>
 
-// Memoized Rule Editor Card Component to prevent unnecessary re-renders of other cards
-const RuleEditorCard = React.memo(({
-  id,
-  rule,
-  index,
-  availableFields,
-  localConfig,
-  isReadOnly,
-  onUpdate,
-  onDuplicate,
-  onDelete,
-}: {
-  id: string;
-  rule: StatisticRule;
-  index: number;
-  availableFields: string[];
-  localConfig: TemplateConfig;
-  isReadOnly: boolean;
-  onUpdate: (id: string, updatedFields: Partial<StatisticRule>) => void;
-  onDuplicate: (id: string) => void;
-  onDelete: (id: string) => void;
-}) => {
-  const renderConditionInputs = (cond: any, onChange: (field: string, val: any) => void) => {
-    const hasValue = cond.operator !== 'empty' && cond.operator !== 'not_empty' && cond.operator !== 'extract_value';
-    return (
-      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 w-full items-center">
-        <div className={cn("sm:col-span-6", !hasValue && "sm:col-span-8")}>
-          <Select
-            value={cond.field_id || ''}
-            onValueChange={(val) => onChange('field_id', val)}
-            disabled={isReadOnly}
-          >
-            <SelectTrigger className="h-8 text-[10px] w-full bg-background border-muted shadow-sm rounded-lg" disabled={isReadOnly}>
-              <SelectValue placeholder="Campo" />
-            </SelectTrigger>
-            <SelectContent>
-              {availableFields.map((f) => (
-                <SelectItem key={f} value={f} className="text-xs">
-                  {f}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+            <div className={cn(showValue ? 'sm:col-span-3' : 'sm:col-span-5')}>
+              <Select
+                value={cond.operator || '='}
+                onValueChange={(val) => onChange('operator', val)}
+                disabled={isReadOnly}
+              >
+                <SelectTrigger
+                  className="h-8 w-full text-xs px-2.5 bg-background rounded-lg"
+                  disabled={isReadOnly}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {OPERATORS.map((op) => (
+                    <SelectItem key={op.value} value={op.value} className="text-xs">
+                      {op.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
 
-        <div className={cn("sm:col-span-3", !hasValue && "sm:col-span-4")}>
-          <Select
-            value={cond.operator || '='}
-            onValueChange={(val) => onChange('operator', val)}
-            disabled={isReadOnly}
-          >
-            <SelectTrigger className="h-8 w-full text-[10px] px-2 bg-background border-muted shadow-sm font-mono rounded-lg" disabled={isReadOnly}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {OPERATORS.map(op => (
-                <SelectItem key={op.value} value={op.value} className="text-xs">{op.label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        {hasValue && (
-          <div className="sm:col-span-3">
-            {(() => {
-              const fieldConfig = cond.field_id ? localConfig.fields[cond.field_id] : undefined;
-              const isDropdown = fieldConfig?.type === 'dropdown';
-              const options = fieldConfig?.snippet_options || [];
-
-              if (isDropdown && options.length > 0) {
-                return (
+            {showValue && (
+              <div className="sm:col-span-4">
+                {isDropdown && options.length > 0 ? (
                   <Select
                     value={cond.condition || ''}
                     onValueChange={(val) => onChange('condition', val)}
                     disabled={isReadOnly}
                   >
-                    <SelectTrigger className="h-8 text-[10px] w-full bg-background border-muted shadow-sm rounded-lg" disabled={isReadOnly}>
+                    <SelectTrigger
+                      className="h-8 text-xs w-full bg-background rounded-lg"
+                      disabled={isReadOnly}
+                    >
                       <SelectValue placeholder="Valor..." />
                     </SelectTrigger>
                     <SelectContent>
-                      {options.map((opt: any) => (
+                      {options.map((opt) => (
                         <SelectItem key={opt.id} value={opt.label || ''} className="text-xs">
                           {opt.label}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
-                );
-              }
+                ) : (
+                  <Input
+                    className="h-8 text-xs w-full bg-background rounded-lg"
+                    placeholder="Valor..."
+                    value={cond.condition || ''}
+                    onChange={(e) => onChange('condition', e.target.value)}
+                    disabled={isReadOnly}
+                  />
+                )}
+              </div>
+            )}
+          </div>
 
-              return (
-                <DebouncedInput
-                  className="h-8 text-[10px] w-full bg-background border-muted shadow-sm rounded-lg"
-                  placeholder="Valor..."
-                  value={cond.condition || ''}
-                  onChange={(val) => onChange('condition', val)}
-                  disabled={isReadOnly}
-                />
-              );
-            })()}
+          {onRemove && !isReadOnly ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              className="hidden sm:inline-flex h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0"
+              onClick={onRemove}
+              aria-label="Eliminar condición"
+              title="Eliminar condición"
+            >
+              <X className="h-3.5 w-3.5" />
+            </Button>
+          ) : (
+            !isReadOnly && extraConditionsCount > 0 && <div className="hidden sm:block w-7 shrink-0" />
+          )}
+        </div>
+      );
+    };
+
+    return (
+      <div
+        className={cn(
+          'rounded-xl border bg-card transition-colors',
+          isExpanded ? 'border-primary/40 shadow-2xs' : 'border-border/75 hover:border-border'
+        )}
+      >
+        {/* Summary Header Row */}
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => onToggleExpand(id)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onToggleExpand(id);
+            }
+          }}
+          className="flex items-center gap-2 px-3 py-2 cursor-pointer select-none"
+        >
+          <span className="text-muted-foreground shrink-0">
+            {isExpanded ? (
+              <ChevronDown className="h-4 w-4" />
+            ) : (
+              <ChevronRight className="h-4 w-4" />
+            )}
+          </span>
+
+          <span className="text-xs font-mono tabular-nums text-muted-foreground shrink-0 w-6">
+            #{index + 1}
+          </span>
+
+          <div className="flex-1 min-w-0 flex flex-wrap items-center gap-1.5 text-xs">
+            {rule.field_id ? (
+              <>
+                <span className="text-muted-foreground">Si</span>
+                <span className="font-medium text-foreground bg-muted/60 px-1.5 py-0.5 rounded-md truncate max-w-[200px]">
+                  {rule.field_id}
+                </span>
+                <span className="font-mono text-muted-foreground">
+                  {getOperatorShortLabel(rule.operator)}
+                </span>
+                {needsVal && (
+                  <span className="font-medium text-foreground truncate max-w-[160px]">
+                    {rule.condition ? `«${rule.condition}»` : '(vacío)'}
+                  </span>
+                )}
+                {extraConditionsCount > 0 && (
+                  <Badge variant="secondary" className="text-[11px] font-mono tabular-nums px-1.5 py-0">
+                    +{extraConditionsCount}
+                  </Badge>
+                )}
+              </>
+            ) : (
+              <span className="text-muted-foreground">Condición sin configurar</span>
+            )}
+
+            <ArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0 mx-0.5" />
+
+            {currentCategories.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-1 min-w-0">
+                {currentCategories.slice(0, 2).map((cat) => {
+                  const { code, name } = splitCategoryLabel(cat);
+                  return (
+                    <Badge
+                      key={cat}
+                      variant="outline"
+                      className="text-[11px] font-normal py-0 px-2 border-primary/25 bg-primary/5 text-foreground max-w-[240px]"
+                    >
+                      {code && (
+                        <span className="font-mono text-primary mr-1 shrink-0">{code}</span>
+                      )}
+                      <span className="truncate">{name}</span>
+                    </Badge>
+                  );
+                })}
+                {currentCategories.length > 2 && (
+                  <Badge variant="secondary" className="text-[11px] font-mono tabular-nums py-0 px-1.5">
+                    +{currentCategories.length - 2}
+                  </Badge>
+                )}
+              </div>
+            ) : (
+              <Badge
+                variant="outline"
+                className="text-[11px] font-normal py-0 px-2 text-amber-700 dark:text-amber-400 border-amber-500/30 bg-amber-500/5"
+              >
+                Sin categoría
+              </Badge>
+            )}
+
+            {rule.disable_on_apoyo && (
+              <Badge variant="secondary" className="text-[11px] font-normal py-0 px-1.5 text-muted-foreground">
+                Omitir apoyo
+              </Badge>
+            )}
+
+            {isIncomplete && !isExpanded && (
+              <span className="h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0" title="Regla incompleta" />
+            )}
+          </div>
+
+          {!isReadOnly && (
+            <div
+              className="flex items-center gap-0.5 shrink-0"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="text-muted-foreground hover:text-foreground"
+                onClick={() => onDuplicate(id)}
+                title="Duplicar regla"
+                aria-label="Duplicar regla"
+              >
+                <Copy className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                onClick={() => onDelete(id)}
+                title="Eliminar regla"
+                aria-label="Eliminar regla"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          )}
+        </div>
+
+        {/* Compact Expanded Editor */}
+        {isExpanded && (
+          <div className="border-t border-border/60 px-3.5 py-3 space-y-2.5 bg-muted/15">
+            {/* Primary + secondary conditions aligned on a single grid */}
+            <div className="space-y-2">
+              {renderConditionRow(
+                rule,
+                (field, val) => onUpdate(id, { [field]: val }),
+                <span className="text-xs font-medium text-primary">Si</span>
+              )}
+
+              {rule.conditions?.map((secCond, cIdx) => (
+                <React.Fragment key={`and-${cIdx}`}>
+                  {renderConditionRow(
+                    secCond,
+                    (field, val) => {
+                      const next = [...(rule.conditions || [])];
+                      next[cIdx] = { ...next[cIdx], [field]: val };
+                      onUpdate(id, { conditions: next });
+                    },
+                    <span className="text-xs font-medium text-primary/80">Y</span>,
+                    () => {
+                      const next = [...(rule.conditions || [])];
+                      next.splice(cIdx, 1);
+                      onUpdate(id, { conditions: next });
+                    }
+                  )}
+                </React.Fragment>
+              ))}
+
+              {rule.or_conditions?.map((orCond, cIdx) => (
+                <React.Fragment key={`or-${cIdx}`}>
+                  {renderConditionRow(
+                    orCond,
+                    (field, val) => {
+                      const next = [...(rule.or_conditions || [])];
+                      next[cIdx] = { ...next[cIdx], [field]: val };
+                      onUpdate(id, { or_conditions: next });
+                    },
+                    <span className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                      O
+                    </span>,
+                    () => {
+                      const next = [...(rule.or_conditions || [])];
+                      next.splice(cIdx, 1);
+                      onUpdate(id, { or_conditions: next });
+                    }
+                  )}
+                </React.Fragment>
+              ))}
+
+              {!isReadOnly && (
+                <div className="flex items-center gap-1.5 sm:pl-16 pt-0.5">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 px-2 text-[11px] font-medium text-muted-foreground hover:text-foreground rounded-md border border-border/60 bg-background/60"
+                    onClick={() => {
+                      const next = [
+                        ...(rule.conditions || []),
+                        { field_id: '', operator: '=' as const, condition: '' },
+                      ];
+                      onUpdate(id, { conditions: next as any });
+                    }}
+                  >
+                    <Plus className="h-3 w-3 mr-1" />Y (AND)
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 px-2 text-[11px] font-medium text-muted-foreground hover:text-foreground rounded-md border border-border/60 bg-background/60"
+                    onClick={() => {
+                      const next = [
+                        ...(rule.or_conditions || []),
+                        { field_id: '', operator: '=' as const, condition: '' },
+                      ];
+                      onUpdate(id, { or_conditions: next as any });
+                    }}
+                  >
+                    <Plus className="h-3 w-3 mr-1" />O (OR)
+                  </Button>
+                </div>
+              )}
+            </div>
+
+            {/* Sumar (Categories) inline row */}
+            <div className="flex flex-col sm:flex-row sm:items-start gap-2 pt-2 border-t border-border/50">
+              <span className="text-xs font-medium text-muted-foreground sm:w-14 shrink-0 sm:pt-1">
+                Sumar
+              </span>
+
+              <div className="flex-1 flex flex-wrap items-center gap-1.5 min-w-0">
+                {currentCategories.map((cat) => {
+                  const { code, name } = splitCategoryLabel(cat);
+                  return (
+                    <Badge
+                      key={cat}
+                      variant="secondary"
+                      className="bg-background border border-border/80 text-foreground text-xs font-normal py-0.5 pl-2 pr-1 rounded-md flex items-center gap-1.5 max-w-full"
+                    >
+                      {code && (
+                        <span className="font-mono text-primary text-[11px] shrink-0">{code}</span>
+                      )}
+                      <span className="truncate max-w-[260px]">{name}</span>
+                      {!isReadOnly && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = currentCategories.filter((c) => c !== cat);
+                            onUpdate(id, { categories: next });
+                          }}
+                          className="p-0.5 rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors shrink-0"
+                          aria-label={`Quitar categoría ${cat}`}
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      )}
+                    </Badge>
+                  );
+                })}
+
+                {!isReadOnly ? (
+                  <SearchableCategorySelector
+                    value="none"
+                    allowNone={false}
+                    onSelect={(val) => {
+                      if (val !== 'none' && !currentCategories.includes(val)) {
+                        onUpdate(id, { categories: [...currentCategories, val] });
+                      }
+                    }}
+                    disabled={isReadOnly}
+                    customTrigger={
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-7 px-2.5 text-xs font-medium rounded-md bg-background"
+                      >
+                        <Plus className="h-3 w-3 mr-1" />
+                        Añadir categoría
+                      </Button>
+                    }
+                  />
+                ) : (
+                  currentCategories.length === 0 && (
+                    <span className="text-xs text-muted-foreground">Sin categorías asignadas</span>
+                  )
+                )}
+              </div>
+            </div>
+
+            {/* Compact Apoyo toggle */}
+            <div className="flex items-center justify-between gap-3 pt-2 border-t border-border/50 sm:pl-16">
+              <Label
+                htmlFor={`disable-rule-apoyo-${id}`}
+                className="text-xs font-normal text-muted-foreground cursor-pointer"
+              >
+                Omitir esta regla si el reporte es «Apoyo institucional»
+              </Label>
+              <Switch
+                id={`disable-rule-apoyo-${id}`}
+                checked={!!rule.disable_on_apoyo}
+                onCheckedChange={(checked) => onUpdate(id, { disable_on_apoyo: checked })}
+                disabled={isReadOnly}
+              />
+            </div>
           </div>
         )}
       </div>
     );
-  };
-
-  const currentCategories = rule.categories || (rule.category ? [rule.category] : []);
-
-  return (
-    <div
-      className="bg-muted/20 p-5 rounded-xl border border-muted/50 hover:border-primary/30 transition-colors duration-200 space-y-4 animate-in fade-in"
-    >
-      {/* SI (Condición) Header */}
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded-md">SI (Condición)</span>
-      </div>
-
-      {/* Primary Condition */}
-      {renderConditionInputs(rule, (field, val) => onUpdate(id, { [field]: val }))}
-
-      {/* Secondary Conditions */}
-      {((rule.conditions && rule.conditions.length > 0) || (rule.or_conditions && rule.or_conditions.length > 0)) && (
-        <div className="space-y-3 pl-3 border-l-2 border-primary/20">
-          {rule.conditions?.map((secCond, cIdx) => (
-            <div key={cIdx} className="flex flex-col gap-2 w-full pt-1 relative">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-muted-foreground flex items-center gap-1.5">
-                  <div className="w-1.5 h-1.5 rounded-full bg-primary"></div> Y (AND)
-                </span>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-5 w-5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0 rounded-md"
-                  onClick={() => {
-                    const newSecConditions = [...(rule.conditions || [])];
-                    newSecConditions.splice(cIdx, 1);
-                    onUpdate(id, { conditions: newSecConditions });
-                  }}
-                  disabled={isReadOnly}
-                >
-                  <Trash2 className="h-3 w-3" />
-                </Button>
-              </div>
-              {renderConditionInputs(secCond, (field, val) => {
-                const newSecConditions = [...(rule.conditions || [])];
-                newSecConditions[cIdx] = { ...newSecConditions[cIdx], [field]: val };
-                onUpdate(id, { conditions: newSecConditions });
-              })}
-            </div>
-          ))}
-
-          {rule.or_conditions?.map((orCond, cIdx) => (
-            <div key={cIdx} className="flex flex-col gap-2 w-full pt-1 relative">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
-                  <div className="w-1.5 h-1.5 rounded-full bg-amber-500"></div> O (OR)
-                </span>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-5 w-5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0 rounded-md"
-                  onClick={() => {
-                    const newOrConditions = [...(rule.or_conditions || [])];
-                    newOrConditions.splice(cIdx, 1);
-                    onUpdate(id, { or_conditions: newOrConditions });
-                  }}
-                  disabled={isReadOnly}
-                >
-                  <Trash2 className="h-3 w-3" />
-                </Button>
-              </div>
-              {renderConditionInputs(orCond, (field, val) => {
-                const newOrConditions = [...(rule.or_conditions || [])];
-                newOrConditions[cIdx] = { ...newOrConditions[cIdx], [field]: val };
-                onUpdate(id, { or_conditions: newOrConditions });
-              })}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Adding conditions buttons */}
-      <div className="flex gap-3 pt-1">
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-8 flex-1 text-[10px] font-bold uppercase border-border/80 text-muted-foreground hover:text-foreground rounded-lg"
-          onClick={() => {
-            const newSecConditions = [...(rule.conditions || []), { field_id: '', operator: '=' as const, condition: '' }];
-            onUpdate(id, { conditions: newSecConditions as any });
-          }}
-          disabled={isReadOnly}
-        >
-          <Plus className="h-3.5 w-3.5 mr-1" /> Añadir Y (AND)
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-8 flex-1 text-[10px] font-bold uppercase border-border/80 text-muted-foreground hover:text-foreground rounded-lg"
-          onClick={() => {
-            const newOrConditions = [...(rule.or_conditions || []), { field_id: '', operator: '=' as const, condition: '' }];
-            onUpdate(id, { or_conditions: newOrConditions as any });
-          }}
-          disabled={isReadOnly}
-        >
-          <Plus className="h-3.5 w-3.5 mr-1" /> Añadir O (OR)
-        </Button>
-      </div>
-
-      <div className="h-px bg-muted/60 my-2" />
-
-      {/* ENTONCES (Asignar) Header & Action Block */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex-1 min-w-0 space-y-3">
-          <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md inline-block">Entonces (Asignar)</span>
-          <div className="flex flex-wrap items-center gap-2 min-w-0">
-            {currentCategories.length === 0 ? (
-              <span className="text-[10px] text-muted-foreground/60 italic py-1">Sin categorías estadísticas asignadas</span>
-            ) : (
-              <div className="flex flex-wrap gap-1.5 max-w-full">
-                {currentCategories.map((cat) => (
-                  <Badge
-                    key={cat}
-                    variant="secondary"
-                    className="bg-emerald-500/5 hover:bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-[10px] font-semibold py-0.5 pl-2.5 pr-1.5 rounded-lg flex items-center gap-0.5 shrink-0 max-w-full"
-                  >
-                    <span className="truncate max-w-[200px]">{cat}</span>
-                    <button
-                      type="button"
-                      onClick={isReadOnly ? undefined : () => {
-                        const newCats = currentCategories.filter(c => c !== cat);
-                        onUpdate(id, { categories: newCats });
-                      }}
-                      disabled={isReadOnly}
-                      className="p-0.5 rounded-full hover:bg-emerald-500/20 text-emerald-500 hover:text-emerald-600 dark:hover:text-emerald-300 transition-colors shrink-0 disabled:opacity-50"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </Badge>
-                ))}
-              </div>
-            )}
-
-            <SearchableCategorySelector
-              value="none"
-              onSelect={(val) => {
-                if (val !== 'none') {
-                  if (!currentCategories.includes(val)) {
-                    const newCats = [...currentCategories, val];
-                    onUpdate(id, { categories: newCats });
-                  }
-                }
-              }}
-              disabled={isReadOnly}
-              className="h-8 py-1 px-3 bg-emerald-500/5 hover:bg-emerald-500/10 border-emerald-500/20 text-emerald-500 font-bold rounded-lg text-xs w-auto shrink-0"
-              placeholder="Añadir..."
-              customTrigger={
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-7 text-xs bg-emerald-500/5 hover:bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-semibold rounded-lg shrink-0"
-                  disabled={isReadOnly}
-                >
-                  <Plus className="h-3 w-3 mr-1" /> Añadir
-                </Button>
-              }
-            />
-          </div>
-        </div>
-
-        {/* Duplicate / Delete Buttons */}
-        <div className="flex items-center justify-end gap-2 shrink-0 sm:pt-6">
-          <div className="flex items-center gap-2 bg-muted/20 px-3 py-1 rounded-xl border border-muted/50 h-8 mr-2 shadow-sm animate-in fade-in duration-300">
-            <Label htmlFor={`disable-rule-apoyo-${index}`} className="text-[9px] font-bold uppercase text-muted-foreground/75 cursor-pointer">
-              Omitir por Apoyo
-            </Label>
-            <Switch
-              id={`disable-rule-apoyo-${index}`}
-              checked={!!rule.disable_on_apoyo}
-              onCheckedChange={(checked) => {
-                onUpdate(id, { disable_on_apoyo: checked });
-              }}
-              disabled={isReadOnly}
-              className="scale-75 data-[state=checked]:bg-orange-500"
-            />
-          </div>
-
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-8 text-[10px] gap-1.5 text-muted-foreground hover:text-foreground hover:bg-background/80 px-2.5 rounded-lg border border-muted/50 shadow-sm"
-            onClick={() => onDuplicate(id)}
-            disabled={isReadOnly}
-          >
-            <Copy className="h-3.5 w-3.5" /> Duplicar
-          </Button>
-
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-8 text-[10px] gap-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 px-2.5 rounded-lg border border-destructive/20 shadow-sm"
-            onClick={() => onDelete(id)}
-            disabled={isReadOnly}
-          >
-            <Trash2 className="h-3.5 w-3.5" /> Eliminar
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
-}, (prevProps, nextProps) => {
-  return (
-    prevProps.rule === nextProps.rule &&
-    prevProps.index === nextProps.index &&
-    prevProps.isReadOnly === nextProps.isReadOnly &&
-    prevProps.availableFields === nextProps.availableFields &&
-    prevProps.localConfig === nextProps.localConfig
-  );
-});
+  },
+  (prevProps, nextProps) => {
+    return (
+      prevProps.rule === nextProps.rule &&
+      prevProps.index === nextProps.index &&
+      prevProps.isExpanded === nextProps.isExpanded &&
+      prevProps.isReadOnly === nextProps.isReadOnly &&
+      prevProps.availableFields === nextProps.availableFields &&
+      prevProps.localConfig === nextProps.localConfig
+    );
+  }
+);
 RuleEditorCard.displayName = 'RuleEditorCard';
 
 export function TemplateEditor({
@@ -557,85 +831,44 @@ export function TemplateEditor({
 }: {
   template: Template;
   config: TemplateConfig;
-  onTemplateChange: (template: Template) => void;
+  onTemplateChange: (template: Template) => void | boolean | Promise<void | boolean>;
   isReadOnly?: boolean;
   onOpenBuilder?: () => void;
   onOpenVisualCreator?: () => void;
 }) {
   const handleOpenBuilder = onOpenBuilder || onOpenVisualCreator;
+
   const [localTemplate, setLocalTemplate] = useState<Template>(() => {
     const rules = template.statistics_rules || [];
-    const metaRule = rules.find(r => r.field_id === '__meta__');
-    const disableMain = metaRule ? (metaRule as any).disable_main_stat_on_apoyo : template.disable_main_stat_on_apoyo;
-    const disabledSubs = metaRule ? (metaRule as any).disabled_sub_categories_on_apoyo : template.disabled_sub_categories_on_apoyo;
+    const metaRule = rules.find((r) => r.field_id === '__meta__');
+    const disableMain = metaRule
+      ? (metaRule as any).disable_main_stat_on_apoyo
+      : template.disable_main_stat_on_apoyo;
+    const disabledSubs = metaRule
+      ? (metaRule as any).disabled_sub_categories_on_apoyo
+      : template.disabled_sub_categories_on_apoyo;
     return {
       ...template,
       disable_main_stat_on_apoyo: disableMain ?? false,
       disabled_sub_categories_on_apoyo: disabledSubs ?? [],
-      statistics_rules: rules.filter(r => r.field_id !== '__meta__')
+      statistics_rules: rules.filter((r) => r.field_id !== '__meta__'),
     };
   });
 
   const [localRules, setLocalRules] = useState<{ id: string; rule: StatisticRule }[]>(() => {
     const rules = template.statistics_rules || [];
     return rules
-      .filter(r => r.field_id !== '__meta__')
+      .filter((r) => r.field_id !== '__meta__')
       .map((r, i) => ({
         id: `rule-${template.id}-${i}-${Math.random()}`,
         rule: r,
       }));
   });
 
-  const [visibleCount, setVisibleCount] = useState(10);
-
-  // Reset visible rules count when the template changes
-  useEffect(() => {
-    setVisibleCount(10);
-  }, [template.id]);
-
-  // Progressive batch rendering of rule cards to prevent initial loading lag
-  useEffect(() => {
-    if (visibleCount < localRules.length) {
-      const diff = localRules.length - visibleCount;
-      // If we manually added/duplicated a single rule, show it instantly
-      if (diff === 1) {
-        setVisibleCount(localRules.length);
-        return;
-      }
-      const timer = setTimeout(() => {
-        setVisibleCount(prev => Math.min(prev + 15, localRules.length));
-      }, 50);
-      return () => clearTimeout(timer);
-    }
-  }, [localRules.length, visibleCount]);
-
-  const handleUpdateRule = useCallback((id: string, updatedFields: Partial<StatisticRule>) => {
-    setLocalRules(prev => prev.map(item => item.id === id ? { ...item, rule: { ...item.rule, ...updatedFields } } : item));
-    setHasChanges(true);
-  }, []);
-
-  const handleDeleteRule = useCallback((id: string) => {
-    setLocalRules(prev => prev.filter(item => item.id !== id));
-    setHasChanges(true);
-  }, []);
-
-  const handleDuplicateRule = useCallback((id: string) => {
-    setLocalRules(prev => {
-      const idx = prev.findIndex(item => item.id === id);
-      if (idx === -1) return prev;
-      const targetItem = prev[idx];
-      if (!targetItem) return prev;
-      const ruleToDuplicate = JSON.parse(JSON.stringify(targetItem.rule));
-      const newRules = [...prev];
-      newRules.splice(idx + 1, 0, {
-        id: `rule-dup-${Date.now()}-${Math.random()}`,
-        rule: ruleToDuplicate
-      });
-      return newRules;
-    });
-    setHasChanges(true);
-    toast.success("Regla duplicada");
-  }, []);
+  const [expandedRuleIds, setExpandedRuleIds] = useState<Set<string>>(() => new Set());
+  const [ruleSearch, setRuleSearch] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [isConfirmBuilderOpen, setIsConfirmBuilderOpen] = useState(false);
 
   const [localConfig, setLocalConfig] = useState<TemplateConfig>(() => {
     return JSON.parse(JSON.stringify({ ...initialConfig, ...(config || {}) }));
@@ -643,15 +876,22 @@ export function TemplateEditor({
   const [hasChanges, setHasChanges] = useState(false);
 
   useEffect(() => {
-    // Parse the template to get live information from the content
     const result = parseTemplate(template.content);
-    const { fieldNames, fieldTypes, fieldModifiers, fieldWidths, requiredFields, defaultValues, predefinedValues, sections: parsedSections } = result;
+    const {
+      fieldNames,
+      fieldTypes,
+      fieldModifiers,
+      fieldWidths,
+      requiredFields,
+      defaultValues,
+      predefinedValues,
+      sections: parsedSections,
+    } = result;
 
-    // Construct fields object from the parser result Maps
     const parsedFields: Record<string, FieldConfig> = {};
-    fieldNames.forEach(name => {
+    fieldNames.forEach((name) => {
       parsedFields[name] = {
-        label: name, // Default label
+        label: name,
         type: fieldTypes.get(name) || 'text',
         required: requiredFields.has(name),
         default_value: defaultValues.get(name),
@@ -661,45 +901,48 @@ export function TemplateEditor({
       };
     });
 
-    // Merge parsed fields into localConfig to ensure live data is available
-    setLocalConfig(prev => {
+    setLocalConfig((prev) => {
       const mergedFields = { ...prev.fields };
 
-      // Update each field with data from the parser
-      Object.keys(parsedFields).forEach(id => {
+      Object.keys(parsedFields).forEach((id) => {
         const existingField = mergedFields[id];
         const newField = parsedFields[id]!;
 
         mergedFields[id] = {
           ...(existingField || { type: 'text', label: id }),
           ...newField,
-          // Preserve custom label if already set in local config and different from ID
-          label: (existingField?.label && existingField.label !== id) ? existingField.label : newField.label
+          label:
+            existingField?.label && existingField.label !== id
+              ? existingField.label
+              : newField.label,
         };
       });
 
       return {
         ...prev,
         fields: mergedFields,
-        // If config is empty or initial, use parsed sections
         sections: prev.sections?.length > 0 ? prev.sections : parsedSections,
       };
     });
 
     const rules = template.statistics_rules || [];
-    const metaRule = rules.find(r => r.field_id === '__meta__');
-    const disableMain = metaRule ? (metaRule as any).disable_main_stat_on_apoyo : template.disable_main_stat_on_apoyo;
-    const disabledSubs = metaRule ? (metaRule as any).disabled_sub_categories_on_apoyo : template.disabled_sub_categories_on_apoyo;
+    const metaRule = rules.find((r) => r.field_id === '__meta__');
+    const disableMain = metaRule
+      ? (metaRule as any).disable_main_stat_on_apoyo
+      : template.disable_main_stat_on_apoyo;
+    const disabledSubs = metaRule
+      ? (metaRule as any).disabled_sub_categories_on_apoyo
+      : template.disabled_sub_categories_on_apoyo;
 
     setLocalTemplate({
       ...template,
       disable_main_stat_on_apoyo: disableMain ?? false,
       disabled_sub_categories_on_apoyo: disabledSubs ?? [],
-      statistics_rules: rules.filter(r => r.field_id !== '__meta__')
+      statistics_rules: rules.filter((r) => r.field_id !== '__meta__'),
     });
 
-    const filteredRules = rules.filter(r => r.field_id !== '__meta__');
-    setLocalRules(prev => {
+    const filteredRules = rules.filter((r) => r.field_id !== '__meta__');
+    setLocalRules((prev) => {
       const firstItem = prev[0];
       const isSameTemplate = !!firstItem && firstItem.id.startsWith(`rule-${template.id}-`);
       return filteredRules.map((r, i) => {
@@ -709,51 +952,151 @@ export function TemplateEditor({
         }
         return {
           id: `rule-${template.id}-${i}-${Math.random()}`,
-          rule: r
+          rule: r,
         };
       });
     });
 
+    setRuleSearch('');
     setHasChanges(false);
   }, [template]);
 
-  const handleSaveChanges = () => {
-    if (isReadOnly) return;
-    
-    // Map rules to clean up the legacy and redundant single 'category' property
+  const handleToggleRuleExpand = useCallback((id: string) => {
+    setExpandedRuleIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const handleUpdateRule = useCallback((id: string, updatedFields: Partial<StatisticRule>) => {
+    setLocalRules((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, rule: { ...item.rule, ...updatedFields } } : item
+      )
+    );
+    setHasChanges(true);
+  }, []);
+
+  const handleDeleteRule = useCallback((id: string) => {
+    setLocalRules((prev) => prev.filter((item) => item.id !== id));
+    setExpandedRuleIds((prev) => {
+      if (!prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+    setHasChanges(true);
+  }, []);
+
+  const handleDuplicateRule = useCallback((id: string) => {
+    const newId = `rule-dup-${Date.now()}-${Math.random()}`;
+    setLocalRules((prev) => {
+      const idx = prev.findIndex((item) => item.id === id);
+      if (idx === -1) return prev;
+      const targetItem = prev[idx];
+      if (!targetItem) return prev;
+      const ruleToDuplicate = JSON.parse(JSON.stringify(targetItem.rule));
+      const newRules = [...prev];
+      newRules.splice(idx + 1, 0, { id: newId, rule: ruleToDuplicate });
+      return newRules;
+    });
+    setExpandedRuleIds((prev) => new Set(prev).add(newId));
+    setHasChanges(true);
+    toast.success('Regla duplicada');
+  }, []);
+
+  const handleAddRule = useCallback(() => {
+    const newId = `rule-new-${Date.now()}-${Math.random()}`;
+    setLocalRules((prev) => [
+      ...prev,
+      {
+        id: newId,
+        rule: { field_id: '', operator: '=', condition: '', categories: [] },
+      },
+    ]);
+    setExpandedRuleIds((prev) => new Set(prev).add(newId));
+    setRuleSearch('');
+    setHasChanges(true);
+  }, []);
+
+  const handleSaveChanges = async (): Promise<boolean> => {
+    if (isReadOnly || isSaving) return false;
+
+    const cleanSubCategories = (localTemplate.statistics_sub_categories || []).filter(
+      (s) => s.trim().length > 0
+    );
+    const subSet = new Set(cleanSubCategories);
+    const cleanDisabledSubs = (localTemplate.disabled_sub_categories_on_apoyo || []).filter((s) =>
+      subSet.has(s)
+    );
+    const cleanDisableMain = localTemplate.statistics_category
+      ? !!localTemplate.disable_main_stat_on_apoyo
+      : false;
+
     const cleanRules = localRules.map(({ rule }) => {
-      const { category, ...rest } = rule;
+      const { category: _legacy, ...rest } = rule;
       return rest;
     });
 
     const metaRule = {
       field_id: '__meta__',
-      disable_main_stat_on_apoyo: localTemplate.disable_main_stat_on_apoyo,
-      disabled_sub_categories_on_apoyo: localTemplate.disabled_sub_categories_on_apoyo
+      disable_main_stat_on_apoyo: cleanDisableMain,
+      disabled_sub_categories_on_apoyo: cleanDisabledSubs,
     };
 
-    const finalTemplate = {
+    const finalTemplate: Template = {
       ...localTemplate,
-      statistics_rules: [...cleanRules, metaRule]
+      statistics_sub_categories: cleanSubCategories,
+      disable_main_stat_on_apoyo: cleanDisableMain,
+      disabled_sub_categories_on_apoyo: cleanDisabledSubs,
+      statistics_rules: [...cleanRules, metaRule] as StatisticRule[],
     };
 
-    onTemplateChange(finalTemplate);
-    setHasChanges(false);
-    toast.success("Cambios guardados correctamente");
+    setIsSaving(true);
+    try {
+      const result = onTemplateChange(finalTemplate);
+      if (result && typeof (result as Promise<void | boolean>).then === 'function') {
+        const ok = await result;
+        if (ok === false) return false;
+      } else if (result === false) {
+        return false;
+      } else {
+        toast.success('Cambios guardados correctamente');
+      }
+      setHasChanges(false);
+      return true;
+    } catch (error) {
+      console.error('Error guardando configuración de plantilla:', error);
+      toast.error('No se pudieron guardar los cambios.');
+      return false;
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleClickOpenBuilder = () => {
+    if (!handleOpenBuilder) return;
+    if (hasChanges && !isReadOnly) {
+      setIsConfirmBuilderOpen(true);
+      return;
+    }
+    handleOpenBuilder();
   };
 
   const availableFields = useMemo(() => {
     const fields = Object.keys(localConfig.fields);
     const repeatableFields = new Set<string>();
 
-    (localConfig.sections || []).forEach(sec => {
+    (localConfig.sections || []).forEach((sec) => {
       if (sec.is_repeatable && sec.field_ids) {
-        sec.field_ids.forEach(id => repeatableFields.add(id));
+        sec.field_ids.forEach((id) => repeatableFields.add(id));
       }
     });
 
     const result = [...fields];
-    repeatableFields.forEach(id => {
+    repeatableFields.forEach((id) => {
       result.push(`${id}*`);
       result.push(`${id} (1)`);
     });
@@ -761,262 +1104,419 @@ export function TemplateEditor({
     return result.sort();
   }, [localConfig.fields, localConfig.sections]);
 
+  const filteredRules = useMemo(() => {
+    const q = normalizeString(ruleSearch);
+    if (!q) return localRules;
+    return localRules.filter(({ rule }) => {
+      const cats = (rule.categories || (rule.category ? [rule.category] : [])).join(' ');
+      const extraConds = [...(rule.conditions || []), ...(rule.or_conditions || [])]
+        .map((c) => `${c.field_id || ''} ${c.condition || ''}`)
+        .join(' ');
+      const haystack = `${rule.field_id || ''} ${rule.condition || ''} ${cats} ${extraConds}`;
+      return normalizeString(haystack).includes(q);
+    });
+  }, [localRules, ruleSearch]);
+
+  const subCategories = (localTemplate.statistics_sub_categories || []).filter(
+    (s) => s.trim().length > 0
+  );
+  const allExpanded =
+    localRules.length > 0 && localRules.every((r) => expandedRuleIds.has(r.id));
+
   return (
-    <div className="w-full md:h-full md:flex md:flex-col md:min-h-0 space-y-4 pb-20 sm:pb-0 animate-in fade-in duration-300">
-      <Card className="shadow-lg border-none overflow-hidden md:h-full md:flex md:flex-col md:min-h-0">
-        <CardContent className="p-6 space-y-6 md:flex-1 md:flex md:flex-col md:min-h-0 overflow-hidden">
-          {/* Header Info & Save (Horizontal Layout) */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shrink-0">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2 text-primary">
-                <Settings2 className="h-5 w-5" />
-                <h2 className="text-lg font-bold tracking-tight">Editor de Plantilla</h2>
-              </div>
+    <div className="w-full h-full flex flex-col min-h-0 overflow-hidden pb-16 sm:pb-0">
+      <Card className="border-border/80 shadow-xs overflow-hidden flex-1 flex flex-col min-h-0 rounded-xl bg-card">
+        {/* Compact Top Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-border/70 bg-card shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="h-8 w-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <Settings2 className="h-4 w-4" />
             </div>
-            <div className="flex items-center gap-2 shrink-0">
-              {handleOpenBuilder && !isReadOnly && (
-                <Button
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 min-w-0">
+              <h2 className="text-sm font-semibold text-foreground">Editor de plantilla</h2>
+              <span className="text-xs text-muted-foreground font-mono tabular-nums">
+                {Object.keys(localConfig.fields).length} campos · {localRules.length}{' '}
+                {localRules.length === 1 ? 'regla' : 'reglas'}
+              </span>
+              {hasChanges && !isReadOnly && (
+                <Badge
                   variant="outline"
-                  size="sm"
-                  onClick={handleOpenBuilder}
-                  className="h-9 px-3.5 text-xs font-semibold rounded-xl border-muted-foreground/30 hover:bg-muted text-foreground gap-1.5 transition-colors shadow-2xs"
-                  title="Abrir esta plantilla en el Constructor"
+                  className="text-[11px] font-medium py-0 px-2 border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400"
                 >
-                  <FileText className="h-3.5 w-3.5" />
-                  <span>Editar en Constructor</span>
-                </Button>
+                  Sin guardar
+                </Badge>
               )}
-              <Button
-                onClick={handleSaveChanges}
-                disabled={!hasChanges || isReadOnly}
-                className={cn(
-                  "h-9 px-6 text-xs shadow-md font-bold rounded-xl shrink-0 sm:w-auto transition-colors duration-300",
-                  hasChanges && !isReadOnly
-                    ? "bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-600/20 text-white"
-                    : "bg-muted text-muted-foreground hover:bg-muted"
-                )}
-              >
-                <Save className="h-4 w-4 mr-2" />
-                {isReadOnly ? 'Solo Lectura' : hasChanges ? 'Guardar Cambios' : 'Guardado'}
-              </Button>
             </div>
           </div>
 
-          <div className="h-px bg-muted shrink-0" />
+          <div className="flex items-center gap-2 shrink-0">
+            {handleOpenBuilder && !isReadOnly && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleClickOpenBuilder}
+                disabled={isSaving}
+                className="h-8 px-3 text-xs font-medium rounded-lg gap-1.5"
+                title="Abrir esta plantilla en el Constructor"
+              >
+                <FileText className="h-3.5 w-3.5" />
+                <span>Editar en constructor</span>
+              </Button>
+            )}
 
-          {/* Grid Layout: 2 Columns on Desktop */}
-          <div className="flex-1 md:min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch overflow-hidden">
-            {/* Left Column (lg:col-span-4): Datos Generales */}
-            <div className="lg:col-span-4 space-y-6 lg:border-r lg:border-muted lg:pr-8 flex flex-col overflow-y-auto max-h-full pr-2">
-              <div className="flex items-center gap-2">
-                <div className="h-1.5 w-1.5 rounded-full bg-primary" />
-                <h3 className="text-xs font-semibold text-muted-foreground">Datos generales</h3>
-              </div>
+            <Button
+              type="button"
+              size="sm"
+              variant={hasChanges && !isReadOnly ? 'default' : 'secondary'}
+              onClick={() => void handleSaveChanges()}
+              disabled={!hasChanges || isReadOnly || isSaving}
+              className="h-8 px-3.5 text-xs font-medium rounded-lg gap-1.5"
+            >
+              {isSaving ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Save className="h-3.5 w-3.5" />
+              )}
+              <span>
+                {isReadOnly
+                  ? 'Solo lectura'
+                  : isSaving
+                    ? 'Guardando...'
+                    : hasChanges
+                      ? 'Guardar cambios'
+                      : 'Guardado'}
+              </span>
+            </Button>
+          </div>
+        </div>
 
-              {/* Nombre de la Plantilla */}
-              <div className="space-y-2">
-                <Label htmlFor="template-name" className="text-[10px] font-bold uppercase text-muted-foreground/70">
-                  Nombre de la Plantilla
-                </Label>
-                <DebouncedInput
-                  id="template-name"
-                  value={localTemplate.name}
-                  onChange={(val) => {
-                    setLocalTemplate((p) => ({ ...p, name: val }));
-                    setHasChanges(true);
-                  }}
-                  disabled={isReadOnly}
-                  className="h-9 text-xs bg-muted/30 focus:bg-background transition-colors border-muted rounded-xl"
-                />
-              </div>
+        {/* Full-Width 2-Panel Split */}
+        <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden">
+          {/* Left Inspector Panel: Datos generales y estadísticas base */}
+          <aside className="lg:w-[360px] xl:w-[400px] shrink-0 border-b lg:border-b-0 lg:border-r border-border/70 bg-muted/20 lg:overflow-y-auto overscroll-contain p-5 space-y-5">
+            {/* Nombre */}
+            <div className="space-y-1.5">
+              <Label htmlFor="template-name" className="text-xs font-medium text-foreground">
+                Nombre de la plantilla
+              </Label>
+              <Textarea
+                id="template-name"
+                rows={2}
+                value={localTemplate.name}
+                onChange={(e) => {
+                  setLocalTemplate((p) => ({ ...p, name: e.target.value }));
+                  setHasChanges(true);
+                }}
+                disabled={isReadOnly}
+                placeholder="Ej: Atención prehospitalaria y traslado"
+                className="min-h-[60px] py-2 text-sm leading-snug resize-none bg-background rounded-lg"
+              />
+            </div>
 
-              {/* Categoría Estadística */}
-              <div className="space-y-2">
-                <Label htmlFor="stats-category" className="text-[10px] font-bold uppercase text-muted-foreground/70">
-                  Categoría Estadística (Defecto)
-                </Label>
-                <SearchableCategorySelector
-                  value={localTemplate.statistics_category || 'none'}
-                  onSelect={(val) => {
-                    setLocalTemplate((p) => ({ ...p, statistics_category: val === 'none' ? '' : val }));
-                    setHasChanges(true);
-                  }}
-                  disabled={isReadOnly}
-                  className="rounded-xl h-9 text-xs bg-muted/30 hover:bg-background"
-                />
-              </div>
+            {/* Categoría principal */}
+            <div className="space-y-2 pt-4 border-t border-border/60">
+              <Label htmlFor="stats-category" className="text-xs font-medium text-foreground">
+                Categoría estadística principal
+              </Label>
+              <SearchableCategorySelector
+                value={localTemplate.statistics_category || 'none'}
+                onSelect={(val) => {
+                  const nextCategory = val === 'none' ? '' : val;
+                  setLocalTemplate((p) => ({
+                    ...p,
+                    statistics_category: nextCategory,
+                    disable_main_stat_on_apoyo: nextCategory ? p.disable_main_stat_on_apoyo : false,
+                  }));
+                  setHasChanges(true);
+                }}
+                disabled={isReadOnly}
+              />
 
-              {/* Omitir por Apoyo Institucional - Principal */}
-              <div className="flex items-center justify-between px-3.5 py-2.5 bg-muted/20 border border-muted/50 rounded-xl animate-in fade-in duration-300">
-                <div className="flex flex-col space-y-0.5 max-w-[80%]">
-                  <Label htmlFor="disable-main-stat-on-apoyo" className="text-[10px] font-bold uppercase text-muted-foreground/80 cursor-pointer">
-                    Omitir Estadística Principal
+              {Boolean(localTemplate.statistics_category) && (
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <Label
+                    htmlFor="disable-main-stat-on-apoyo"
+                    className="text-xs font-normal text-muted-foreground cursor-pointer"
+                  >
+                    Omitir si es «Apoyo institucional»
                   </Label>
-                  <span className="text-[9px] text-muted-foreground leading-normal">
-                    Desactiva la categoría estadística principal por defecto si se marca "Apoyo institucional"
-                  </span>
-                </div>
-                <Switch
-                  id="disable-main-stat-on-apoyo"
-                  checked={!!localTemplate.disable_main_stat_on_apoyo}
-                  onCheckedChange={(checked) => {
-                    setLocalTemplate((p) => ({ ...p, disable_main_stat_on_apoyo: checked }));
-                    setHasChanges(true);
-                  }}
-                  disabled={isReadOnly}
-                  className="data-[state=checked]:bg-orange-500"
-                />
-              </div>
-
-
-              {/* Sub-categorías */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <Label className="text-[10px] font-bold uppercase text-muted-foreground/70">
-                    Sub-categorías Estadísticas
-                  </Label>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="h-6 text-[10px] text-primary hover:bg-primary/5 px-2 font-bold uppercase rounded-lg"
-                    onClick={() => {
-                      const current = localTemplate.statistics_sub_categories || [];
-                      setLocalTemplate(p => ({ ...p, statistics_sub_categories: [...current, ''] }));
+                  <Switch
+                    id="disable-main-stat-on-apoyo"
+                    checked={!!localTemplate.disable_main_stat_on_apoyo}
+                    onCheckedChange={(checked) => {
+                      setLocalTemplate((p) => ({
+                        ...p,
+                        disable_main_stat_on_apoyo: checked,
+                      }));
                       setHasChanges(true);
                     }}
                     disabled={isReadOnly}
-                  >
-                    <Plus className="h-3.5 w-3.5 mr-1" /> Añadir
-                  </Button>
+                  />
                 </div>
-
-                <div className="space-y-2">
-                  {(localTemplate.statistics_sub_categories || []).map((sub, idx) => (
-                    <div key={idx} className="flex gap-2 items-center">
-                      <div className="flex-1">
-                        <SearchableCategorySelector
-                          value={sub || 'none'}
-                          onSelect={(val) => {
-                            const newList = [...(localTemplate.statistics_sub_categories || [])];
-                            newList[idx] = val === 'none' ? '' : val;
-                            setLocalTemplate(p => ({ ...p, statistics_sub_categories: newList }));
-                            setHasChanges(true);
-                          }}
-                          disabled={isReadOnly}
-                          placeholder="Selecciona sub-categoría..."
-                          className="rounded-xl h-9 text-xs bg-muted/30 hover:bg-background"
-                        />
-                      </div>
-                      <div className="flex items-center gap-1.5 bg-muted/20 px-3 py-1 rounded-xl border border-muted/50 shrink-0 h-9 shadow-sm">
-                        <Label htmlFor={`disable-sub-apoyo-${idx}`} className="text-[9px] font-semibold uppercase text-muted-foreground/75 cursor-pointer">
-                          Omitir Apoyo
-                        </Label>
-                        <Switch
-                          id={`disable-sub-apoyo-${idx}`}
-                          checked={(localTemplate.disabled_sub_categories_on_apoyo || []).includes(sub)}
-                          onCheckedChange={(checked) => {
-                            const currentDisabled = [...(localTemplate.disabled_sub_categories_on_apoyo || [])];
-                            let nextDisabled: string[];
-                            if (checked) {
-                              nextDisabled = currentDisabled.includes(sub) ? currentDisabled : [...currentDisabled, sub];
-                            } else {
-                              nextDisabled = currentDisabled.filter(c => c !== sub);
-                            }
-                            setLocalTemplate(p => ({ ...p, disabled_sub_categories_on_apoyo: nextDisabled }));
-                            setHasChanges(true);
-                          }}
-                          disabled={isReadOnly}
-                          className="scale-75 data-[state=checked]:bg-orange-500"
-                        />
-                      </div>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        className="h-9 w-9 text-muted-foreground hover:text-destructive hover:bg-destructive/5 shrink-0 rounded-xl"
-                        onClick={() => {
-                          const newList = (localTemplate.statistics_sub_categories || []).filter((_, i) => i !== idx);
-                          setLocalTemplate(p => ({ ...p, statistics_sub_categories: newList }));
-                          setHasChanges(true);
-                        }}
-                        disabled={isReadOnly}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  ))}
-                  {(localTemplate.statistics_sub_categories || []).length === 0 && (
-                    <p className="text-[10px] text-muted-foreground italic">Sin subcategorías por defecto.</p>
-                  )}
-                </div>
-              </div>
+              )}
             </div>
 
-            {/* Right Column (lg:col-span-8): Reglas Condicionales */}
-            <div className="lg:col-span-8 md:h-full md:flex md:flex-col md:min-h-0 overflow-hidden space-y-4">
-              <div className="flex items-center justify-between shrink-0">
-                <div className="flex items-center gap-2">
-                  <BarChart3 className="h-4 w-4 text-primary" />
-                  <h3 className="text-[10px] font-bold uppercase text-muted-foreground">Reglas Condicionales</h3>
-                  {localRules.length > 0 && (
-                    <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 text-[9px] h-4 px-1.5">
-                      {localRules.length}
+            {/* Sub-categorías adicionales */}
+            <div className="space-y-2.5 pt-4 border-t border-border/60">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <Label className="text-xs font-medium text-foreground">Sub-categorías</Label>
+                  {subCategories.length > 0 && (
+                    <Badge variant="secondary" className="text-[11px] font-mono tabular-nums px-1.5 py-0">
+                      {subCategories.length}
                     </Badge>
                   )}
                 </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-7 text-[10px] bg-background shrink-0 px-2 rounded-lg"
-                  onClick={() => {
-                    setLocalRules(p => [
-                      ...p,
-                      {
-                        id: `rule-new-${Date.now()}-${Math.random()}`,
-                        rule: { field_id: '', operator: '=', condition: '', categories: [] }
+
+                {!isReadOnly && (
+                  <SearchableCategorySelector
+                    value="none"
+                    allowNone={false}
+                    onSelect={(val) => {
+                      if (val === 'none') return;
+                      if (subCategories.includes(val)) {
+                        toast.info('Esa sub-categoría ya está agregada.');
+                        return;
                       }
-                    ]);
-                    setHasChanges(true);
-                  }}
-                  disabled={isReadOnly}
-                >
-                  <Plus className="h-3 w-3 mr-1" /> Nueva Regla
-                </Button>
+                      setLocalTemplate((p) => ({
+                        ...p,
+                        statistics_sub_categories: [...subCategories, val],
+                      }));
+                      setHasChanges(true);
+                    }}
+                    disabled={isReadOnly}
+                    customTrigger={
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-7 px-2.5 text-xs font-medium rounded-lg gap-1 bg-background"
+                      >
+                        <Plus className="h-3 w-3" />
+                        Añadir
+                      </Button>
+                    }
+                  />
+                )}
               </div>
 
-              {/* Scrollable Rules Container */}
-              <ScrollArea className="flex-1 md:min-h-0 pr-4 -mr-4">
-                <div className="space-y-4 pb-6">
-                  {localRules.length === 0 && (
-                    <div className="empty-state-container py-16">
-                      <div className="empty-state-icon-box">
-                        <BarChart3 className="h-6 w-6 text-muted-foreground" />
+              {subCategories.length > 0 ? (
+                <div className="space-y-2">
+                  {subCategories.map((sub) => {
+                    const { code, name } = splitCategoryLabel(sub);
+                    const isDisabledOnApoyo = (
+                      localTemplate.disabled_sub_categories_on_apoyo || []
+                    ).includes(sub);
+
+                    return (
+                      <div
+                        key={sub}
+                        className="rounded-lg border border-border/70 bg-background px-2.5 py-2 space-y-1.5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="text-xs leading-snug min-w-0">
+                            {code && (
+                              <span className="font-mono text-primary font-medium mr-1.5">
+                                {code}
+                              </span>
+                            )}
+                            <span className="text-foreground">{name}</span>
+                          </div>
+                          {!isReadOnly && (
+                            <Button
+                              type="button"
+                              size="icon-sm"
+                              variant="ghost"
+                              className="h-6 w-6 text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0 -mr-1 -mt-0.5"
+                              onClick={() => {
+                                setLocalTemplate((p) => ({
+                                  ...p,
+                                  statistics_sub_categories: subCategories.filter(
+                                    (item) => item !== sub
+                                  ),
+                                  disabled_sub_categories_on_apoyo: (
+                                    p.disabled_sub_categories_on_apoyo || []
+                                  ).filter((item) => item !== sub),
+                                }));
+                                setHasChanges(true);
+                              }}
+                              aria-label={`Eliminar sub-categoría ${sub}`}
+                              title="Eliminar sub-categoría"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-border/50">
+                          <span className="text-[11px] text-muted-foreground">
+                            Omitir en apoyo
+                          </span>
+                          <Switch
+                            checked={isDisabledOnApoyo}
+                            onCheckedChange={(checked) => {
+                              const current = localTemplate.disabled_sub_categories_on_apoyo || [];
+                              const next = checked
+                                ? current.includes(sub)
+                                  ? current
+                                  : [...current, sub]
+                                : current.filter((c) => c !== sub);
+                              setLocalTemplate((p) => ({
+                                ...p,
+                                disabled_sub_categories_on_apoyo: next,
+                              }));
+                              setHasChanges(true);
+                            }}
+                            disabled={isReadOnly}
+                          />
+                        </div>
                       </div>
-                      <div className="empty-state-title">Sin reglas automáticas</div>
-                      <div className="empty-state-description max-w-[320px]">
-                        Configura reglas para mapear palabras clave de los reportes a estadísticas automáticamente
-                      </div>
-                    </div>
-                  )}
-                  {localRules.slice(0, visibleCount).map((item, idx) => (
-                    <RuleEditorCard
-                      key={item.id}
-                      id={item.id}
-                      rule={item.rule}
-                      index={idx}
-                      availableFields={availableFields}
-                      localConfig={localConfig}
-                      isReadOnly={isReadOnly}
-                      onUpdate={handleUpdateRule}
-                      onDuplicate={handleDuplicateRule}
-                      onDelete={handleDeleteRule}
-                    />
-                  ))}
+                    );
+                  })}
                 </div>
-              </ScrollArea>
+              ) : (
+                <p className="text-xs text-muted-foreground">Ninguna adicional por defecto.</p>
+              )}
             </div>
-          </div>
-        </CardContent>
+          </aside>
+
+          {/* Right Panel: Reglas condicionales */}
+          <section className="flex-1 min-w-0 flex flex-col min-h-0 bg-background lg:overflow-hidden">
+            {/* Rules Toolbar */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5 px-5 py-3 border-b border-border/60 shrink-0">
+              <div className="flex items-center gap-2">
+                <BarChart3 className="h-4 w-4 text-primary shrink-0" />
+                <h3 className="text-sm font-semibold text-foreground">Reglas condicionales</h3>
+                {localRules.length > 0 && (
+                  <Badge variant="secondary" className="text-[11px] font-mono tabular-nums px-1.5 py-0">
+                    {localRules.length}
+                  </Badge>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {localRules.length > 3 && (
+                  <div className="relative w-44 sm:w-52">
+                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                    <Input
+                      value={ruleSearch}
+                      onChange={(e) => setRuleSearch(e.target.value)}
+                      placeholder="Filtrar reglas..."
+                      className="pl-8 h-8 text-xs rounded-lg bg-background"
+                    />
+                  </div>
+                )}
+
+                {localRules.length > 1 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 px-2.5 text-xs font-medium text-muted-foreground hover:text-foreground rounded-lg gap-1"
+                    onClick={() => {
+                      if (allExpanded) {
+                        setExpandedRuleIds(new Set());
+                      } else {
+                        setExpandedRuleIds(new Set(localRules.map((r) => r.id)));
+                      }
+                    }}
+                  >
+                    <ChevronsUpDown className="h-3.5 w-3.5" />
+                    <span>{allExpanded ? 'Colapsar' : 'Expandir'}</span>
+                  </Button>
+                )}
+
+                {!isReadOnly && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-8 px-3 text-xs font-medium rounded-lg gap-1"
+                    onClick={handleAddRule}
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Nueva regla
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            {/* Rules List */}
+            <div className="flex-1 min-h-0 lg:overflow-y-auto overscroll-contain p-5">
+              {localRules.length === 0 ? (
+                <div className="h-full min-h-[260px] flex flex-col items-center justify-center text-center gap-3 px-6">
+                  <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center text-muted-foreground">
+                    <BarChart3 className="h-5 w-5" />
+                  </div>
+                  <div className="space-y-1 max-w-sm">
+                    <p className="text-sm font-medium text-foreground">Sin reglas condicionales</p>
+                    <p className="text-xs text-muted-foreground">
+                      Asigna categorías estadísticas automáticamente según las respuestas del formulario.
+                    </p>
+                  </div>
+                  {!isReadOnly && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-8 px-3.5 text-xs font-medium rounded-lg gap-1.5 mt-1"
+                      onClick={handleAddRule}
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Crear primera regla
+                    </Button>
+                  )}
+                </div>
+              ) : filteredRules.length === 0 ? (
+                <div className="py-12 text-center">
+                  <p className="text-xs text-muted-foreground">
+                    No se encontraron reglas para «{ruleSearch}».
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-2.5 pb-4">
+                  {filteredRules.map((item) => {
+                    const originalIdx = localRules.findIndex((r) => r.id === item.id);
+                    return (
+                      <RuleEditorCard
+                        key={item.id}
+                        id={item.id}
+                        rule={item.rule}
+                        index={originalIdx === -1 ? 0 : originalIdx}
+                        isExpanded={expandedRuleIds.has(item.id)}
+                        onToggleExpand={handleToggleRuleExpand}
+                        availableFields={availableFields}
+                        localConfig={localConfig}
+                        isReadOnly={isReadOnly}
+                        onUpdate={handleUpdateRule}
+                        onDuplicate={handleDuplicateRule}
+                        onDelete={handleDeleteRule}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </section>
+        </div>
       </Card>
+
+      <ConfirmDialog
+        open={isConfirmBuilderOpen}
+        onOpenChange={setIsConfirmBuilderOpen}
+        title="Tienes cambios sin guardar"
+        message="¿Quieres guardar los cambios de configuración antes de abrir el Constructor de plantilla?"
+        confirmText="Guardar y abrir constructor"
+        cancelText="Seguir editando"
+        onConfirm={() => {
+          void handleSaveChanges().then((saved) => {
+            if (saved && handleOpenBuilder) {
+              handleOpenBuilder();
+            }
+          });
+        }}
+      />
     </div>
   );
 }
