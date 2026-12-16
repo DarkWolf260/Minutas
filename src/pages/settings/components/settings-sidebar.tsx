@@ -17,7 +17,6 @@ import {
   Sliders,
   ShieldCheck,
   FolderTree,
-  ExternalLink,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -85,8 +84,8 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = React.memo(({
           },
           {
             id: 'templates',
-            title: 'Plantillas de Reporte',
-            description: 'Crear, editar y organizar formatos de novedades',
+            title: 'Plantillas de reporte',
+            description: 'Explorar, cargar y descargar formatos de novedades',
             icon: FileText,
             path: '/plantillas',
           },
@@ -182,21 +181,22 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = React.memo(({
       )}
     >
       {/* Header matching NovedadSidebar */}
-      <div className="flex items-center justify-between border-b p-3 sm:p-4 min-h-[60px] sm:min-h-[73px]">
-        <div className="flex items-center gap-3">
-          <Link to="/">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 sm:h-9 sm:w-9 text-muted-foreground hover:text-foreground"
-              title="Volver al Inicio"
-            >
+      <div className="flex items-center justify-between border-b border-border/80 p-3 sm:p-4 min-h-[60px] sm:min-h-[72px]">
+        <div className="flex items-center gap-2.5">
+          <Button
+            variant="ghost"
+            size="icon"
+            asChild
+            className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg text-muted-foreground hover:text-foreground"
+            title="Volver al inicio"
+          >
+            <Link to="/" aria-label="Volver al inicio">
               <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" />
-            </Button>
-          </Link>
+            </Link>
+          </Button>
           <div>
-            <h2 className="text-lg sm:text-xl font-bold tracking-tight">Configuración</h2>
-            <p className="text-[11px] text-muted-foreground hidden sm:block">
+            <h2 className="text-base sm:text-lg font-medium tracking-tight">Configuración</h2>
+            <p className="text-xs text-muted-foreground hidden sm:block">
               Preferencias del sistema y entorno activo
             </p>
           </div>
@@ -204,17 +204,18 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = React.memo(({
       </div>
 
       {/* Filter / Search Bar */}
-      <div className="p-3 border-b bg-card/60">
+      <div className="p-3 border-b border-border/70 bg-card/60">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <Input
             placeholder="Buscar ajuste..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-8 pr-8 h-8 sm:h-9 text-xs bg-muted/40 border-muted-foreground/20 rounded-xl focus-visible:ring-1"
+            className="pl-8 pr-8 h-9 text-xs bg-muted/30 border-border/70 rounded-lg focus-visible:ring-1"
           />
           {search && (
             <button
+              type="button"
               onClick={() => setSearch('')}
               className="absolute right-2 top-1/2 -translate-y-1/2 h-6 w-6 flex items-center justify-center text-muted-foreground hover:text-foreground rounded-md"
               aria-label="Limpiar búsqueda"
@@ -242,14 +243,13 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = React.memo(({
             ) : (
               filteredGroups.map((group) => (
                 <div key={group.title} className="space-y-1.5">
-                  {/* Category separator header matching NovedadSidebar */}
-                  <div className="flex items-center gap-2 px-1 mb-2">
-                    <group.icon className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                    <span className="text-[11px] font-bold uppercase text-muted-foreground truncate">
+                  <div className="flex items-center gap-2 px-1.5 mb-1.5">
+                    <group.icon className="h-3.5 w-3.5 text-muted-foreground/80 shrink-0" />
+                    <span className="text-xs font-medium text-muted-foreground truncate">
                       {group.title}
                     </span>
                     <div className="flex-1 h-px bg-border/60" />
-                    <span className="text-[10px] text-muted-foreground font-semibold px-1.5 py-0.5 rounded-full bg-muted/60 shrink-0">
+                    <span className="text-[11px] font-mono tabular-nums text-muted-foreground px-1.5 py-0.2 rounded bg-muted/60 shrink-0">
                       {group.items.length}
                     </span>
                   </div>
@@ -260,155 +260,101 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = React.memo(({
                       const Icon = item.icon;
                       const isSelected = activeSection === item.id;
 
-                      // If it's a subroute link
-                      if (item.path) {
-                        if (item.isRestricted) {
-                          return (
-                            <div
-                              key={item.id}
-                              className="w-full rounded-xl p-3 text-left opacity-50 cursor-not-allowed border border-dashed border-border/60 bg-muted/20"
-                              title="Acción bloqueada para usuarios en la nube"
-                            >
-                              <div className="flex w-full items-start gap-3">
-                                <div className="p-2 rounded-xl bg-destructive/10 text-destructive shrink-0">
-                                  <Icon className="h-4 w-4" />
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex items-center justify-between gap-1 mb-0.5">
-                                    <span className="text-xs font-semibold text-destructive truncate">
-                                      {item.title}
-                                    </span>
-                                    <Badge
-                                      variant="outline"
-                                      className="text-[9px] font-bold uppercase text-muted-foreground border-border/80 h-4 px-1"
-                                    >
-                                      Bloqueado
-                                    </Badge>
-                                  </div>
-                                  <p className="text-[11px] text-muted-foreground line-clamp-1">
-                                    {item.description}
-                                  </p>
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        }
-
+                      if (item.isRestricted) {
                         return (
-                          <Link
+                          <div
                             key={item.id}
-                            to={item.path}
-                            onClick={() => onSelectSection(item.id)}
-                            className="block w-full group rounded-xl transition-colors duration-200 outline-none"
+                            className="w-full rounded-lg p-2.5 text-left opacity-55 cursor-not-allowed border border-dashed border-border/60 bg-muted/20"
+                            title="Acción bloqueada para usuarios en la nube"
                           >
-                            <div
-                              className={cn(
-                                'w-full rounded-xl p-3 text-left transition-colors duration-200 border outline-none',
-                                isSelected
-                                  ? 'bg-primary/5 border-primary/20 ring-1 ring-primary/20 shadow-2xs'
-                                  : 'border-transparent hover:bg-muted/50 hover:border-border/40'
-                              )}
-                            >
-                              <div className="flex w-full items-start gap-3">
-                                <div
-                                  className={cn(
-                                    'p-2 rounded-xl shrink-0 transition-transform ',
-                                    isSelected
-                                      ? 'bg-primary text-primary-foreground shadow-2xs'
-                                      : 'bg-primary/10 text-primary'
-                                  )}
-                                >
-                                  <Icon className="h-4 w-4" />
+                            <div className="flex w-full items-start gap-3">
+                              <div className="p-2 rounded-lg bg-destructive/10 text-destructive shrink-0">
+                                <Icon className="h-4 w-4" />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center justify-between gap-1 mb-0.5">
+                                  <span className="text-xs font-medium text-destructive truncate">
+                                    {item.title}
+                                  </span>
+                                  <Badge
+                                    variant="outline"
+                                    className="text-[11px] font-medium text-muted-foreground border-border/80 h-5 px-1.5"
+                                  >
+                                    Bloqueado
+                                  </Badge>
                                 </div>
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex items-center justify-between gap-1 mb-0.5">
-                                    <span
-                                      className={cn(
-                                        'text-xs font-semibold truncate',
-                                        isSelected
-                                          ? 'text-primary'
-                                          : 'text-foreground group-hover:text-primary transition-colors'
-                                      )}
-                                    >
-                                      {item.title}
-                                    </span>
-                                    {item.badge ? (
-                                      <Badge
-                                        variant="secondary"
-                                        className="text-[10px] font-bold tracking-tight h-4 px-1.5"
-                                      >
-                                        {item.badge}
-                                      </Badge>
-                                    ) : (
-                                      <ChevronRight
-                                        className={cn(
-                                          'h-3.5 w-3.5 shrink-0 transition-colors',
-                                          isSelected
-                                            ? 'text-primary'
-                                            : 'text-muted-foreground group-hover:text-foreground'
-                                        )}
-                                      />
-                                    )}
-                                  </div>
-                                  <p className="text-[11px] text-muted-foreground line-clamp-2 leading-relaxed">
-                                    {item.description}
-                                  </p>
-                                </div>
+                                <p className="text-[11px] text-muted-foreground line-clamp-1">
+                                  {item.description}
+                                </p>
                               </div>
                             </div>
-                          </Link>
+                          </div>
                         );
                       }
 
-                      // Embedded action (e.g. Ajustes Generales)
                       return (
-                        <button
+                        <Link
                           key={item.id}
-                          type="button"
+                          to={item.path || '/settings/general'}
                           onClick={() => onSelectSection(item.id)}
-                          className={cn(
-                            'w-full rounded-xl p-3 text-left transition-colors duration-200 group border outline-none',
-                            isSelected
-                              ? 'bg-primary/5 border-primary/20 ring-1 ring-primary/20 shadow-2xs'
-                              : 'border-transparent hover:bg-muted/50 hover:border-border/40'
-                          )}
+                          className="block w-full group rounded-lg transition-colors duration-150 outline-none"
                         >
-                          <div className="flex w-full items-start gap-3">
-                            <div
-                              className={cn(
-                                'p-2 rounded-xl shrink-0 transition-transform ',
-                                isSelected
-                                  ? 'bg-primary text-primary-foreground shadow-2xs'
-                                  : 'bg-primary/10 text-primary'
-                              )}
-                            >
-                              <Icon className="h-4 w-4" />
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center justify-between gap-1 mb-0.5">
-                                <span
-                                  className={cn(
-                                    'text-xs font-semibold truncate',
-                                    isSelected ? 'text-primary' : 'text-foreground'
-                                  )}
-                                >
-                                  {item.title}
-                                </span>
-                                {item.badge && (
-                                  <Badge
-                                    variant="secondary"
-                                    className="text-[10px] font-bold tracking-tight h-4 px-1.5"
-                                  >
-                                    {item.badge}
-                                  </Badge>
+                          <div
+                            className={cn(
+                              'w-full rounded-lg p-2.5 text-left transition-colors duration-150 border outline-none',
+                              isSelected
+                                ? 'bg-primary/5 border-primary/25'
+                                : 'border-transparent hover:bg-muted/40 hover:border-border/50'
+                            )}
+                          >
+                            <div className="flex w-full items-start gap-3">
+                              <div
+                                className={cn(
+                                  'p-2 rounded-lg shrink-0 transition-colors',
+                                  isSelected
+                                    ? 'bg-primary text-primary-foreground'
+                                    : 'bg-muted/70 text-muted-foreground group-hover:text-foreground'
                                 )}
+                              >
+                                <Icon className="h-4 w-4" />
                               </div>
-                              <p className="text-[11px] text-muted-foreground line-clamp-2 leading-relaxed">
-                                {item.description}
-                              </p>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center justify-between gap-1 mb-0.5">
+                                  <span
+                                    className={cn(
+                                      'text-xs font-medium truncate',
+                                      isSelected
+                                        ? 'text-primary'
+                                        : 'text-foreground group-hover:text-foreground transition-colors'
+                                    )}
+                                  >
+                                    {item.title}
+                                  </span>
+                                  {item.badge ? (
+                                    <Badge
+                                      variant="secondary"
+                                      className="text-[11px] font-mono tabular-nums font-medium h-5 px-1.5"
+                                    >
+                                      {item.badge}
+                                    </Badge>
+                                  ) : (
+                                    <ChevronRight
+                                      className={cn(
+                                        'h-3.5 w-3.5 shrink-0 transition-colors',
+                                        isSelected
+                                          ? 'text-primary'
+                                          : 'text-muted-foreground/70 group-hover:text-foreground'
+                                      )}
+                                    />
+                                  )}
+                                </div>
+                                <p className="text-[11px] text-muted-foreground line-clamp-2 leading-snug">
+                                  {item.description}
+                                </p>
+                              </div>
                             </div>
                           </div>
-                        </button>
+                        </Link>
                       );
                     })}
                   </div>

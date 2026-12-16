@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useProfile } from '@/hooks/configuracion';
@@ -82,10 +82,10 @@ export default function ProfilePage() {
           type="submit"
           disabled={isSaving}
           size="sm"
-          className="gap-2 shrink-0 shadow-2xs font-semibold h-9 rounded-xl"
+          className="gap-2 shrink-0 font-medium h-9 rounded-lg"
         >
           <Save className="h-4 w-4" />
-          <span className="hidden sm:inline">{isSaving ? 'Guardando...' : 'Guardar Perfil'}</span>
+          <span className="hidden sm:inline">{isSaving ? 'Guardando...' : 'Guardar perfil'}</span>
           <span className="sm:hidden">{isSaving ? '...' : 'Guardar'}</span>
         </Button>
       </AppBarActionPortal>
@@ -93,34 +93,38 @@ export default function ProfilePage() {
       {/* Main Content Area */}
       <ScrollArea className="flex-1 min-h-0" type="always">
         <div className="max-w-4xl mx-auto w-full p-4 sm:px-6 lg:px-8 py-6 space-y-6 pb-32">
-          <Card className="shadow-xs border-muted/60 overflow-hidden">
-            {/* Cover / Banner background element */}
-            <div className="h-24 sm:h-28 bg-muted/40 border-b" />
-
-            <CardContent className="pt-0 relative px-4 sm:px-8 pb-6 sm:pb-8">
-              {/* Avatar floating over banner */}
-              <div className="flex justify-between items-end mb-6 -mt-12">
-                <div className="flex items-end gap-5 rounded-full ring-4 ring-background bg-background">
-                  <div className="h-20 w-20 sm:h-24 sm:w-24 rounded-full bg-primary/10 flex items-center justify-center text-3xl sm:text-4xl font-semibold text-primary overflow-hidden shadow-inner border border-primary/20">
-                    {profile.avatarUrl && !avatarError ? (
-                      <img
-                        src={profile.avatarUrl}
-                        alt="Avatar"
-                        className="h-full w-full object-cover"
-                        onError={() => setAvatarError(true)}
-                      />
-                    ) : (
-                      initials
-                    )}
-                  </div>
+          <Card className="shadow-none border-border/80 rounded-xl overflow-hidden">
+            <CardHeader className="pb-4 border-b border-border/60">
+              <div className="flex items-center gap-4">
+                <div className="h-14 w-14 rounded-xl bg-primary/10 flex items-center justify-center text-xl font-medium text-primary overflow-hidden border border-primary/20 shrink-0">
+                  {profile.avatarUrl && !avatarError ? (
+                    <img
+                      src={profile.avatarUrl}
+                      alt="Avatar"
+                      className="h-full w-full object-cover"
+                      onError={() => setAvatarError(true)}
+                    />
+                  ) : (
+                    initials
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <CardTitle className="text-base font-medium truncate">
+                    {form_data.name || 'Perfil local'}
+                  </CardTitle>
+                  <CardDescription className="text-xs mt-0.5">
+                    Información del operador utilizada en tus reportes locales
+                  </CardDescription>
                 </div>
               </div>
+            </CardHeader>
 
-              <form id="profile-form" onSubmit={handleSave} className="space-y-6">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="name" className="text-sm font-semibold">
-                      Nombre y Apellidos
+            <CardContent className="p-5 sm:p-6">
+              <form id="profile-form" onSubmit={handleSave} className="space-y-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="name" className="text-xs font-medium text-muted-foreground">
+                      Nombre y apellidos
                     </Label>
                     <div className="relative">
                       <div className="absolute left-3 top-2.5 text-muted-foreground pointer-events-none">
@@ -132,14 +136,14 @@ export default function ProfilePage() {
                         placeholder="Ej. Juan Pérez"
                         value={form_data.name}
                         onChange={handleChange}
-                        className="pl-10 h-10 rounded-xl bg-muted/20"
+                        className="pl-9 h-9 rounded-lg bg-background"
                       />
                     </div>
                   </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="cedula" className="text-sm font-semibold">
-                      Cédula de Identidad
+                  <div className="space-y-1.5">
+                    <Label htmlFor="cedula" className="text-xs font-medium text-muted-foreground">
+                      Cédula de identidad
                     </Label>
                     <Input
                       id="cedula"
@@ -147,35 +151,35 @@ export default function ProfilePage() {
                       placeholder="Ej. V-12345678"
                       value={form_data.cedula}
                       onChange={handleChange}
-                      className="h-10 rounded-xl bg-muted/20"
+                      className="h-9 rounded-lg bg-background font-mono"
                     />
                   </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="rank" className="text-sm font-semibold">
-                      Cargo o Jerarquía
+                  <div className="space-y-1.5">
+                    <Label htmlFor="rank" className="text-xs font-medium text-muted-foreground">
+                      Cargo o jerarquía
                     </Label>
                     <Input
                       id="rank"
                       name="rank"
-                      placeholder="Ej. Jefe de Servicio, Inspector..."
+                      placeholder="Ej. Jefe de los Servicios, OPC I..."
                       value={form_data.rank}
                       onChange={handleChange}
-                      className="h-10 rounded-xl bg-muted/20"
+                      className="h-9 rounded-lg bg-background"
                     />
                   </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="department" className="text-sm font-semibold">
-                      Departamento / Área
+                  <div className="space-y-1.5">
+                    <Label htmlFor="department" className="text-xs font-medium text-muted-foreground">
+                      Departamento / área
                     </Label>
                     <Input
                       id="department"
                       name="department"
-                      placeholder="Ej. Operaciones, Investigaciones..."
+                      placeholder="Ej. Operaciones, Gestión de Riesgos..."
                       value={form_data.department}
                       onChange={handleChange}
-                      className="h-10 rounded-xl bg-muted/20"
+                      className="h-9 rounded-lg bg-background"
                     />
                   </div>
                 </div>

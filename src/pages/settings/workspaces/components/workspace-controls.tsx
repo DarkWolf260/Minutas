@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Plus, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,6 +11,7 @@ interface WorkspaceControlsProps {
 export function WorkspaceControls({ onCreate, onImport }: WorkspaceControlsProps) {
   const [newWorkspaceName, setNewWorkspaceName] = useState('');
   const [mode, setMode] = useState<'none' | 'local'>('none');
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleCreateLocal = () => {
     if (!newWorkspaceName.trim()) return;
@@ -21,42 +22,40 @@ export function WorkspaceControls({ onCreate, onImport }: WorkspaceControlsProps
 
   if (mode === 'local') {
     return (
-      <div className="pt-2 space-y-3 animate-in fade-in slide-in-from-top-2 duration-300">
-        <div className="flex flex-col gap-2">
-          <p className="text-[10px] uppercase font-semibold text-muted-foreground pl-1">
-            Nueva Área Local (Offline)
-          </p>
-          <div className="flex items-center gap-2">
-            <Input
-              id="new-workspace-name"
-              name="new-workspace-name"
-              placeholder="Nombre del área..."
-              value={newWorkspaceName}
-              onChange={(e) => setNewWorkspaceName(e.target.value)}
-              className="h-10 rounded-xl"
-              autoFocus
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleCreateLocal();
-                else if (e.key === 'Escape') setMode('none');
-              }}
-            />
-            <Button
-              size="sm"
-              className="h-10 px-4 rounded-xl font-bold"
-              disabled={!newWorkspaceName.trim()}
-              onClick={handleCreateLocal}
-            >
-              Crear
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              className="h-10 rounded-xl"
-              onClick={() => setMode('none')}
-            >
-              Cancelar
-            </Button>
-          </div>
+      <div className="pt-2 space-y-2">
+        <p className="text-xs font-medium text-muted-foreground">
+          Nueva área local (offline)
+        </p>
+        <div className="flex items-center gap-2">
+          <Input
+            id="new-workspace-name"
+            name="new-workspace-name"
+            placeholder="Nombre del área..."
+            value={newWorkspaceName}
+            onChange={(e) => setNewWorkspaceName(e.target.value)}
+            className="h-9 rounded-lg"
+            autoFocus
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') handleCreateLocal();
+              else if (e.key === 'Escape') setMode('none');
+            }}
+          />
+          <Button
+            size="sm"
+            className="h-9 px-4 rounded-lg font-medium"
+            disabled={!newWorkspaceName.trim()}
+            onClick={handleCreateLocal}
+          >
+            Crear
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-9 rounded-lg"
+            onClick={() => setMode('none')}
+          >
+            Cancelar
+          </Button>
         </div>
       </div>
     );
@@ -66,31 +65,31 @@ export function WorkspaceControls({ onCreate, onImport }: WorkspaceControlsProps
     <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
       <Button
         variant="outline"
-        className="h-12 rounded-xl border border-border/80 hover:border-primary/50 hover:bg-primary/5 transition-colors group shadow-2xs"
+        className="h-10 rounded-lg border-border/80 hover:border-primary/50 hover:bg-primary/5 transition-colors font-medium"
         onClick={() => setMode('local')}
       >
-        <Plus className="mr-2 h-4 w-4 transition-transform" />
-        Área Local
+        <Plus className="mr-2 h-4 w-4" />
+        Área local
       </Button>
 
       <Button
         variant="outline"
-        className="h-12 rounded-xl border border-border/80 hover:bg-muted/50 transition-colors shadow-2xs"
-        onClick={() => document.getElementById('import-workspace-input')?.click()}
+        className="h-10 rounded-lg border-border/80 hover:bg-muted/50 transition-colors font-medium"
+        onClick={() => fileInputRef.current?.click()}
       >
         <Upload className="mr-2 h-4 w-4" />
         Importar (.json)
       </Button>
 
       <input
-        id="import-workspace-input"
+        ref={fileInputRef}
         type="file"
         accept=".json"
         className="hidden"
         onChange={(e) => {
           const file = e.target.files?.[0];
           if (file) onImport(file);
-          e.target.value = ''; // Reset input
+          e.target.value = '';
         }}
       />
     </div>
