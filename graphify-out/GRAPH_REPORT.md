@@ -1,16 +1,16 @@
 # Graph Report - Minutas  (2026-12-15)
 
 ## Corpus Check
-- 465 files · ~388,769 words
+- 465 files · ~388,778 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 4144 nodes · 13766 edges · 327 communities (147 shown, 180 thin omitted)
+- 4144 nodes · 13766 edges · 328 communities (148 shown, 180 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 39 edges (avg confidence: 0.89)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a089c788`
+- Built from commit: `0e88b6d5`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -326,6 +326,7 @@
 - [[_COMMUNITY_Community 316|Community 316]]
 - [[_COMMUNITY_Community 317|Community 317]]
 - [[_COMMUNITY_Community 318|Community 318]]
+- [[_COMMUNITY_Community 319|Community 319]]
 - [[_COMMUNITY_Community 320|Community 320]]
 - [[_COMMUNITY_Community 321|Community 321]]
 - [[_COMMUNITY_Community 323|Community 323]]
@@ -364,7 +365,7 @@
 - 1-file cycle: `src/components/orden-del-dia/index.tsx -> src/components/orden-del-dia/index.tsx`
 - 1-file cycle: `src/features/whatsapp/types/index.ts -> src/features/whatsapp/types/index.ts`
 
-## Communities (327 total, 180 thin omitted)
+## Communities (328 total, 180 thin omitted)
 
 ### Community 0 - "db.ts"
 Cohesion: 0.06
@@ -448,7 +449,7 @@ Nodes (28): devDependencies, autoprefixer, @babel/core, babel-plugin-react-compi
 
 ### Community 21 - "Badge"
 Cohesion: 0.08
-Nodes (66): ProtectedRoute(), NovedadSidebar(), PlantillasHeader(), SyncWhatsApp(), WhatsAppChatList(), WhatsAppChatView(), WhatsAppRightPanel(), WhatsAppRightPanelProps (+58 more)
+Nodes (64): ProtectedRoute(), NovedadSidebar(), PlantillasHeader(), SyncWhatsApp(), WhatsAppChatList(), WhatsAppChatView(), WhatsAppRightPanel(), WhatsAppRightPanelProps (+56 more)
 
 ### Community 22 - "db-provider.tsx"
 Cohesion: 0.20
@@ -624,8 +625,8 @@ Cohesion: 0.50
 Nodes (4): overrides, ajv, esbuild, serialize-javascript
 
 ### Community 93 - "formatters.ts"
-Cohesion: 0.07
-Nodes (51): closeDatabase(), commonConflictHandler, ConfigItem, ConfigsCollection, DatabaseContextType, createDatabase(), ensureDevMode(), ensureParsed() (+43 more)
+Cohesion: 0.08
+Nodes (36): closeDatabase(), commonConflictHandler, ConfigItem, ConfigsCollection, createDatabase(), ensureDevMode(), ensureParsed(), getDatabase() (+28 more)
 
 ### Community 94 - "Product"
 Cohesion: 0.22
@@ -644,8 +645,8 @@ Cohesion: 0.10
 Nodes (35): AddEditPersonnelDialog(), usePersonnelForm(), UsePersonnelFormReturn, PersonnelTable(), Table, TableBody, TableCaption, TableCell (+27 more)
 
 ### Community 156 - "useAuth"
-Cohesion: 0.05
-Nodes (71): ArchivedReportModalProps, TemplateListProps, calcularEstadisticasMensuales(), DailyStatisticsGroup, MonthlyStats, PeriodStatisticsResult, findPointsWithTypes(), obtenerBaseIdYVirtual() (+63 more)
+Cohesion: 0.06
+Nodes (61): ArchivedReportModalProps, TemplateListProps, DailyStatisticsGroup, MonthlyStats, PeriodStatisticsResult, findPointsWithTypes(), obtenerBaseIdYVirtual(), obtenerCategoriasReporte() (+53 more)
 
 ### Community 162 - "supabase.ts"
 Cohesion: 0.16
@@ -902,6 +903,10 @@ Nodes (12): DEPARTMENT_IDS, DEPARTMENT_NAMES, generateDepartmentId(), generateUn
 ### Community 281 - "Community 281"
 Cohesion: 0.67
 Nodes (3): Condicionales en la misma línea y anidados, Forma 1: Bloque condicional con dropdown y condiciones inline (Recomendada), Forma 2: Todo en una sola línea
+
+### Community 319 - "Community 319"
+Cohesion: 0.12
+Nodes (27): DatabaseContextType, MinutasDatabase, calcularEstadisticasMensuales(), ArchiveMetadataInput, buildArchivedFormData(), buildStatisticsOverrideFormData(), filterActiveReports(), filterArchivedReports() (+19 more)
 
 ### Community 320 - "Community 320"
 Cohesion: 0.08

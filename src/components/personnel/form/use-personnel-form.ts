@@ -29,7 +29,7 @@ export function usePersonnelForm({ member, roles, departments, onSave, open }: U
       setName(member.name || '');
       setCedula(member.cedula || '');
       
-      const storedRank = member.rank || '';
+      const storedRank = (member.rank || '').trim().replace(/^ocpc\b/i, 'CPC');
       const matchedRank = RANK_OPTIONS.find(r => normalizeString(r.value) === normalizeString(storedRank));
       setRank(matchedRank?.value || 'OPC');
 

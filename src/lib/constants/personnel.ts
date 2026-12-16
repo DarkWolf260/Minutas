@@ -8,8 +8,9 @@ export const RANK_OPTIONS = [
   { value: 'OSPC I', label: 'OSPC I' },
   { value: 'OSPC II', label: 'OSPC II' },
   { value: 'OSPC III', label: 'OSPC III' },
-  { value: 'OCPC I', label: 'OCPC I' },
-  { value: 'OCPC II', label: 'OCPC II' },
+  { value: 'CPC I', label: 'CPC I' },
+  { value: 'CPC II', label: 'CPC II' },
+  { value: 'CPC III', label: 'CPC III' },
   { value: 'Voluntario', label: 'Voluntario' },
   { value: 'Sin jerarquía', label: 'Sin jerarquía' },
 ];
