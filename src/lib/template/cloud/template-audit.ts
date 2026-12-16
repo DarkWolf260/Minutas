@@ -397,6 +397,101 @@ export async function hardDeleteAdminCloudTemplate(
 }
 
 /**
+ * Bulk-restores multiple soft-deleted cloud templates in a single DB query + single resync.
+ */
+export async function bulkRestoreAdminCloudTemplates(
+  targets: AdminCloudTemplate[]
+): Promise<{ success: boolean; count: number; error?: string }> {
+  if (targets.length === 0) return { success: true, count: 0 };
+  try {
+    const nowIso = new Date().toISOString();
+    const ids = targets.map((t) => t.id);
+
+    const { error } = await supabase
+      .from('templates')
+      .update({ _deleted: false, is_active: true, modified: nowIso })
+      .in('id', ids);
+
+    if (error) throw error;
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (user) {
+      await supabase.from('audit_logs').insert(
+        targets.map((tpl) => ({
+          table_name: 'templates',
+          action: 'UPDATE',
+          record_id: tpl.id,
+          user_id: user.id,
+          user_email: user.email || null,
+          old_data: sanitizeAuditPayload(tpl),
+          new_data: sanitizeAuditPayload({ ...tpl, _deleted: false, is_active: true }),
+        }))
+      );
+    }
+
+    triggerCloudSync();
+    return { success: true, count: targets.length };
+  } catch (err: any) {
+    logger.error('Failed to bulk-restore admin cloud templates', err);
+    return {
+      success: false,
+      count: 0,
+      error: err?.message || 'No se pudieron restaurar las plantillas.',
+    };
+  }
+}
+
+/**
+ * Bulk permanently deletes multiple soft-deleted cloud templates in a single DB query + single resync.
+ */
+export async function bulkHardDeleteAdminCloudTemplates(
+  targets: AdminCloudTemplate[]
+): Promise<{ success: boolean; count: number; error?: string }> {
+  if (targets.length === 0) return { success: true, count: 0 };
+  try {
+    const ids = targets.map((t) => t.id);
+
+    const { error } = await supabase
+      .from('templates')
+      .delete()
+      .in('id', ids);
+
+    if (error) throw error;
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (user) {
+      await supabase.from('audit_logs').insert(
+        targets.map((tpl) => ({
+          table_name: 'templates',
+          action: 'DELETE',
+          record_id: tpl.id,
+          user_id: user.id,
+          user_email: user.email || null,
+          old_data: sanitizeAuditPayload(tpl),
+          new_data: null,
+        }))
+      );
+    }
+
+    triggerCloudSync();
+    return { success: true, count: targets.length };
+  } catch (err: any) {
+    logger.error('Failed to bulk hard-delete admin cloud templates', err);
+    return {
+      success: false,
+      count: 0,
+      error: err?.message || 'No se pudieron eliminar permanentemente las plantillas.',
+    };
+  }
+}
+
+/**
  * Toggles `is_active` on a cloud template directly from Admin Panel.
  */
 export async function toggleAdminCloudTemplateActive(

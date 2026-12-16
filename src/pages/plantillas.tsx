@@ -28,7 +28,7 @@ export default function PlantillasPage() {
         {/* Cabecera */}
         <PlantillasHeader />
 
-        <div className="flex flex-col sm:flex-row md:flex-1 md:min-h-0 bg-transparent animate-in fade-in slide-in-from-left-4 duration-500 ease-in-out gap-6">
+        <div className="flex flex-col sm:flex-row md:flex-1 md:min-h-0 bg-transparent animate-in fade-in duration-150 gap-6">
           {/* Sidebar de Carga y Selección */}
           <PlantillasSidebar hook={hook} />
 

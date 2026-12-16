@@ -267,7 +267,7 @@ export default function AdminUsersPage() {
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20 space-y-4">
             <Loader2Spinner />
-            <p className="text-[11px] font-bold tracking-[0.2em] text-muted-foreground uppercase">Cargando Personal...</p>
+            <p className="text-xs font-medium text-muted-foreground">Cargando personal...</p>
           </div>
         ) : filteredUsers.length === 0 ? (
           <div className="empty-state-container py-16 border rounded-xl border-border/60 bg-muted/20">
@@ -278,11 +278,11 @@ export default function AdminUsersPage() {
             <p className="empty-state-desc">Prueba cambiando tu búsqueda o filtros.</p>
           </div>
         ) : (
-          <div className="rounded-2xl border bg-card/60 backdrop-blur-md overflow-hidden shadow-md border-primary/10">
+          <div className="rounded-xl border border-border/80 bg-card overflow-hidden shadow-2xs">
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-left border-collapse">
                 <thead>
-                  <tr className="border-b bg-muted/30 uppercase text-[10px] font-bold text-muted-foreground select-none">
+                  <tr className="border-b bg-muted/30 text-xs font-medium text-muted-foreground select-none">
                     <th className="px-6 py-4 w-12 text-center">
                       <Checkbox
                         checked={isAllSelected}
@@ -333,7 +333,7 @@ export default function AdminUsersPage() {
                                 </Badge>
                               ))
                           ) : (
-                            <span className="text-xs text-muted-foreground/70 italic">Sin área</span>
+                            <span className="text-xs text-muted-foreground">Sin área</span>
                           )}
                         </div>
                       </td>
@@ -417,7 +417,7 @@ export default function AdminUsersPage() {
 
       {/* Floating Bulk Action Bar */}
       {selectedUserIds.length > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-primary border border-primary/20 text-primary-foreground px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-6 animate-in slide-in-from-bottom-6 duration-200">
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-primary border border-primary/20 text-primary-foreground px-5 py-3 rounded-xl shadow-lg flex items-center gap-6 animate-in fade-in duration-150">
           <div className="flex flex-col">
             <span className="text-[9px] font-bold uppercase opacity-75">Acciones en lote</span>
             <span className="text-sm font-semibold whitespace-nowrap">{selectedUserIds.length} seleccionados</span>
@@ -469,7 +469,7 @@ export default function AdminUsersPage() {
 
       {/* User Details Modal */}
       <Dialog open={!!selectedUser} onOpenChange={(open) => !open && setSelectedUser(null)}>
-        <DialogContent className="sm:max-w-md rounded-2xl border-muted/60 shadow-2xl">
+        <DialogContent className="sm:max-w-md rounded-xl border-border shadow-lg">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold tracking-tight flex items-center gap-2">
               <User className="h-5 w-5 text-primary" />
@@ -596,7 +596,7 @@ export default function AdminUsersPage() {
 
       {/* Edit Name Dialog */}
       <Dialog open={isEditOpen} onOpenChange={(open) => !open && setIsEditOpen(false)}>
-        <DialogContent className="sm:max-w-md rounded-2xl border-muted/60 shadow-2xl">
+        <DialogContent className="sm:max-w-md rounded-xl border-border shadow-lg">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold tracking-tight flex items-center gap-2">
               <User className="h-5 w-5 text-primary" />

@@ -25,22 +25,22 @@ export const StatsTable = ({ hook }: StatsTableProps) => {
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/50 hover:bg-muted/50">
-              <TableHead className="w-[50px] font-bold sticky left-0 z-20 bg-background border-r text-center shadow-[inset_-1px_0_0_0_hsl(var(--border))]">
-                NO.
+              <TableHead className="w-[48px] font-medium sticky left-0 z-20 bg-background border-r text-center shadow-[inset_-1px_0_0_0_hsl(var(--border))]">
+                No.
               </TableHead>
-              <TableHead className="w-[300px] font-bold sticky left-[50px] z-20 bg-background border-r shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)]">
-                RUBROS / CATEGORÍAS
+              <TableHead className="w-[288px] font-medium sticky left-[48px] z-20 bg-background border-r shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)]">
+                Rubros / Categorías
               </TableHead>
               {arregloDias.map((dia: number) => (
                 <TableHead
                   key={dia}
-                  className="text-center w-[35px] min-w-[35px] p-0 font-semibold text-xs text-muted-foreground tabular-nums border-r last:border-r-0"
+                  className="text-center w-[36px] min-w-[36px] p-0 font-medium text-xs text-muted-foreground tabular-nums border-r last:border-r-0"
                 >
                   {dia}
                 </TableHead>
               ))}
-              <TableHead className="text-center font-bold bg-muted/20 w-[60px] border-l">
-                TOTAL
+              <TableHead className="text-center font-medium bg-muted/20 w-[64px] border-l">
+                Total
               </TableHead>
             </TableRow>
           </TableHeader>

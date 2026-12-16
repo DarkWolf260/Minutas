@@ -168,7 +168,7 @@ export function PasoBienvenida({
               <img src="/icons/icon-192x192.png" alt="Minutas Logo" className="h-10 w-10 object-contain" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight">Bienvenido a Minutas</h1>
+              <h1 className="text-2xl font-medium tracking-tight">Configuración inicial de Minutas</h1>
               <p className="text-muted-foreground text-xs leading-relaxed max-w-[320px] mx-auto mt-1">
                 Inicia sesión para sincronizar tus áreas de trabajo y reportes en la nube.
               </p>
@@ -221,7 +221,7 @@ export function PasoBienvenida({
             </div>
           ) : (
             /* Formulario de Inicio de Sesión */
-            <div className="bg-card/50 backdrop-blur-sm border border-border/70 rounded-2xl p-5 shadow-sm space-y-4">
+            <div className="bg-card border border-border/80 rounded-xl p-5 shadow-2xs space-y-4">
               <h2 className="text-sm font-bold text-left text-foreground">
                 Iniciar Sesión
               </h2>

@@ -55,7 +55,7 @@ export const StatsSectionRow = ({ seccion, arregloDias, estadisticas }: StatsSec
               {item.code}
             </TableCell>
             <TableCell
-              className="font-medium text-[11px] py-1.5 sticky left-[50px] z-10 bg-background border-r shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] truncate max-w-[300px] group-hover:bg-muted/10"
+              className="font-medium text-[11px] py-1.5 sticky left-[48px] z-10 bg-background border-r shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] truncate max-w-[288px] group-hover:bg-muted/10"
               title={item.label}
             >
               {item.label}

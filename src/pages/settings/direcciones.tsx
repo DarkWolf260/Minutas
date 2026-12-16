@@ -117,7 +117,7 @@ export default function DireccionesPage() {
           className="flex flex-col h-full space-y-4 min-h-0"
         >
           <div className="md:hidden w-full">
-            <TabsList className="grid w-full grid-cols-2 bg-muted/20 backdrop-blur-sm">
+            <TabsList className="grid w-full grid-cols-2 bg-muted/40">
               <TabsTrigger value="list" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Lista de Direcciones</TabsTrigger>
               <TabsTrigger value="map" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Ver en Mapa</TabsTrigger>
             </TabsList>
@@ -195,7 +195,7 @@ function ListaDirecciones({ hook }: ListaDireccionesProps) {
         tabActiva !== 'list' && 'hidden md:flex'
       )}
     >
-      <Card className="shadow-lg flex flex-col h-full overflow-hidden bg-background/60 backdrop-blur-md border-muted/50">
+      <Card className="shadow-2xs flex flex-col h-full overflow-hidden bg-card border-border/80">
         <CardHeader className="pb-4 border-b bg-muted/5 shrink-0 hidden md:block">
           <div className="flex items-center gap-2">
             <MapPin className="h-5 w-5 text-primary" />
@@ -236,7 +236,7 @@ function ListaDirecciones({ hook }: ListaDireccionesProps) {
                     <Navigation className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="backdrop-blur-xl">
+                  <SelectContent>
                     {municipiosUnicos.map((mun: string) => (
                       <SelectItem
                         key={mun}
@@ -333,7 +333,7 @@ function ListaDirecciones({ hook }: ListaDireccionesProps) {
                               )}
                             </Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="start" className="backdrop-blur-xl">
+                          <DropdownMenuContent align="start">
                             <DropdownMenuItem
                               onClick={() => manejarCopiarDireccion(direccion, false)}
                               className="text-xs"
@@ -449,7 +449,7 @@ function MapaDirecciones({ hook }: MapaDireccionesProps) {
         </Suspense>
         
         <div className="absolute bottom-4 left-4 z-[40] max-w-[200px] pointer-events-none">
-          <div className="bg-background/80 backdrop-blur-md p-2.5 rounded-lg border shadow-lg animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <div className="bg-card p-2.5 rounded-lg border shadow-sm animate-in fade-in duration-150">
             <p className="text-[9px] font-bold uppercase text-primary mb-1">Mapa Interactivo</p>
             <p className="text-[10px] text-muted-foreground leading-tight">Pulsa en cualquier punto para registrar una nueva ubicación.</p>
           </div>

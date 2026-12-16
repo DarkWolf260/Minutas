@@ -1,11 +1,11 @@
 import { useState, useRef, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/admin';
 import { useUser } from '@/components/providers/user-provider';
 import { useTemplates } from '@/hooks/plantillas';
 import { TemplateCloudService } from '@/lib/template/cloud';
 import type { Template } from '@/lib/types';
 import { generateId } from '@/lib/utils/id';
+import { downloadTextFile } from '@/lib/utils';
 import { useDatabase, useWorkspaceManager } from '@/lib/db/db-context';
 import { toast } from 'sonner';
 
@@ -20,36 +20,22 @@ export function usePlantillas() {
   } = useTemplates();
   const db = useDatabase();
   const { currentWorkspace, isCloud } = useWorkspaceManager();
-  
+
   const [idPlantillaSeleccionada, setIdPlantillaSeleccionada] = useState<string | null>(null);
   const [plantillaAEliminar, setPlantillaAEliminar] = useState<string | null>(null);
-  const [esDialogOpenInfo, setEsDialogOpenInfo] = useState(false);
-  const [plantillaEditando, setPlantillaEditando] = useState<Template | null>(null);
-  const [tabActiva, setTabActiva] = useState<'editor' | 'builder'>('editor');
   const [esDialogOpenNube, setEsDialogOpenNube] = useState(false);
-  const [estaSubiendo, setEstaSubiendo] = useState(false);
   const [estaSincronizando, setEstaSincronizando] = useState(false);
   const inputArchivoRef = useRef<HTMLInputElement>(null);
-  const navigate = useNavigate();
 
   const { isAuthenticated: estaAutenticado, user: usuario, signOut: cerrarSesion } = useAuth();
   const { isAdmin } = useUser();
 
-  const subirAPlantillaNube = useCallback(async (plantilla: Template) => {
-    setEstaSubiendo(true);
-    try {
-      const res = await TemplateCloudService.publishTemplate(plantilla);
-      if (res.success) {
-        toast.success(`Plantilla "${plantilla.name}" subida al servidor.`);
-        return { data: res.data, error: null };
-      } else {
-        toast.error(res.error || 'Error al subir la plantilla');
-        return { data: null, error: new Error(res.error) };
-      }
-    } finally {
-      setEstaSubiendo(false);
+  const updateTemplate = useCallback(async (updatedTemplate: Template) => {
+    const nextId = await hookUpdateTemplate(updatedTemplate);
+    if (nextId && nextId !== updatedTemplate.id) {
+      setIdPlantillaSeleccionada(nextId);
     }
-  }, []);
+  }, [hookUpdateTemplate]);
 
   const sincronizarDesdeNube = useCallback(async () => {
     if (!db) return;
@@ -70,74 +56,74 @@ export function usePlantillas() {
 
   const manejarCambioArchivo = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const archivos = event.target.files;
-    if (archivos && archivos.length > 0) {
-      for (let i = 0; i < archivos.length; i++) {
-        const archivo = archivos[i];
-        if (!archivo) continue;
-        
-        await new Promise<void>((resolve) => {
-          const lector = new FileReader();
-          lector.onload = async (e) => {
-            const contenido = e.target?.result as string;
-            
-            if (archivo.name.endsWith('.json')) {
-              try {
-                const parsed = JSON.parse(contenido);
-                const plantillasAAgregar = Array.isArray(parsed) ? parsed : [parsed];
-                
-                for (const p of plantillasAAgregar) {
-                  if (p && typeof p === 'object' && p.name && p.content) {
-                    const existente = templates.find(t => t.name.toLowerCase() === p.name.toLowerCase());
-                    if (existente) {
-                      await updateTemplate({
-                        ...existente,
-                        content: p.content,
-                        type: p.type || existente.type || 'normal',
-                      });
-                    } else {
-                      const newId = generateId('template');
-                      const nuevaPlantilla: Template = {
-                        id: newId,
-                        workspace_id: currentWorkspace,
-                        name: p.name,
-                        content: p.content,
-                        type: p.type || 'normal',
-                      };
-                      await addTemplate(nuevaPlantilla);
-                    }
-                  }
-                }
-              } catch (err) {
-                console.error("Error al parsear el archivo JSON de copia de seguridad", err);
-              }
+    if (!archivos || archivos.length === 0) return;
+
+    const byName = new Map(templates.map((t) => [t.name.toLowerCase(), t]));
+
+    for (let i = 0; i < archivos.length; i++) {
+      const archivo = archivos[i];
+      if (!archivo) continue;
+
+      const contenido = await archivo.text();
+
+      if (archivo.name.toLowerCase().endsWith('.json')) {
+        try {
+          const parsed = JSON.parse(contenido);
+          const plantillasAAgregar = Array.isArray(parsed) ? parsed : [parsed];
+
+          for (const p of plantillasAAgregar) {
+            if (!p || typeof p !== 'object' || !p.name || !p.content) continue;
+            const key = String(p.name).trim().toLowerCase();
+            const existente = byName.get(key);
+            if (existente) {
+              const updated: Template = {
+                ...existente,
+                content: p.content,
+                type: p.type || existente.type || 'normal',
+              };
+              await updateTemplate(updated);
+              byName.set(key, updated);
             } else {
-              const nombre = archivo.name.replace(/\.txt$/, '');
-              const existente = templates.find(t => t.name.toLowerCase() === nombre.toLowerCase());
-              
-              if (existente) {
-                updateTemplate({
-                  ...existente,
-                  content: contenido,
-                });
-              } else {
-                const nuevaPlantilla: Template = {
-                  id: generateId('template'),
-                  workspace_id: currentWorkspace,
-                  name: nombre,
-                  content: contenido,
-                  type: 'normal',
-                };
-                addTemplate(nuevaPlantilla);
-              }
+              const nuevaPlantilla: Template = {
+                id: generateId('template'),
+                workspace_id: currentWorkspace,
+                name: String(p.name).trim(),
+                content: p.content,
+                type: p.type || 'normal',
+              };
+              await addTemplate(nuevaPlantilla);
+              byName.set(key, nuevaPlantilla);
             }
-            resolve();
+          }
+        } catch (err) {
+          console.error('Error al parsear el archivo JSON de copia de seguridad', err);
+          toast.error(`No se pudo leer "${archivo.name}" como JSON válido.`);
+        }
+      } else {
+        const nombre = archivo.name.replace(/\.txt$/i, '').trim();
+        if (!nombre || !contenido.trim()) continue;
+        const key = nombre.toLowerCase();
+        const existente = byName.get(key);
+
+        if (existente) {
+          const updated: Template = { ...existente, content: contenido };
+          await updateTemplate(updated);
+          byName.set(key, updated);
+        } else {
+          const nuevaPlantilla: Template = {
+            id: generateId('template'),
+            workspace_id: currentWorkspace,
+            name: nombre,
+            content: contenido,
+            type: 'normal',
           };
-          lector.readAsText(archivo);
-        });
+          await addTemplate(nuevaPlantilla);
+          byName.set(key, nuevaPlantilla);
+        }
       }
-      // Reset input value to allow uploading same files again
-      event.target.value = '';
     }
+
+    event.target.value = '';
   };
 
   const manejarClickSubirLocal = () => {
@@ -151,28 +137,12 @@ export function usePlantillas() {
 
   const manejarDescargarPlantilla = (e: React.MouseEvent, plantilla: Template) => {
     e.stopPropagation();
-    const blob = new Blob([plantilla.content], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `${plantilla.name}.txt`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    downloadTextFile(`${plantilla.name}.txt`, plantilla.content, 'text/plain;charset=utf-8');
   };
 
   const manejarDescargarTodasTXT = () => {
     templates.forEach((plantilla) => {
-      const blob = new Blob([plantilla.content], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `${plantilla.name}.txt`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
+      downloadTextFile(`${plantilla.name}.txt`, plantilla.content, 'text/plain;charset=utf-8');
     });
   };
 
@@ -184,35 +154,11 @@ export function usePlantillas() {
       type: plantilla.type,
       config: configs[plantilla.id] || null,
     }));
-    const blob = new Blob([JSON.stringify(dataToExport, null, 2)], { type: 'application/json;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `copia-seguridad-plantillas.json`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  };
-
-  const manejarClickEditarContenido = (e: React.MouseEvent, plantilla: Template) => {
-    manejarClickEditarEnBuilder(e, plantilla);
-  };
-
-  const manejarClickEditarEnBuilder = (e: React.MouseEvent, plantilla: Template) => {
-    e.stopPropagation();
-    setPlantillaEditando(plantilla);
-    setIdPlantillaSeleccionada(plantilla.id);
-    setTabActiva('builder');
-  };
-
-  const manejarSubirANube = async (e: React.MouseEvent, plantilla: Template) => {
-    e.stopPropagation();
-    if (!estaAutenticado) {
-      navigate('/login?redirect=/plantillas');
-      return;
-    }
-    await subirAPlantillaNube(plantilla);
+    downloadTextFile(
+      'copia-seguridad-plantillas.json',
+      JSON.stringify(dataToExport, null, 2),
+      'application/json;charset=utf-8'
+    );
   };
 
   const manejarConfirmarEliminacion = () => {
@@ -230,41 +176,15 @@ export function usePlantillas() {
     setPlantillaAEliminar(null);
   };
 
-  const manejarActualizarContenidoPlantilla = (id: string, updates: Partial<Template>) => {
-    const plantillaActual = templates.find((t) => t.id === id);
-    if (plantillaActual) {
-      updateTemplate({ ...plantillaActual, ...updates });
-    }
-    setPlantillaEditando(null);
-  };
-
-  const updateTemplate = useCallback(async (updatedTemplate: Template) => {
-    const nextId = await hookUpdateTemplate(updatedTemplate);
-    if (nextId && nextId !== updatedTemplate.id) {
-      setIdPlantillaSeleccionada(nextId);
-    }
-  }, [hookUpdateTemplate]);
-
-  const manejarCancelarEdicion = () => {
-    setPlantillaEditando(null);
-  };
-
   const plantillaSeleccionada = templates.find((t) => t.id === idPlantillaSeleccionada) || null;
 
   return {
-    // Estado
     templates,
     configs,
     idPlantillaSeleccionada,
     setIdPlantillaSeleccionada,
     plantillaAEliminar,
     setPlantillaAEliminar,
-    esDialogOpenInfo,
-    setEsDialogOpenInfo,
-    plantillaEditando,
-    setPlantillaEditando,
-    tabActiva,
-    setTabActiva,
     esDialogOpenNube,
     setEsDialogOpenNube,
     inputArchivoRef,
@@ -272,26 +192,15 @@ export function usePlantillas() {
     isAdmin,
     isCloud,
     usuario,
-    estaSubiendo,
     plantillaSeleccionada,
-    
-    // Acciones
     manejarCambioArchivo,
     manejarClickSubirLocal,
     manejarClickEliminar,
     manejarDescargarPlantilla,
     manejarDescargarTodasTXT,
     manejarDescargarBackupJSON,
-    manejarClickEditarContenido,
-    manejarClickEditarEnBuilder,
-    manejarSubirANube,
     manejarConfirmarEliminacion,
-    manejarActualizarContenidoPlantilla,
-    manejarCancelarEdicion,
-    updateTemplate,
-    addTemplate,
     cerrarSesion,
-    subirAPlantillaNube,
     sincronizarDesdeNube,
     estaSincronizando,
   };

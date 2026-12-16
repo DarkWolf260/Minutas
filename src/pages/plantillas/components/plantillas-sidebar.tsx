@@ -64,8 +64,8 @@ export const PlantillasSidebar = ({ hook }: PlantillasSidebarProps) => {
         <CardTitle>Plantillas</CardTitle>
         <CardDescription>
           {isCloud
-            ? 'Carga y consulta las plantillas disponibles en la nube.'
-            : 'Carga plantillas desde archivos locales o desde la nube.'}
+            ? 'Carga y consulta las plantillas disponibles en la nube'
+            : 'Carga plantillas desde archivos locales o desde la nube'}
         </CardDescription>
       </CardHeader>
       <div className="p-4 pt-0 space-y-2 shrink-0">
@@ -188,7 +188,7 @@ export const PlantillasSidebar = ({ hook }: PlantillasSidebarProps) => {
                       {!isValid && (
                         <div className="flex items-center gap-1 mt-0.5">
                           <AlertTriangle className="h-3 w-3 text-destructive" />
-                          <span className="text-[9px] text-destructive uppercase font-bold">Error de sintaxis</span>
+                          <span className="text-[11px] text-destructive font-medium">Error de sintaxis</span>
                         </div>
                       )}
                     </div>

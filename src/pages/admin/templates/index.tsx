@@ -66,7 +66,7 @@ import {
   type RestoreTargetPayload,
 } from './components/template-detail-modal';
 import { TemplateDiffModal } from './components/template-diff-modal';
-import { cn, normalizeString } from '@/lib/utils';
+import { cn, normalizeString, downloadTextFile } from '@/lib/utils';
 import { validateSyntax } from '@/lib/template/validator';
 import { buildTemplateConfigFromContent } from '@/lib/template/build-config';
 import type { Template } from '@/lib/types';
@@ -77,6 +77,8 @@ import {
   saveAdminCloudTemplate,
   softDeleteAdminCloudTemplate,
   hardDeleteAdminCloudTemplate,
+  bulkRestoreAdminCloudTemplates,
+  bulkHardDeleteAdminCloudTemplates,
   toggleAdminCloudTemplateActive,
   computeTemplateChanges,
   computeLineDiff,
@@ -300,14 +302,14 @@ export default function AdminTemplatesPage() {
 
     setIsRestoring(true);
     try {
-      let restored = 0;
-      for (const tpl of deletedTemplates) {
-        const res = await restoreCloudTemplateVersion(tpl, tpl);
-        if (res.success) restored++;
+      const res = await bulkRestoreAdminCloudTemplates(deletedTemplates);
+      if (res.success) {
+        toast.success(`${res.count} plantilla(s) restaurada(s) en la nube.`);
+        setIsConfirmBulkRestoreOpen(false);
+        await loadData();
+      } else {
+        toast.error(res.error || 'No se pudieron restaurar las plantillas.');
       }
-      toast.success(`${restored} plantilla(s) restaurada(s) en la nube.`);
-      setIsConfirmBulkRestoreOpen(false);
-      await loadData();
     } finally {
       setIsRestoring(false);
     }
@@ -474,14 +476,14 @@ export default function AdminTemplatesPage() {
 
     setIsMutating(true);
     try {
-      let purged = 0;
-      for (const tpl of deletedTemplates) {
-        const res = await hardDeleteAdminCloudTemplate(tpl);
-        if (res.success) purged++;
+      const res = await bulkHardDeleteAdminCloudTemplates(deletedTemplates);
+      if (res.success) {
+        toast.success(`${res.count} plantilla(s) eliminada(s) permanentemente de la nube.`);
+        setIsConfirmBulkPurgeOpen(false);
+        await loadData();
+      } else {
+        toast.error(res.error || 'No se pudieron eliminar permanentemente las plantillas.');
       }
-      toast.success(`${purged} plantilla(s) eliminada(s) permanentemente de la nube.`);
-      setIsConfirmBulkPurgeOpen(false);
-      await loadData();
     } finally {
       setIsMutating(false);
     }
@@ -507,15 +509,7 @@ export default function AdminTemplatesPage() {
   };
 
   const handleDownloadTemplateTxt = (tpl: AdminCloudTemplate) => {
-    const blob = new Blob([tpl.content], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `${tpl.name}.txt`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    downloadTextFile(`${tpl.name}.txt`, tpl.content, 'text/plain;charset=utf-8');
   };
 
   const handleDownloadCloudBackup = () => {
@@ -535,15 +529,11 @@ export default function AdminTemplatesPage() {
       disable_main_stat_on_apoyo: t.disable_main_stat_on_apoyo ?? null,
       disabled_sub_categories_on_apoyo: t.disabled_sub_categories_on_apoyo ?? [],
     }));
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', 'plantillas-nube-backup.json');
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    downloadTextFile(
+      'plantillas-nube-backup.json',
+      JSON.stringify(payload, null, 2),
+      'application/json;charset=utf-8'
+    );
   };
 
   const handleUploadFiles = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -553,6 +543,7 @@ export default function AdminTemplatesPage() {
     setIsMutating(true);
     let savedCount = 0;
     let errorCount = 0;
+    const byName = new Map(templates.map((t) => [t.name.toLowerCase(), t]));
 
     try {
       for (let i = 0; i < files.length; i++) {
@@ -567,13 +558,13 @@ export default function AdminTemplatesPage() {
             const items = Array.isArray(parsed) ? parsed : [parsed];
             for (const item of items) {
               if (!item || typeof item !== 'object' || !item.name || !item.content) continue;
-              const existing =
-                templates.find((t) => t.name.toLowerCase() === String(item.name).trim().toLowerCase()) ||
-                null;
+              const cleanName = String(item.name).trim();
+              const key = cleanName.toLowerCase();
+              const existing = byName.get(key) || null;
               const res = await saveAdminCloudTemplate(
                 {
                   id: existing?.id,
-                  name: String(item.name),
+                  name: cleanName,
                   content: String(item.content),
                   type: item.type === 'relevante' ? 'relevante' : existing?.type || 'normal',
                   is_active: item.is_active !== undefined ? Boolean(item.is_active) : existing?.is_active ?? true,
@@ -589,8 +580,12 @@ export default function AdminTemplatesPage() {
                 },
                 existing
               );
-              if (res.success) savedCount++;
-              else errorCount++;
+              if (res.success) {
+                savedCount++;
+                if (res.template) byName.set(key, res.template);
+              } else {
+                errorCount++;
+              }
             }
           } catch {
             errorCount++;
@@ -598,8 +593,8 @@ export default function AdminTemplatesPage() {
         } else {
           const name = file.name.replace(/\.txt$/i, '').trim();
           if (!name || !text.trim()) continue;
-          const existing =
-            templates.find((t) => t.name.toLowerCase() === name.toLowerCase()) || null;
+          const key = name.toLowerCase();
+          const existing = byName.get(key) || null;
           const res = await saveAdminCloudTemplate(
             {
               id: existing?.id,
@@ -609,8 +604,12 @@ export default function AdminTemplatesPage() {
             },
             existing
           );
-          if (res.success) savedCount++;
-          else errorCount++;
+          if (res.success) {
+            savedCount++;
+            if (res.template) byName.set(key, res.template);
+          } else {
+            errorCount++;
+          }
         }
       }
 
@@ -783,15 +782,15 @@ export default function AdminTemplatesPage() {
           <Card className="border-border/60 rounded-xl shadow-2xs">
             <CardContent className="p-4 flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold uppercase text-muted-foreground">
-                  Activas en la Nube
+                <p className="text-xs font-medium text-muted-foreground">
+                  Activas en la nube
                 </p>
-                <p className="text-2xl font-semibold mt-0.5 tabular-nums">
+                <p className="text-2xl font-medium mt-0.5 tabular-nums">
                   {loading ? '...' : metrics.activeCount}
                 </p>
               </div>
-              <div className="h-10 w-10 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
-                <Cloud className="h-5 w-5" />
+              <div className="h-9 w-9 rounded-lg bg-muted/60 text-muted-foreground flex items-center justify-center">
+                <Cloud className="h-4 w-4" />
               </div>
             </CardContent>
           </Card>
@@ -799,15 +798,15 @@ export default function AdminTemplatesPage() {
           <Card className="border-border/60 rounded-xl shadow-2xs">
             <CardContent className="p-4 flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold uppercase text-muted-foreground">
-                  Tipo Relevante
+                <p className="text-xs font-medium text-muted-foreground">
+                  Tipo relevante
                 </p>
-                <p className="text-2xl font-semibold mt-0.5 tabular-nums">
+                <p className="text-2xl font-medium mt-0.5 tabular-nums">
                   {loading ? '...' : metrics.relevantCount}
                 </p>
               </div>
-              <div className="h-10 w-10 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center">
-                <FileText className="h-5 w-5" />
+              <div className="h-9 w-9 rounded-lg bg-muted/60 text-muted-foreground flex items-center justify-center">
+                <FileText className="h-4 w-4" />
               </div>
             </CardContent>
           </Card>
@@ -815,15 +814,15 @@ export default function AdminTemplatesPage() {
           <Card className="border-border/60 rounded-xl shadow-2xs">
             <CardContent className="p-4 flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold uppercase text-muted-foreground">
-                  Eliminadas (Recuperables)
+                <p className="text-xs font-medium text-muted-foreground">
+                  En papelera
                 </p>
-                <p className="text-2xl font-semibold mt-0.5 tabular-nums">
+                <p className={cn('text-2xl font-medium mt-0.5 tabular-nums', metrics.deletedCount > 0 && 'text-destructive')}>
                   {loading ? '...' : metrics.deletedCount}
                 </p>
               </div>
-              <div className="h-10 w-10 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center">
-                <Trash2 className="h-5 w-5" />
+              <div className={cn('h-9 w-9 rounded-lg flex items-center justify-center', metrics.deletedCount > 0 ? 'bg-destructive/10 text-destructive' : 'bg-muted/60 text-muted-foreground')}>
+                <Trash2 className="h-4 w-4" />
               </div>
             </CardContent>
           </Card>
@@ -831,15 +830,15 @@ export default function AdminTemplatesPage() {
           <Card className="border-border/60 rounded-xl shadow-2xs">
             <CardContent className="p-4 flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold uppercase text-muted-foreground">
-                  Cambios Registrados
+                <p className="text-xs font-medium text-muted-foreground">
+                  Cambios registrados
                 </p>
-                <p className="text-2xl font-semibold mt-0.5 tabular-nums">
+                <p className="text-2xl font-medium mt-0.5 tabular-nums">
                   {loading ? '...' : metrics.logsCount}
                 </p>
               </div>
-              <div className="h-10 w-10 rounded-xl bg-violet-500/10 text-violet-500 flex items-center justify-center">
-                <History className="h-5 w-5" />
+              <div className="h-9 w-9 rounded-lg bg-muted/60 text-muted-foreground flex items-center justify-center">
+                <History className="h-4 w-4" />
               </div>
             </CardContent>
           </Card>
@@ -880,10 +879,10 @@ export default function AdminTemplatesPage() {
               <div className="relative flex-1 min-w-[220px]">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
                 <Input
-                  placeholder="Buscar por nombre, contenido o categoría..."
+                  placeholder="Buscar plantilla"
                   value={searchTemplates}
                   onChange={(e) => setSearchTemplates(e.target.value)}
-                  className="pl-9 h-9 text-xs sm:text-sm rounded-[8px] bg-background"
+                  className="pl-9 h-9 text-xs sm:text-sm rounded-lg bg-background"
                 />
               </div>
 
@@ -891,7 +890,7 @@ export default function AdminTemplatesPage() {
                 value={statusFilter}
                 onValueChange={(v) => setStatusFilter(v as 'active' | 'deleted' | 'all')}
               >
-                <SelectTrigger className="w-[155px] h-9 text-xs rounded-[8px]">
+                <SelectTrigger className="w-[155px] h-9 text-xs rounded-lg">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -905,7 +904,7 @@ export default function AdminTemplatesPage() {
                 value={typeFilter}
                 onValueChange={(v) => setTypeFilter(v as 'all' | 'normal' | 'relevante')}
               >
-                <SelectTrigger className="w-[155px] h-9 text-xs rounded-[8px]">
+                <SelectTrigger className="w-[155px] h-9 text-xs rounded-lg">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -921,7 +920,7 @@ export default function AdminTemplatesPage() {
                 size="sm"
                 disabled={isMutating}
                 onClick={() => fileInputRef.current?.click()}
-                className="h-9 px-3 text-xs font-semibold rounded-[8px]"
+                className="h-9 px-3 text-xs font-medium rounded-lg"
               >
                 <Upload className="h-3.5 w-3.5 mr-1.5" />
                 Subir .txt / .json
@@ -941,7 +940,7 @@ export default function AdminTemplatesPage() {
                 size="sm"
                 disabled={metrics.activeCount === 0}
                 onClick={handleDownloadCloudBackup}
-                className="h-9 px-3 text-xs font-semibold rounded-[8px]"
+                className="h-9 px-3 text-xs font-medium rounded-lg"
               >
                 <CloudDownload className="h-3.5 w-3.5 mr-1.5" />
                 Backup .json
@@ -955,7 +954,7 @@ export default function AdminTemplatesPage() {
                     size="sm"
                     disabled={isRestoring || isMutating}
                     onClick={() => setIsConfirmBulkRestoreOpen(true)}
-                    className="h-9 px-3 text-xs font-semibold rounded-[8px] text-emerald-700 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10"
+                    className="h-9 px-3 text-xs font-medium rounded-lg text-emerald-700 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10"
                   >
                     <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
                     Restaurar eliminadas ({metrics.deletedCount})
@@ -966,7 +965,7 @@ export default function AdminTemplatesPage() {
                     size="sm"
                     disabled={isRestoring || isMutating}
                     onClick={() => setIsConfirmBulkPurgeOpen(true)}
-                    className="h-9 px-3 text-xs font-semibold rounded-[8px] text-destructive border-destructive/30 hover:bg-destructive/10"
+                    className="h-9 px-3 text-xs font-medium rounded-lg text-destructive border-destructive/30 hover:bg-destructive/10"
                   >
                     <Trash2 className="h-3.5 w-3.5 mr-1.5" />
                     Vaciar eliminadas ({metrics.deletedCount})
@@ -1225,10 +1224,10 @@ export default function AdminTemplatesPage() {
               <div className="relative flex-1 min-w-[220px]">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
                 <Input
-                  placeholder="Buscar por plantilla o correo del usuario..."
+                  placeholder="Buscar por plantilla o correo"
                   value={searchLogs}
                   onChange={(e) => setSearchLogs(e.target.value)}
-                  className="pl-9 h-9 text-xs sm:text-sm rounded-[8px] bg-background"
+                  className="pl-9 h-9 text-xs sm:text-sm rounded-lg bg-background"
                 />
               </div>
 
@@ -1236,7 +1235,7 @@ export default function AdminTemplatesPage() {
                 value={actionFilter}
                 onValueChange={(v) => setActionFilter(v as 'all' | 'INSERT' | 'UPDATE' | 'DELETE')}
               >
-                <SelectTrigger className="w-[170px] h-9 text-xs rounded-[8px]">
+                <SelectTrigger className="w-[170px] h-9 text-xs rounded-lg">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

@@ -157,7 +157,7 @@ export default function AdminFeedbackPage() {
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20 space-y-4">
             <Loader2Spinner />
-            <p className="text-[11px] font-bold tracking-[0.2em] text-muted-foreground uppercase">Cargando bandeja...</p>
+            <p className="text-xs font-medium text-muted-foreground">Cargando bandeja...</p>
           </div>
         ) : filteredFeedback.length === 0 ? (
           <div className="empty-state-container py-16 border rounded-xl border-border/60 bg-muted/20">
@@ -228,7 +228,7 @@ export default function AdminFeedbackPage() {
 
       {/* Details Dialog */}
       <Dialog open={!!selectedItem} onOpenChange={(open) => !open && setSelectedItem(null)}>
-        <DialogContent className="sm:max-w-lg rounded-2xl border-muted/60 shadow-2xl">
+        <DialogContent className="sm:max-w-lg rounded-xl border-border shadow-lg">
           {selectedItem && (
             <>
               <DialogHeader>

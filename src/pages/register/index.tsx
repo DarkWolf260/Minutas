@@ -109,12 +109,6 @@ export default function RegisterPage() {
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center relative overflow-hidden bg-background">
-      {/* Background Decorative Elements */}
-      <div className="absolute inset-0 bg-grid-white/[0.02] bg-[length:32px_32px]" />
-
-
-
-
       {/* Volver button */}
       <div className="absolute top-6 left-6 z-20">
         <Button 
@@ -133,9 +127,9 @@ export default function RegisterPage() {
           <div className="w-16 h-16 bg-primary/10 rounded-xl flex items-center justify-center mb-4 border border-primary/20">
             <img src="/icons/icon-192x192.png" alt="Minutas Logo" className="h-10 w-10 object-contain" />
           </div>
-          <h1 className="text-3xl font-bold tracking-tight">Crear Cuenta</h1>
+          <h1 className="text-2xl font-medium tracking-tight">Solicitar acceso</h1>
           <p className="text-muted-foreground mt-2 text-sm">
-            {config.allow_registration ? 'Únete a la comunidad de Minutas Sync' : 'Registros temporalmente cerrados'}
+            {config.allow_registration ? 'Crea tu cuenta operativa para sincronizar reportes' : 'Registros temporalmente cerrados'}
           </p>
         </div>
 
@@ -162,10 +156,10 @@ export default function RegisterPage() {
           </div>
         )}
 
-        <div className="bg-card/40 backdrop-blur-xl border border-white/10 rounded-2xl p-6 shadow-2xl">
+        <div className="bg-card border border-border rounded-xl p-6 shadow-sm">
           {config.allow_registration ? (
             <>
-              <h2 className="text-xl font-bold mb-6 text-left">Regístrate</h2>
+              <h2 className="text-lg font-medium mb-6 text-left">Datos de registro</h2>
               <form onSubmit={handleRegister} className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="email-register">Correo Electrónico</Label>

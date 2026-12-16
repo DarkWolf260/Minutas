@@ -40,7 +40,10 @@ export default function AdminDashboardPage() {
           supabase.from('sync_reports').select('*', { count: 'exact', head: true }),
           supabase.from('sync_channels').select('*', { count: 'exact', head: true }),
           supabase.from('feedback').select('*', { count: 'exact', head: true }),
-          supabase.from('templates').select('*', { count: 'exact', head: true }),
+          supabase
+            .from('templates')
+            .select('*', { count: 'exact', head: true })
+            .or('_deleted.is.null,_deleted.eq.false'),
         ]);
         setSyncReportsCount(reportsRes.count ?? 0);
         setSyncChannelsCount(channelsRes.count ?? 0);
@@ -57,32 +60,24 @@ export default function AdminDashboardPage() {
 
   const stats = [
     {
-      label: 'Áreas en la Nube',
+      label: 'Áreas en la nube',
       value: loadingWorkspaces ? '...' : workspaces.length,
       icon: Globe,
-      color: 'text-emerald-500',
-      bg: 'bg-emerald-500/10'
     },
     {
-      label: 'Personal Registrado',
+      label: 'Personal registrado',
       value: loadingUsers ? '...' : users.length,
       icon: Users,
-      color: 'text-blue-500',
-      bg: 'bg-blue-500/10'
     },
     {
-      label: 'Reportes Sincronizados',
+      label: 'Reportes sincronizados',
       value: loadingExtra ? '...' : syncReportsCount,
       icon: Layers,
-      color: 'text-violet-500',
-      bg: 'bg-violet-500/10'
     },
     {
-      label: 'Canales Sincronizados',
+      label: 'Canales sincronizados',
       value: loadingExtra ? '...' : syncChannelsCount,
       icon: Activity,
-      color: 'text-amber-500',
-      bg: 'bg-amber-500/10'
     }
   ];
 
@@ -116,8 +111,8 @@ export default function AdminDashboardPage() {
                       {stat.value}
                     </div>
                   </div>
-                  <div className={cn("h-10 w-10 rounded-lg flex items-center justify-center", stat.bg, stat.color)}>
-                    <stat.icon className="h-5 w-5" />
+                  <div className="h-9 w-9 rounded-lg flex items-center justify-center bg-muted/60 text-muted-foreground">
+                    <stat.icon className="h-4 w-4" />
                   </div>
                 </CardContent>
               </Card>
@@ -128,51 +123,46 @@ export default function AdminDashboardPage() {
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {/* Users Admin */}
             <NavCard
-              title="Gestión de Usuarios"
-              description="Controla accesos, aprueba nuevas cuentas y asigna roles administrativos a los perfiles del sistema."
+              title="Gestión de usuarios"
+              description="Controla accesos, aprueba cuentas y asigna roles administrativos"
               icon={Users}
               count={loadingUsers ? null : users.length}
-              color="blue"
               onClick={() => navigate('/admin/users')}
             />
 
             {/* Config Admin */}
             <NavCard
-              title="Configuración Global"
-              description="Ajustes críticos que afectan a toda la plataforma: modo mantenimiento y políticas de registro."
+              title="Configuración global"
+              description="Modo mantenimiento y políticas de registro para toda la plataforma"
               icon={Settings}
               label="Sistema"
-              color="amber"
               onClick={() => navigate('/admin/config')}
             />
 
             {/* Workspace Admin */}
             <NavCard
-              title="Áreas de Trabajo"
-              description="Supervisa y crea nuevas áreas de trabajo en la nube, gestionando su ubicación y disponibilidad."
+              title="Áreas de trabajo"
+              description="Supervisa y crea áreas de trabajo en la nube con su ubicación"
               icon={Layers}
               count={loadingWorkspaces ? null : workspaces.length}
-              color="emerald"
               onClick={() => navigate('/admin/workspaces')}
             />
 
             {/* Templates Cloud Admin */}
             <NavCard
-              title="Plantillas en la Nube"
-              description="Consulta todas las plantillas almacenadas en la nube, revisa el historial de cambios y restaura versiones anteriores."
+              title="Plantillas en la nube"
+              description="Crea, edita, configura y restaura las plantillas compartidas del sistema"
               icon={FileText}
               count={loadingExtra ? null : cloudTemplatesCount}
-              color="violet"
               onClick={() => navigate('/admin/templates')}
             />
 
             {/* Feedback Admin */}
             <NavCard
-              title="Bandeja de Feedback"
-              description="Supervisa y responde a las sugerencias, errores y elogios enviados por los usuarios."
+              title="Bandeja de feedback"
+              description="Revisa sugerencias, reportes de errores y comentarios de los usuarios"
               icon={MessageSquare}
               count={loadingExtra ? null : feedbackCount}
-              color="amber"
               onClick={() => navigate('/admin/feedback')}
             />
           </div>
@@ -188,39 +178,21 @@ interface NavCardProps {
   icon: any;
   count?: number | null;
   label?: string;
-  color: 'blue' | 'amber' | 'emerald' | 'violet';
   onClick: () => void;
 }
 
-function NavCard({ title, description, icon: Icon, count, label, color, onClick }: NavCardProps) {
-  const colorMap = {
-    blue: "border-blue-500/20 hover:border-blue-500/50 bg-blue-500/5",
-    amber: "border-amber-500/20 hover:border-amber-500/50 bg-amber-500/5",
-    emerald: "border-emerald-500/20 hover:border-emerald-500/50 bg-emerald-500/5",
-    violet: "border-violet-500/20 hover:border-violet-500/50 bg-violet-500/5"
-  };
-
-  const iconColorMap = {
-    blue: "text-blue-500",
-    amber: "text-amber-500",
-    emerald: "text-emerald-500",
-    violet: "text-violet-500"
-  };
-
+function NavCard({ title, description, icon: Icon, count, label, onClick }: NavCardProps) {
   return (
     <Card
-      className={cn(
-        "group relative overflow-hidden transition-colors duration-150 cursor-pointer border rounded-xl shadow-2xs hover:shadow-xs bg-card",
-        colorMap[color]
-      )}
+      className="group relative overflow-hidden transition-colors duration-150 cursor-pointer border border-border/80 hover:border-primary/40 rounded-xl shadow-2xs bg-card"
       onClick={onClick}
     >
       <CardHeader className="pb-2 relative">
-        <div className={cn("h-10 w-10 rounded-lg flex items-center justify-center mb-3 bg-muted/60", iconColorMap[color])}>
-          <Icon className="h-5 w-5" />
+        <div className="h-9 w-9 rounded-lg flex items-center justify-center mb-3 bg-muted/60 text-muted-foreground group-hover:text-primary transition-colors">
+          <Icon className="h-4 w-4" />
         </div>
-        <CardTitle className="text-lg font-semibold tracking-tight">{title}</CardTitle>
-        <CardDescription className="text-xs leading-relaxed min-h-[36px]">
+        <CardTitle className="text-base font-medium tracking-tight">{title}</CardTitle>
+        <CardDescription className="text-xs leading-relaxed min-h-[32px]">
           {description}
         </CardDescription>
       </CardHeader>
@@ -230,7 +202,7 @@ function NavCard({ title, description, icon: Icon, count, label, color, onClick 
           <div>
             {count !== undefined ? (
               <div className="flex items-baseline gap-1.5">
-                <span className="text-2xl font-semibold tracking-tight tabular-nums">
+                <span className="text-2xl font-medium tracking-tight tabular-nums">
                   {count === null ? '...' : count}
                 </span>
                 <span className="text-xs text-muted-foreground">registros</span>
@@ -241,7 +213,7 @@ function NavCard({ title, description, icon: Icon, count, label, color, onClick 
               </span>
             )}
           </div>
-          <div className={cn("h-8 w-8 rounded-lg flex items-center justify-center transition-transform duration-150 group-hover:translate-x-0.5", iconColorMap[color])}>
+          <div className="h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground group-hover:text-primary transition-transform duration-150 group-hover:translate-x-0.5">
             <ArrowRight className="h-4 w-4" />
           </div>
         </div>

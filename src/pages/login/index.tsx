@@ -62,12 +62,6 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center relative overflow-hidden bg-background">
-      {/* Background Decorative Elements */}
-      <div className="absolute inset-0 bg-grid-white/[0.02] bg-[length:32px_32px]" />
-
-
-
-
       {/* Volver button */}
       <div className="absolute top-6 left-6 z-20">
         <Button
@@ -86,9 +80,9 @@ export default function LoginPage() {
           <div className="w-16 h-16 bg-primary/10 rounded-xl flex items-center justify-center mb-4 border border-primary/20">
             <img src="/icons/icon-192x192.png" alt="Minutas Logo" className="h-10 w-10 object-contain" />
           </div>
-          <h1 className="text-3xl font-bold tracking-tight">Minutas Sync</h1>
+          <h1 className="text-2xl font-medium tracking-tight">Minutas</h1>
           <p className="text-muted-foreground mt-2 text-sm">
-            Sincroniza tus datos y accede a la comunidad
+            Accede a las bitácoras y guardias sincronizadas de tu área
           </p>
         </div>
 
@@ -124,8 +118,8 @@ export default function LoginPage() {
           </div>
         )}
 
-        <div className="bg-card/40 backdrop-blur-xl border border-white/10 rounded-2xl p-6 shadow-2xl">
-          <h2 className="text-xl font-bold mb-6 text-left">Iniciar Sesión</h2>
+        <div className="bg-card border border-border rounded-xl p-6 shadow-sm">
+          <h2 className="text-lg font-medium mb-6 text-left">Iniciar sesión</h2>
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email-login">Correo Electrónico</Label>

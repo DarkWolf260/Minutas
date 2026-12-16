@@ -260,8 +260,8 @@ export function SyncWhatsApp() {
         {/* Configuración de URL y Token de Seguridad */}
         <div className="space-y-3 pb-4 border-b border-border/60">
           <div className="space-y-2">
-            <label className="text-xs font-bold text-muted-foreground uppercase ">
-              URL del Bot de WhatsApp
+            <label className="text-xs font-medium text-muted-foreground">
+              URL del bot de WhatsApp
             </label>
             <div className="flex gap-2">
               <Input
@@ -291,8 +291,8 @@ export function SyncWhatsApp() {
           </div>
 
           <div className="space-y-2">
-            <label className="text-xs font-bold text-muted-foreground uppercase ">
-              Token de Seguridad del Bot
+            <label className="text-xs font-medium text-muted-foreground">
+              Token de seguridad del bot
             </label>
             <Input
               type="password"
@@ -312,9 +312,9 @@ export function SyncWhatsApp() {
         <div className="space-y-3 pb-4 border-b border-border/60">
           <div>
             <div className="flex items-center gap-2">
-              <h4 className="text-xs font-bold text-foreground flex items-center gap-1.5 uppercase ">
+              <h4 className="text-xs font-medium text-foreground flex items-center gap-1.5">
                 <MessageSquare className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                Disposición del Chat en Novedades
+                Disposición del chat en novedades
               </h4>
             </div>
             <p className="text-xs text-muted-foreground mt-0.5">
