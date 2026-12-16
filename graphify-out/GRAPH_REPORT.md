@@ -1,16 +1,16 @@
 # Graph Report - Minutas  (2026-12-15)
 
 ## Corpus Check
-- 464 files · ~385,055 words
+- 464 files · ~386,118 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 4132 nodes · 13713 edges · 316 communities (139 shown, 177 thin omitted)
+- 4140 nodes · 13748 edges · 316 communities (139 shown, 177 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 38 edges (avg confidence: 0.89)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `851cbf04`
+- Built from commit: `99503d8c`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -337,12 +337,12 @@
 10. `useWorkspaceManager()` - 102 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `Resumen de Comportamiento Técnico` --references--> `obtenerCategoriasReporte()`  [INFERRED]
+  docs/statistics-rules-guide.md → src/lib/estadisticas/categories.ts
 - `[P1] Violación de la Regla "Peak-End" (Culminación con Pantalla de Feedback)` --references--> `PasoDone()`  [INFERRED]
   .impeccable/critique/2026-10-06T02-00-39Z__src-pages-setup-index-tsx.md → src/pages/setup/steps/09-done.tsx
 - `Priority Issues` --references--> `AddActivityForm()`  [INFERRED]
   .impeccable/critique/2026-10-05T18-58-05Z__src-pages-orden-del-dia-tsx.md → src/components/orden-del-dia/add-activity-form.tsx
-- `[P1] Ausencia de Paleta de Comandos y Atajos de Teclado Globales` --references--> `CommandMenu()`  [INFERRED]
-  .impeccable/critique/2026-10-05T16-36-43Z__src-app-tsx.md → src/components/layout/command-menu.tsx
 - `[P1] Barra Lateral de Escritorio Icon-Only sin Modo Expandido` --references--> `SideNav()`  [INFERRED]
   .impeccable/critique/2026-10-05T16-36-43Z__src-app-tsx.md → src/components/layout/side-nav.tsx
 - `[P3] Badge Flotante de Versión Desacoplado del Layout` --references--> `SideNav()`  [INFERRED]
@@ -356,32 +356,32 @@
 ## Communities (316 total, 177 thin omitted)
 
 ### Community 0 - "db.ts"
-Cohesion: 0.09
-Nodes (36): closeDatabase(), commonConflictHandler, ConfigItem, ConfigsCollection, createDatabase(), ensureDevMode(), ensureParsed(), getDatabase() (+28 more)
+Cohesion: 0.07
+Nodes (48): rxdb, closeDatabase(), commonConflictHandler, ConfigItem, ConfigsCollection, createDatabase(), ensureDevMode(), ensureParsed() (+40 more)
 
 ### Community 1 - "parseTemplate"
 Cohesion: 0.06
-Nodes (74): vitest, buildFullStaffName(), formatStaffMember(), formatStaffMemberForAutocomplete(), formatStaffMemberForDisplay(), formatStaffReporta(), template/evaluator.ts, applyModifiers() (+66 more)
+Nodes (76): vitest, result, buildFullStaffName(), formatStaffMember(), formatStaffMemberForAutocomplete(), formatStaffMemberForDisplay(), formatStaffReporta(), template/evaluator.ts (+68 more)
 
 ### Community 2 - "Input"
-Cohesion: 0.09
-Nodes (46): @dnd-kit/sortable, @dnd-kit/utilities, qrcode.react, SortableStaffItem(), StaffListEditor, NotificationBell(), NotificationBellProps, QuickChatSelector() (+38 more)
+Cohesion: 0.07
+Nodes (46): class-variance-authority, date-fns, @dnd-kit/sortable, @dnd-kit/utilities, qrcode.react, SortableStaffItem(), StaffListEditor, AppBar() (+38 more)
 
 ### Community 3 - "Historial de Cambios - Minutas"
 Cohesion: 0.04
 Nodes (47): [1.0.0] - 2026-04-07, [1.0.1] - 2026-04-22, [1.1.0] - 2026-04-23, [1.1.1] - 2026-04-23, [1.2.0] - 2026-04-24, [1.3.0] - 2026-04-28, [1.3.1] - 2026-04-28, [1.3.2] - 2026-05-11 (+39 more)
 
 ### Community 4 - "novedad-main-content.tsx"
-Cohesion: 0.05
-Nodes (47): GuardConfigCard(), GuardConfigCardProps, NovedadFilters(), NovedadFiltersProps, OrdenEmptyState(), OrdenEmptyStateProps, SettingsGroupDef, SettingsItemDef (+39 more)
+Cohesion: 0.06
+Nodes (48): GuardConfigCard(), GuardConfigCardProps, NovedadFiltersProps, MESES, parsePeriodDates(), StatsHeader(), TemplateList(), DatePicker (+40 more)
 
 ### Community 5 - "dependencies"
 Cohesion: 0.05
 Nodes (42): dependencies, class-variance-authority, clsx, date-fns, @dnd-kit/core, @dnd-kit/sortable, @dnd-kit/utilities, docx (+34 more)
 
 ### Community 6 - "personnel-tabs.tsx"
-Cohesion: 0.09
-Nodes (18): Anti-Patterns Verdict, Design Health Score, Minor Observations, Overall Impression, Persona Red Flags, Priority Issues, Questions to Consider, What's Working (+10 more)
+Cohesion: 0.22
+Nodes (8): Anti-Patterns Verdict, Design Health Score, Minor Observations, Overall Impression, Persona Red Flags, Priority Issues, Questions to Consider, What's Working
 
 ### Community 7 - "Changelog"
 Cohesion: 0.10
@@ -392,40 +392,40 @@ Cohesion: 0.11
 Nodes (16): Fix suggestion, Source, What happened, Skill Feedback, Steps, supabase/SKILL.md, Core Principles, Debugging (+8 more)
 
 ### Community 9 - "sync-context.tsx"
-Cohesion: 0.11
-Nodes (25): Props, State, EstadisticasField(), useConfigRepo(), defaultDefinitions, defaultProfile, useProfile(), UserProfile (+17 more)
+Cohesion: 0.12
+Nodes (29): useUnitsManager(), configuracion/index.ts, useConfigRepo(), defaultDefinitions, defaultProfile, useProfile(), UserProfile, defaultSettings (+21 more)
 
 ### Community 10 - "button.tsx"
 Cohesion: 0.09
-Nodes (71): LoadingScreenProps, GuardStaffEditor, SeccionActividadesDia(), SeccionDistribucionPersonal(), SeccionNotasAdm(), GuardAssignmentPanel(), UnitsManager(), UnitForm() (+63 more)
+Nodes (67): GuardStaffEditor, SeccionActividadesDia(), SeccionDistribucionPersonal(), SeccionNotasAdm(), GuardAssignmentPanel(), UnitsManager(), UnitList(), UnitListProps (+59 more)
 
 ### Community 12 - "react"
-Cohesion: 0.08
-Nodes (53): ArchivedReportModal(), NovedadModals, NovedadModalsProps, ConfirmDialog(), ResponsiveModal(), ResponsiveModalProps, QuickChatSelectorProps, ResultDialogProps (+45 more)
+Cohesion: 0.07
+Nodes (60): AdminCloudTemplate, DiffLine, TemplateAuditLog, ArchivedReportModal(), NovedadModals, NovedadModalsProps, PlantillasModals(), PlantillasModalsProps (+52 more)
 
 ### Community 13 - "Motor de Plantillas — Referencia de Sintaxis"
 Cohesion: 0.05
 Nodes (40): src/lib/template/TEMPLATE_ENGINE.md, 10. Escapado, 11. Orden de resolución de valores, 12. Limpieza final del reporte, 14. Ejemplo completo, 1. Campos `{FieldName}`, 2. Acceso a propiedades de personal `{Campo.propiedad}`, 3. Campos Repetibles `{Campo}*` (+32 more)
 
 ### Community 14 - "novedad-sidebar.tsx"
-Cohesion: 0.07
-Nodes (46): ReportViewerProps, UseReportViewerProps, ViewerErrorProps, AddressMapProps, NovedadManual, useManualNovedades(), UseManualNovedadesProps, buscarInsensible() (+38 more)
+Cohesion: 0.09
+Nodes (39): GeneratorHeader(), UseReportGeneratorProps, ReportGenerator, ReportGeneratorProps, ReportGeneratorRef, ReportViewer(), ReportViewerProps, UseReportViewerProps (+31 more)
 
 ### Community 15 - "Contributing to Minutas"
 Cohesion: 0.07
 Nodes (28): Additional Resources, As a Reviewer, As an Author, Before Submitting, Branch Naming, Code Review Guidelines, Code Style, Commit Messages (+20 more)
 
 ### Community 16 - "00-bienvenida.tsx"
-Cohesion: 0.09
-Nodes (35): MassActionsBarProps, GENDER_OPTIONS, PERSONNEL_STATUS, RANK_OPTIONS, STATUS_OPTIONS, STATUS_ROLES, CedulaInput, PersonnelFormFields() (+27 more)
+Cohesion: 0.07
+Nodes (55): MassActionsBarProps, DEPARTMENT_IDS, DEPARTMENT_NAMES, generateDepartmentId(), generateUniqueDepartmentId(), LEGACY_DEPARTMENT_ID_MAP, LEGACY_DEPARTMENT_NAMES, matchesDepartmentId() (+47 more)
 
 ### Community 17 - "Changelog"
 Cohesion: 0.12
 Nodes (17): supabase-postgres-best-practices/CHANGELOG.md, [1.2.0](https://github.com/supabase/agent-skills/compare/v1.1.1...v1.2.0) (2026-06-02), [1.3.0](https://github.com/supabase/agent-skills/compare/v1.2.0...v1.3.0) (2026-06-05), [1.4.0](https://github.com/supabase/agent-skills/compare/v1.3.0...v1.4.0) (2026-07-10), [1.5.0](https://github.com/supabase/agent-skills/compare/supabase-postgres-best-practices-v1.4.0...supabase-postgres-best-practices-v1.5.0) (2026-07-30), [1.6.0](https://github.com/supabase/agent-skills/compare/supabase-postgres-best-practices-v1.5.0...supabase-postgres-best-practices-v1.6.0) (2026-07-30), Bug Fixes, Bug Fixes (+9 more)
 
 ### Community 18 - "settings/index.tsx"
-Cohesion: 0.06
-Nodes (67): rxdb, sonner, @supabase/supabase-js, Root(), AdminRoute(), ProtectedRoute(), LoadingScreen(), ALL_NAV_ITEMS (+59 more)
+Cohesion: 0.25
+Nodes (10): UserProvider(), ARRAY_KEYS, BOOLEAN_KEYS, GlobalConfig, GlobalConfigContext, GlobalConfigContextProps, GlobalConfigProvider(), callWithTokenRefresh() (+2 more)
 
 ### Community 19 - "Writing Guidelines for Postgres References"
 Cohesion: 0.12
@@ -436,12 +436,12 @@ Cohesion: 0.07
 Nodes (28): devDependencies, autoprefixer, @babel/core, babel-plugin-react-compiler, eslint, eslint-config-prettier, jsdom, postcss (+20 more)
 
 ### Community 21 - "Badge"
-Cohesion: 0.31
-Nodes (8): PWAStatus(), usePwa(), src_hooks_configuracion_index_setup_done_key, src_hooks_configuracion_index_tryget, src_hooks_configuracion_index_tryremove, src_hooks_configuracion_index_tryset, SETUP_DONE_KEY, tryGet()
+Cohesion: 0.07
+Nodes (36): AdminDashboardPage(), AdminUser, useAuth(), ARRAY_KEYS, BOOLEAN_KEYS, GlobalConfigContext, GlobalConfigContextProps, DatabaseProvider() (+28 more)
 
 ### Community 22 - "db-provider.tsx"
 Cohesion: 0.05
-Nodes (69): ArchivedReportModalProps, MobileHeader(), MobileHeaderProps, NovedadGroupItem, NovedadGroupItemProps, formatReportDate(), NovedadItem, NovedadItemProps (+61 more)
+Nodes (58): MobileHeader(), MobileHeaderProps, NovedadGroupItem, NovedadGroupItemProps, formatReportDate(), NovedadItem, NovedadItemProps, CentroDespachoOperacionalProps (+50 more)
 
 ### Community 23 - "Community 23"
 Cohesion: 0.13
@@ -453,8 +453,8 @@ Nodes (24): express, {
 }, router, assertReadyAndWorkspace(), cancelNativeScheduledMessage(), getNativeScheduleCapabilities(), { isSafeRemoteMediaUrl, fetchSafeRemoteMedia }, listNativeScheduledMessages() (+16 more)
 
 ### Community 25 - "useSettings"
-Cohesion: 0.11
-Nodes (32): CHANGE_TYPE_CONFIG, ChangeEntry, CHANGELOG, ChangelogEntry, ChangeType, WORKFLOW_STEPS, TEMPLATE_LIST, NavCardProps (+24 more)
+Cohesion: 0.08
+Nodes (45): CHANGE_TYPE_CONFIG, ChangeEntry, CHANGELOG, ChangelogEntry, ChangeType, WORKFLOW_STEPS, TEMPLATE_LIST, NavCardProps (+37 more)
 
 ### Community 26 - "Section Definitions"
 Cohesion: 0.20
@@ -465,24 +465,24 @@ Cohesion: 0.20
 Nodes (9): Anti-Patterns Verdict, Design Critique: Reporte de Cierre (Reporte Final), Design Health Score, Minor Observations, Overall Impression, Persona Red Flags, Priority Issues (P0-P3), Questions to Consider (+1 more)
 
 ### Community 28 - "sonner"
-Cohesion: 0.08
-Nodes (72): useUnitsManager(), useReportForm(), useReportGenerator(), ReportGeneratorRef, AjustesGenerales(), AlertDescription, src_components_ui_select_selectgroup, SelectLabel (+64 more)
+Cohesion: 0.15
+Nodes (29): useReportForm(), src_hooks_configuracion_index_usefielddefinitions, src_hooks_configuracion_index_usesettings, src_hooks_configuracion_index_useunits, useSettings(), src_hooks_guardias_index_useguards, buildFallbackPeriod(), useActiveGuard() (+21 more)
 
 ### Community 29 - "Report"
-Cohesion: 0.07
-Nodes (35): @dnd-kit/core, lucide-react, react-router-dom, ActivityItem, orden-del-dia/index.tsx, OrdenDelDiaForm, OrdenDelDiaFormRef, SeccionActividadesDiaProps (+27 more)
+Cohesion: 0.05
+Nodes (70): lucide-react, react, react-router-dom, FeatureErrorBoundary, Props, State, Props, State (+62 more)
 
 ### Community 30 - "13. Campos Especiales y Etiquetas Reservadas"
-Cohesion: 0.17
-Nodes (17): NovedadesPage, ReportViewer(), ViewerEmpty(), ViewerError(), ViewerLoading(), src_hooks_novedades_index_usenovedades, src_hooks_novedades_index_usenovedadesreturn, UseNovedadesReturn (+9 more)
+Cohesion: 0.10
+Nodes (33): GlobalConfigProvider(), OnboardingTour(), AdminConfigPage, AdminDashboardPage, AdminFeedbackPage, AdminTemplatesPage, AdminUsersPage, AdminWorkspacesPage (+25 more)
 
 ### Community 31 - "workspaces/index.tsx"
-Cohesion: 0.09
-Nodes (48): StructureManager(), StructureTree, src_components_ui_alert_dialog_alertdialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter() (+40 more)
+Cohesion: 0.08
+Nodes (51): AddressMap(), AddressMapProps, ChangeView(), MapResizer(), MapType, TempMarkerWithPopup(), TILE_LAYERS, SortableDeptItem (+43 more)
 
 ### Community 32 - "calculator.ts"
-Cohesion: 0.08
-Nodes (39): 1. El Asterisco (`*`) - Evaluación Secuencial Repetible, 2. El Paréntesis Uno (` (1)`) - Primera Coincidencia, 3. El Sufijo Virtual de Origen (`-Origen*`) - Evaluación de Trayectos o Rutas, Correlación con condiciones secundarias (Y / O), ¿Cómo funciona?, ¿Cómo funciona?, ¿Cómo funciona?, Ejemplo de Caso de Uso (+31 more)
+Cohesion: 0.07
+Nodes (45): categories, mockConfig, mockReport, mockTemplate, EstadisticasField(), EstadisticasFieldProps, useReporteFinalStats(), UseReporteFinalStatsProps (+37 more)
 
 ### Community 33 - "compilerOptions"
 Cohesion: 0.10
@@ -490,15 +490,15 @@ Nodes (19): compilerOptions, allowJs, esModuleInterop, isolatedModules, jsx, lib
 
 ### Community 34 - "2026-10-06T02-00-39Z__src-pages-setup-index-tsx.md"
 Cohesion: 0.06
-Nodes (40): useAdminUsers(), MESES, parsePeriodDates(), StatsHeader(), STATISTICS_SECTIONS, CedulaInputProps, AdminFeedbackPage(), FeedbackItem (+32 more)
+Nodes (40): AboutAppPage(), NavCard(), useAdminUsers(), LoadingScreen(), LoadingScreenProps, NovedadFilters(), WorkspaceItem(), WorkspaceItemProps (+32 more)
 
 ### Community 35 - "Guía de Desarrollo Local con Supabase CLI"
 Cohesion: 0.12
 Nodes (15): 1. Configuración Inicial (Una sola vez), 2. Flujo de Trabajo en Desarrollo, 3. Gestión de Esquemas y Migraciones, 4. Despliegue de la Base de Datos en Supabase, 5. Verificación Posterior al Despliegue, Arrancar la base de datos local, Crear una nueva migración, Detener la base de datos local (+7 more)
 
 ### Community 36 - "template-cloud-service.ts"
-Cohesion: 0.04
-Nodes (57): AdminUser, ResolvedPhotoImg(), ResolvedPhotoImgProps, ARRAY_KEYS, BOOLEAN_KEYS, GlobalConfig, GlobalConfigContext, GlobalConfigContextProps (+49 more)
+Cohesion: 0.06
+Nodes (40): ResolvedPhotoImg(), ResolvedPhotoImgProps, WhatsAppChatView(), areChatsEqual(), botState, convertPhotoToBase64(), getLocalWhatsAppBotUrl(), isStatusEqual() (+32 more)
 
 ### Community 37 - "typedoc.json"
 Cohesion: 0.08
@@ -513,8 +513,8 @@ Cohesion: 0.08
 Nodes (24): scripts, bot, bot:build:exe, build, build:dev, caddy, caddy:reload, dev (+16 more)
 
 ### Community 40 - "2026-10-05T16-36-43Z__src-app-tsx.md"
-Cohesion: 0.03
-Nodes (96): AdminDashboardPage(), useAuth(), AdminRoute(), ProtectedRoute(), PlantillasHeader(), useGlobalConfig(), useProfile(), OnboardingTour() (+88 more)
+Cohesion: 0.07
+Nodes (44): GlobalConfig, useGlobalConfig(), useProfile(), useSettings(), NoGuardBanner(), AppBar(), BreadcrumbSegment, getBreadcrumbs() (+36 more)
 
 ### Community 41 - "📖 Sistema de Plantillas"
 Cohesion: 0.12
@@ -525,8 +525,8 @@ Cohesion: 0.33
 Nodes (6): supabase-postgres-best-practices/SKILL.md, How to Use, References, Rule Categories by Priority, Supabase Postgres Best Practices, When to Apply
 
 ### Community 45 - "App.tsx"
-Cohesion: 0.11
-Nodes (16): tryGet(), tryRemove(), trySet(), PWAStatus(), PwaContext, PwaContextType, PwaProvider(), usePwa() (+8 more)
+Cohesion: 0.22
+Nodes (8): tryGet(), tryRemove(), trySet(), PWAStatus(), PwaContext, PwaContextType, PwaProvider(), usePwa()
 
 ### Community 47 - "2026-10-05T19-59-30Z__src-pages-personal-tsx.md"
 Cohesion: 0.50
@@ -537,20 +537,20 @@ Cohesion: 0.05
 Nodes (36): ref_fs, destroyClient(), initWhatsAppClient(), app, avatarCache, avatarImageCache, botAuthToken, cachedChats (+28 more)
 
 ### Community 50 - "guard-selector.tsx"
-Cohesion: 0.10
-Nodes (42): react-hook-form, GuardStaffEditorProps, StaffListEditorProps, AddEditPersonnelDialogProps, CsvImportButton(), CsvImportButtonProps, parseSex(), parseStatus() (+34 more)
+Cohesion: 0.13
+Nodes (32): react-hook-form, GuardStaffEditorProps, StaffListEditorProps, AddEditPersonnelDialogProps, CsvImportButtonProps, PersonnelFormFieldsProps, usePersonnelForm(), UsePersonnelFormProps (+24 more)
 
 ### Community 51 - "package.json"
 Cohesion: 0.04
-Nodes (45): name, private, type, version, autoprefixer, @babel/core, babel-plugin-react-compiler, clsx (+37 more)
+Nodes (46): name, private, type, version, autoprefixer, @babel/core, babel-plugin-react-compiler, clsx (+38 more)
 
 ### Community 52 - "Card"
-Cohesion: 0.08
-Nodes (36): closeDatabase(), commonConflictHandler, ConfigItem, ConfigsCollection, createDatabase(), ensureDevMode(), ensureParsed(), getDatabase() (+28 more)
+Cohesion: 0.11
+Nodes (35): sonner, src_hooks_admin_index_useadmin, useFieldDefinitions(), direcciones/index.ts, ModoEstadistica, useEstadisticas(), guardias/index.ts, src_hooks_guardias_index_useactiveguard (+27 more)
 
 ### Community 54 - "borrar-datos.tsx"
-Cohesion: 0.11
-Nodes (30): rxjs, usePlantillas(), DatabaseContextType, MinutasDatabase, src_lib_db_db_stablestringify, ErrorContext, ErrorSeverity, getUserFriendlyErrorMessage() (+22 more)
+Cohesion: 0.22
+Nodes (20): rxjs, DatabaseContextType, MinutasDatabase, src_lib_db_db_stablestringify, safeWrite(), SafeWriteOptions, silentWrite(), ConfigRepository (+12 more)
 
 ### Community 55 - "Guía de Rendimiento y Unificación de Interfaces (RxDB + DnD)"
 Cohesion: 0.25
@@ -561,8 +561,8 @@ Cohesion: 0.11
 Nodes (23): authTokenMiddleware(), constantTimeTokenMatch(), corsMiddleware(), crypto, { isAllowedOrigin, getBotAuthToken }, state, workspaceGuardMiddleware(), BOT_TOKEN_PATH (+15 more)
 
 ### Community 57 - "setup/index.tsx"
-Cohesion: 0.09
-Nodes (59): NovedadSidebar(), SettingsSidebar, SyncWhatsApp(), WhatsAppChatView(), WhatsAppRightPanel(), useConfigRepo(), useFieldDefinitions(), useSettings() (+51 more)
+Cohesion: 0.07
+Nodes (63): AdminRoute(), ProtectedRoute(), PlantillasHeader(), SettingsSidebar, useConfigRepo(), defaultDefinitions, useFieldDefinitions(), useSetup() (+55 more)
 
 ### Community 59 - "allowScripts"
 Cohesion: 0.67
@@ -573,8 +573,8 @@ Cohesion: 0.15
 Nodes (12): Anti-Patterns (Do NOT Use), Buttons, Cards / Containers, Color Palette, Component Specs, Design System Master File (Original: Minutas), Global Rules, Inputs (+4 more)
 
 ### Community 64 - "renderer.ts"
-Cohesion: 0.15
-Nodes (19): downloadMedia(), clearMediaBlobCache(), downloadMediaSafe(), getMediaBlobCacheSize(), isNeedsSafeFetch(), mediaBlobCache, mediaInFlight, resolveSafeMediaUrl() (+11 more)
+Cohesion: 0.12
+Nodes (14): CloudDownloadResult, CloudPublishResult, CloudSyncResult, CloudTemplate, TemplateCloudService, FeatureErrorBoundary, Props, State (+6 more)
 
 ### Community 67 - "eslint.config.mjs"
 Cohesion: 0.15
@@ -589,32 +589,32 @@ Cohesion: 0.20
 Nodes (5): ref_path, vite, vite-plugin-pwa, @vitejs/plugin-react, @vitejs/plugin-react-swc
 
 ### Community 77 - "structure-tree.tsx"
-Cohesion: 0.07
-Nodes (90): @radix-ui/react-dialog, ResultDialog(), ResultDialogProps, AddEditPersonnelDialog(), PersonnelHistoryDialog(), BRUSH_SIZES, COLORS, PhotoEditor() (+82 more)
+Cohesion: 0.08
+Nodes (80): @radix-ui/react-dialog, ResultDialog(), ResultDialogProps, PersonnelHistoryDialog(), BRUSH_SIZES, COLORS, PhotoEditor(), PhotoEditorProps (+72 more)
 
 ### Community 82 - "repositories/index.ts"
-Cohesion: 0.16
-Nodes (21): ActivityItemProps, AddActivityFormProps, OrdenDelDiaFormProps, useAddresses(), useDirecciones(), orden-del-dia/index.ts, useOrdenDelDiaActivities(), OrdenDelDiaDraft (+13 more)
+Cohesion: 0.13
+Nodes (28): ActivityItemProps, AddActivityFormProps, useReportGenerator(), src_hooks_direcciones_index_useaddresses, useDirecciones(), src_hooks_novedades_index_usedrafts, orden-del-dia/index.ts, useOrdenDelDiaActivities() (+20 more)
 
 ### Community 84 - "Design System: Minutas"
 Cohesion: 0.09
 Nodes (22): 1. Overview, 2. Colors, 3. Typography, 4. Elevation, 5. Components, 6. Do's and Don'ts, Buttons, Cards / Containers (+14 more)
 
 ### Community 89 - "use-whatsapp-bot.ts"
-Cohesion: 0.14
-Nodes (20): ConfirmDialogProps, UseDireccionesReturn, AddressMap, ListaDirecciones(), ListaDireccionesProps, LOCATION_TYPE_CONFIG, MapaDirecciones(), MapaDireccionesProps (+12 more)
+Cohesion: 0.07
+Nodes (39): ReporteGenerar(), ReporteGenerarProps, ReporteHeader(), ReporteHeaderProps, ReporteHistorial(), ReporteHistorialProps, ReporteModals(), ReporteModalsProps (+31 more)
 
 ### Community 90 - "personnel-table.tsx"
-Cohesion: 0.12
-Nodes (40): date-fns, react, GuardSelector(), GuardSelectorProps, NoGuardBanner(), NoGuardBannerProps, AddActivityForm(), PersonnelFormFields() (+32 more)
+Cohesion: 0.10
+Nodes (55): Design Health Score, GuardSelector(), GuardSelectorProps, NoGuardBanner(), NoGuardBannerProps, AddActivityForm(), PersonnelFormFields(), UnitForm() (+47 more)
 
 ### Community 91 - "overrides"
 Cohesion: 0.50
 Nodes (4): overrides, ajv, esbuild, serialize-javascript
 
 ### Community 93 - "formatters.ts"
-Cohesion: 0.07
-Nodes (37): FeatureErrorBoundary, Props, State, defaultDefinitions, defaultProfile, UserProfile, defaultSettings, DatabaseContext (+29 more)
+Cohesion: 0.05
+Nodes (71): defaultProfile, UserProfile, defaultSettings, closeDatabase(), commonConflictHandler, ConfigItem, ConfigsCollection, DatabaseContext (+63 more)
 
 ### Community 94 - "Product"
 Cohesion: 0.22
@@ -625,8 +625,8 @@ Cohesion: 0.06
 Nodes (39): zod, DEPARTMENT_IDS, DEPARTMENT_NAMES, generateDepartmentId(), generateUniqueDepartmentId(), GENDER_OPTIONS, PERSONNEL_STATUS, RANK_OPTIONS (+31 more)
 
 ### Community 105 - "04-estructura.tsx"
-Cohesion: 0.17
-Nodes (21): LOCATION_TYPES, DIVISION_TERRITORIAL, DivisionTerritorial, findMunicipio(), findParroquia(), formatUbicacionString(), getCircuitoComunalParaSector(), getCircuitosComunales() (+13 more)
+Cohesion: 0.08
+Nodes (38): formatAddressToString(), DIVISION_TERRITORIAL, DivisionTerritorial, findMunicipio(), findParroquia(), formatUbicacionString(), getCircuitoComunalParaSector(), getCircuitosComunales() (+30 more)
 
 ### Community 149 - "template-builder.tsx"
 Cohesion: 0.23
@@ -634,103 +634,107 @@ Nodes (19): PersonnelTable(), Table, TableBody, TableCaption, TableCell, TableFo
 
 ### Community 156 - "useAuth"
 Cohesion: 0.06
-Nodes (53): formatAddressToString(), DEFAULT_STATISTICS_CATEGORIES, StatisticsSection, calcularEstadisticasDia(), calcularEstadisticasMensuales(), calcularEstadisticasPeriodo(), DailyStatisticsGroup, MonthlyStats (+45 more)
+Nodes (62): ArchivedReportModalProps, TemplateListProps, calcularEstadisticasDia(), calcularEstadisticasMensuales(), calcularEstadisticasPeriodo(), DailyStatisticsGroup, MonthlyStats, PeriodStatisticsResult (+54 more)
 
 ### Community 162 - "supabase.ts"
-Cohesion: 0.07
-Nodes (58): class-variance-authority, AppBar(), BreadcrumbSegment, getBreadcrumbs(), STATIC_TITLES, SUB_TITLES, CommandItem, CommandMenu() (+50 more)
+Cohesion: 0.05
+Nodes (84): Overall Impression, @supabase/supabase-js, LoadingScreen(), LoadingScreenProps, ALL_NAV_ITEMS, BottomNav(), CommandItem, OPEN_COMMAND_MENU_EVENT (+76 more)
 
 ### Community 163 - "Button"
 Cohesion: 0.05
 Nodes (38): canonical, displayName, role, tonalRamp, displayName, purpose, background-dark, primary (+30 more)
 
 ### Community 192 - "2026-10-05T19-52-35Z__src-pages-personal-tsx.md"
-Cohesion: 0.08
-Nodes (26): AboutAppPage(), NavCard(), LoadingScreen(), LoadingScreenProps, PlantillasSidebar(), WorkspaceItem(), WorkspaceItemProps, AdminConfigPage() (+18 more)
+Cohesion: 0.15
+Nodes (17): extractFieldToken(), extractTripleColonToken(), parseConditionString(), parseDirectiveContent(), splitConditionAndBody(), tokenize(), AUTOMATIC_FIELD_TYPES, parseCache (+9 more)
 
 ### Community 193 - "use-templates.ts"
-Cohesion: 0.16
-Nodes (20): result, FormLayoutProps, UseReportFormProps, UseReportGeneratorProps, ReportFormProps, ReportFormRef, useReportViewer(), ViewerContentProps (+12 more)
+Cohesion: 0.27
+Nodes (15): UseReportFormProps, ReportForm, ReportFormProps, ReportFormRef, useReportViewer(), ViewerContentProps, TemplateBuilderProps, src_lib_template_parser_renderfinalreport (+7 more)
 
 ### Community 194 - "configuracion/index.ts"
-Cohesion: 0.15
-Nodes (18): obtenerNombreLargoMunicipio, buildFullStaffName(), formatStaffMember(), formatStaffMemberForAutocomplete(), formatStaffMemberForDisplay(), formatStaffReporta(), applyModifiers(), coerceForComparison() (+10 more)
+Cohesion: 0.16
+Nodes (16): formatMunicipalityOption(), obtenerNombreLargoMunicipio, buildFullStaffName(), formatStaffMember(), formatStaffMemberForAutocomplete(), formatStaffMemberForDisplay(), formatStaffReporta(), escapeRegExp() (+8 more)
 
 ### Community 195 - "cn"
 Cohesion: 0.07
 Nodes (28): cors, express, qrcode-terminal, whatsapp-web.js, bin, dependencies, cors, express (+20 more)
 
 ### Community 196 - "users/index.tsx"
-Cohesion: 0.22
-Nodes (8): Anti-Patterns Verdict, Deterministic Scan, LLM Assessment, Minor Observations, Overall Impression, Persona Red Flags, Questions to Consider, What's Working
+Cohesion: 0.20
+Nodes (9): Anti-Patterns Verdict, Design Health Score, Deterministic Scan, LLM Assessment, Minor Observations, Persona Red Flags, Questions to Consider, What's Working (+1 more)
 
 ### Community 197 - "field-renderer.tsx"
-Cohesion: 0.05
-Nodes (47): AdminCloudTemplate, DiffLine, TemplateAuditLog, AboutHeaderProps, OrdenHeader(), OrdenHeaderProps, PlantillasModals(), ReporteGenerar() (+39 more)
+Cohesion: 0.06
+Nodes (21): AboutHeaderProps, OrdenEmptyState(), OrdenEmptyStateProps, OrdenHeader(), OrdenHeaderProps, TOUR_STEPS, TourStep, ActivityItem (+13 more)
 
 ### Community 198 - "address-form-dialog.tsx"
-Cohesion: 0.17
-Nodes (17): ActivityItemProps, AddActivityFormProps, OrdenDelDiaFormProps, useOrdenDelDiaActivities(), OrdenDelDiaDraft, useOrdenDelDiaGenerator(), UseOrdenDelDiaGeneratorProps, Nota (+9 more)
+Cohesion: 0.16
+Nodes (18): useDirecciones(), ActivityItemProps, AddActivityFormProps, OrdenDelDiaFormProps, useOrdenDelDiaActivities(), OrdenDelDiaDraft, useOrdenDelDiaGenerator(), UseOrdenDelDiaGeneratorProps (+10 more)
 
 ### Community 217 - "orden-del-dia/index.tsx"
-Cohesion: 0.26
-Nodes (12): SetupPage, src_hooks_configuracion_index_usesetup, tryRemove(), trySet(), useSetup(), setup/index.tsx, PuntosProgreso(), SetupPage() (+4 more)
+Cohesion: 0.17
+Nodes (19): What's Working, PWAStatus(), src_hooks_configuracion_index_setup_done_key, src_hooks_configuracion_index_tryget, src_hooks_configuracion_index_tryremove, src_hooks_configuracion_index_tryset, src_hooks_configuracion_index_usesetup, SETUP_DONE_KEY (+11 more)
+
+### Community 218 - "DebouncedFunction"
+Cohesion: 0.17
+Nodes (11): usePlantillas(), ErrorContext, ErrorSeverity, getUserFriendlyErrorMessage(), isQuotaExceededError(), logError(), logOperationError(), CloudDownloadResult (+3 more)
 
 ### Community 220 - "tailwindcss"
-Cohesion: 0.25
-Nodes (7): Anti-Patterns Verdict, Design Health Score, Minor Observations, Overall Impression, Persona Red Flags, Questions to Consider, What's Working
+Cohesion: 0.15
+Nodes (12): Anti-Patterns Verdict, Design Health Score, Minor Observations, Overall Impression, [P1] Fatiga de Onboarding y Pantallas Redundantes (9 Pasos), [P1] Trampa de Scroll Anidado con `StructureManager` en Contenedor Móvil, [P1] Violación de la Regla "Peak-End" (Culminación con Pantalla de Feedback), [P2] Colores Hexadecimales Hardcodeados y Radios Desalineados (+4 more)
 
 ### Community 222 - "react-router-dom"
 Cohesion: 0.22
 Nodes (8): MassActionsBar(), PersonnelModals(), PersonnelModalsProps, PersonnelTabs(), PersonnelTabsProps, PersonnelPageContent(), UsePersonalReturn, PersonnelHistoryDialog()
 
 ### Community 223 - "side-nav.tsx"
-Cohesion: 0.22
-Nodes (9): initialState, Theme, ThemeProvider(), ThemeProviderContext, ThemeProviderProps, ThemeProviderState, initGlobalSidebarShortcut(), toggleSidebarGlobal() (+1 more)
+Cohesion: 0.13
+Nodes (13): react-dom, App(), Root(), SetupPage, AuthProvider(), initialState, Theme, ThemeProvider() (+5 more)
 
 ### Community 224 - "2026-10-05T18-58-05Z__src-pages-orden-del-dia-tsx.md"
-Cohesion: 0.22
-Nodes (8): Anti-Patterns Verdict, Design Health Score, Minor Observations, Overall Impression, Persona Red Flags, Priority Issues, Questions to Consider, What's Working
+Cohesion: 0.25
+Nodes (7): Anti-Patterns Verdict, Minor Observations, Overall Impression, Persona Red Flags, Priority Issues, Questions to Consider, What's Working
 
 ### Community 225 - "ErrorBoundary"
-Cohesion: 0.33
-Nodes (7): DEF_MODULOS, PasoModulos(), PRESET_ESCRITORIO, PRESET_MOVIL, PasoDone(), steps/index.ts, SetupStepLayout()
+Cohesion: 0.15
+Nodes (12): 1. El Asterisco (`*`) - Evaluación Secuencial Repetible, 2. El Paréntesis Uno (` (1)`) - Primera Coincidencia, 3. El Sufijo Virtual de Origen (`-Origen*`) - Evaluación de Trayectos o Rutas, Correlación con condiciones secundarias (Y / O), ¿Cómo funciona?, ¿Cómo funciona?, ¿Cómo funciona?, Ejemplo de Caso de Uso (+4 more)
 
 ### Community 226 - "personal.tsx"
-Cohesion: 0.36
-Nodes (7): leaflet, AddressMap(), ChangeView(), MapResizer(), MapType, TempMarkerWithPopup(), TILE_LAYERS
+Cohesion: 0.24
+Nodes (11): @dnd-kit/core, orden-del-dia/index.tsx, OrdenDelDiaFormProps, OrdenDelDiaFormRef, SeccionActividadesDiaProps, SeccionDistribucionPersonalProps, SeccionNotasAdmProps, src_hooks_orden_del_dia_index_nota (+3 more)
 
 ### Community 227 - "Community 227"
-Cohesion: 0.33
-Nodes (6): [P1] Ausencia de Paleta de Comandos y Atajos de Teclado Globales, [P1] Barra Lateral de Escritorio Icon-Only sin Modo Expandido, [P2] Falta de Confirmación en "Cerrar Sesión" en el Menú Global, [P2] Inconsistencia en la Animación y Easing de Componentes Globales, [P3] Badge Flotante de Versión Desacoplado del Layout, Priority Issues
+Cohesion: 0.24
+Nodes (10): [P1] Ausencia de Paleta de Comandos y Atajos de Teclado Globales, [P1] Barra Lateral de Escritorio Icon-Only sin Modo Expandido, [P2] Falta de Confirmación en "Cerrar Sesión" en el Menú Global, [P2] Inconsistencia en la Animación y Easing de Componentes Globales, [P3] Badge Flotante de Versión Desacoplado del Layout, Priority Issues, CommandMenu(), initGlobalSidebarShortcut() (+2 more)
 
 ### Community 228 - "Community 228"
-Cohesion: 0.09
-Nodes (37): extractFieldToken(), extractTripleColonToken(), parseConditionString(), parseDirectiveContent(), splitConditionAndBody(), tokenize(), AUTOMATIC_FIELD_TYPES, parse() (+29 more)
+Cohesion: 0.18
+Nodes (17): parse(), parseTemplate(), renderContent(), renderContentWithSections(), renderFinalReport(), isValidFieldName(), isValidOperatorForType(), PREDEFINED_FIELD_NAMES (+9 more)
 
 ### Community 229 - "Community 229"
-Cohesion: 0.19
-Nodes (17): StatsHeaderProps, StatsSectionRow(), StatsSectionRowProps, StatsTable(), StatsTableProps, StatsTotalRow(), StatsTotalRowProps, UseEstadisticasReturn (+9 more)
+Cohesion: 0.15
+Nodes (20): StatsHeaderProps, StatsSectionRow(), StatsSectionRowProps, StatsTable(), StatsTableProps, StatsTotalRow(), StatsTotalRowProps, DEFAULT_STATISTICS_CATEGORIES (+12 more)
 
 ### Community 230 - "Community 230"
 Cohesion: 0.09
-Nodes (20): InferredType, AddressSchema, AppSettingsSchema, DepartmentSchema, FieldConfigSchema, FieldTypeSchema, generateform_dataSchema(), GuardSchema (+12 more)
+Nodes (21): PERSONNEL_STATUS, InferredType, AddressSchema, AppSettingsSchema, DepartmentSchema, FieldConfigSchema, FieldTypeSchema, generateform_dataSchema() (+13 more)
 
 ### Community 231 - "Community 231"
 Cohesion: 0.29
 Nodes (3): ErrorBoundary, Props, State
 
 ### Community 232 - "Community 232"
-Cohesion: 0.09
-Nodes (31): authorizeCloudTemplateDelete(), authorizedTemplateDeletes, consumeCloudTemplateDeleteAuthorization(), isCloudTemplateDeleteAuthorized(), resetCloudTemplateDeleteAuthorizations(), bulkHardDeleteAdminCloudTemplates(), bulkRestoreAdminCloudTemplates(), computeLineDiff() (+23 more)
+Cohesion: 0.12
+Nodes (25): authorizeCloudTemplateDelete(), authorizedTemplateDeletes, consumeCloudTemplateDeleteAuthorization(), isCloudTemplateDeleteAuthorized(), resetCloudTemplateDeleteAuthorizations(), bulkHardDeleteAdminCloudTemplates(), bulkRestoreAdminCloudTemplates(), computeLineDiff() (+17 more)
 
 ### Community 233 - "Community 233"
-Cohesion: 0.06
-Nodes (36): ChatAvatarItem(), AlbumGridSlot(), AlbumStackedCard(), DEFAULT_SENDER_COLOR, isBase64ImageString(), LightboxPhotoPreview(), LightboxVideoPreview(), MessageAuthorAvatar() (+28 more)
+Cohesion: 0.05
+Nodes (50): ChatAvatarItem(), AlbumGridSlot(), AlbumStackedCard(), DEFAULT_SENDER_COLOR, downloadMedia(), isBase64ImageString(), LightboxPhotoPreview(), LightboxVideoPreview() (+42 more)
 
 ### Community 234 - "Community 234"
-Cohesion: 0.33
-Nodes (6): [P1] Fatiga de Onboarding y Pantallas Redundantes (9 Pasos), [P1] Trampa de Scroll Anidado con `StructureManager` en Contenedor Móvil, [P1] Violación de la Regla "Peak-End" (Culminación con Pantalla de Feedback), [P2] Colores Hexadecimales Hardcodeados y Radios Desalineados, [P2] Código Muerto e Inconsistencia en Contador de Pasos, Priority Issues
+Cohesion: 0.20
+Nodes (8): TemplateRenderConfig, baseField, disabledSettings, enabledSettings, predefinedAnz, SectionConfig, SnippetOption, TextModifier
 
 ### Community 235 - "Community 235"
 Cohesion: 0.10
@@ -738,19 +742,19 @@ Nodes (20): [0.1.3](https://github.com/supabase/agent-skills/compare/v0.1.2...v0
 
 ### Community 236 - "Community 236"
 Cohesion: 0.12
-Nodes (31): DEFAULT_ADDRESSES, isAddressField(), LEADERSHIP_ROLE_TAGS, PREDEFINED_CONFIG_TAGS, sectionHasVisibleFields(), shouldHidePredefinedField(), SYSTEM_TAGS, isMunicipiosField() (+23 more)
+Nodes (27): DEFAULT_ADDRESSES, isAddressField(), LOCATION_TYPES, LEADERSHIP_ROLE_TAGS, PREDEFINED_CONFIG_TAGS, sectionHasVisibleFields(), shouldHidePredefinedField(), SYSTEM_TAGS (+19 more)
 
 ### Community 237 - "Community 237"
-Cohesion: 0.24
-Nodes (13): findVenezuelaState(), formatMunicipalityOption(), getMunicipalitiesByState(), getMunicipalitiesForState(), isLongMunicipioField(), MUNICIPIOS_NOMBRES_LARGOS, normalizeGeoName(), obtenerNombreLargoSugerido() (+5 more)
+Cohesion: 0.21
+Nodes (14): findVenezuelaState(), getMunicipalitiesByState(), getMunicipalitiesForState(), isLongMunicipioField(), MUNICIPIOS_NOMBRES_LARGOS, normalizeGeoName(), obtenerNombreLargoSugerido(), VENEZUELA_MUNICIPALITIES (+6 more)
 
 ### Community 238 - "Community 238"
 Cohesion: 0.13
 Nodes (20): express, router, { sendMessage, getMessageMedia }, { extractLocation }, { extractThumbnail, isRawBase64Image }, { extractWidString }, fetchChatMessages(), { fetchSafeRemoteMedia } (+12 more)
 
 ### Community 239 - "Community 239"
-Cohesion: 0.18
-Nodes (17): DEPARTMENT_IDS, DEPARTMENT_NAMES, generateDepartmentId(), generateUniqueDepartmentId(), autoFillGuardLeaders(), filterRolesForDepartment(), findLeaderInPersonnel(), getFirstReportingPerson() (+9 more)
+Cohesion: 0.36
+Nodes (4): applyModifiers(), coerceForComparison(), evaluateCondition(), resolveTemplateTitle()
 
 ### Community 240 - "Community 240"
 Cohesion: 0.11
@@ -828,10 +832,6 @@ Nodes (9): 1. Query Performance (query), 2. Connection Management (conn), 3. Sec
 Cohesion: 0.20
 Nodes (9): 10. Escapado, 11. Orden de resolución de valores, 12. Limpieza final del reporte, 14. Ejemplo completo, 3. Campos Repetibles `{Campo}*`, 5. Separadores Visuales `::: --- :::`, 7. Bloques de Mapeo `::: map Campo ::: ... :::`, 9. Marcadores de Resumen `<<...>>` (+1 more)
 
-### Community 259 - "Community 259"
-Cohesion: 0.50
-Nodes (3): react-dom, App(), src_index
-
 ### Community 260 - "Community 260"
 Cohesion: 0.22
 Nodes (8): Anti-Patterns Verdict, Design Health Score, Minor Observations, Overall Impression, Persona Red Flags, Priority Issues, Questions to Consider, What's Working
@@ -885,24 +885,24 @@ Cohesion: 0.67
 Nodes (3): Condicionales en la misma línea y anidados, Forma 1: Bloque condicional con dropdown y condiciones inline (Recomendada), Forma 2: Todo en una sola línea
 
 ## Knowledge Gaps
-- **1412 isolated node(s):** `files`, `insertBefore`, `commentSyntax`, `cspChecked`, `schemaVersion` (+1407 more)
+- **1415 isolated node(s):** `files`, `insertBefore`, `commentSyntax`, `cspChecked`, `schemaVersion` (+1410 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **177 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `react` connect `personnel-table.tsx` to `Input`, `Community 259`, `personnel-tabs.tsx`, `sync-context.tsx`, `button.tsx`, `novedad-sidebar.tsx`, `settings/index.tsx`, `Badge`, `template-builder.tsx`, `sonner`, `Report`, `13. Campos Especiales y Etiquetas Reservadas`, `workspaces/index.tsx`, `supabase.ts`, `2026-10-05T16-36-43Z__src-app-tsx.md`, `guard-selector.tsx`, `package.json`, `use-templates.ts`, `structure-tree.tsx`, `repositories/index.ts`, `side-nav.tsx`, `ErrorBoundary`, `personal.tsx`, `Community 246`?**
-  _High betweenness centrality (0.073) - this node is a cross-community bridge._
-- **Why does `cn()` connect `2026-10-05T19-52-35Z__src-pages-personal-tsx.md` to `use-whatsapp-bot.ts`, `2026-10-06T02-00-39Z__src-pages-setup-index-tsx.md`, `novedad-main-content.tsx`, `field-renderer.tsx`, `template-cloud-service.ts`, `Community 229`, `2026-10-05T16-36-43Z__src-app-tsx.md`, `Community 233`, `04-estructura.tsx`, `react`, `Community 237`, `Community 236`, `App.tsx`, `00-bienvenida.tsx`, `Community 239`, `db-provider.tsx`, `useSettings`, `setup/index.tsx`?**
-  _High betweenness centrality (0.056) - this node is a cross-community bridge._
-- **Why does `vitest` connect `parseTemplate` to `validations/schemas.ts`, `db.ts`, `use-templates.ts`, `vite.config.ts`, `novedad-sidebar.tsx`, `package.json`, `Badge`?**
-  _High betweenness centrality (0.047) - this node is a cross-community bridge._
+- **Why does `react` connect `Report` to `Input`, `sync-context.tsx`, `button.tsx`, `novedad-sidebar.tsx`, `settings/index.tsx`, `template-builder.tsx`, `sonner`, `13. Campos Especiales y Etiquetas Reservadas`, `workspaces/index.tsx`, `calculator.ts`, `supabase.ts`, `guard-selector.tsx`, `package.json`, `Card`, `use-templates.ts`, `structure-tree.tsx`, `repositories/index.ts`, `orden-del-dia/index.tsx`, `personnel-table.tsx`, `side-nav.tsx`, `personal.tsx`, `Community 227`, `Community 246`?**
+  _High betweenness centrality (0.072) - this node is a cross-community bridge._
+- **Why does `vitest` connect `parseTemplate` to `validations/schemas.ts`, `db.ts`, `calculator.ts`, `use-templates.ts`, `vite.config.ts`, `package.json`, `Card`, `orden-del-dia/index.tsx`?**
+  _High betweenness centrality (0.055) - this node is a cross-community bridge._
+- **Why does `cn()` connect `2026-10-06T02-00-39Z__src-pages-setup-index-tsx.md` to `novedad-main-content.tsx`, `template-cloud-service.ts`, `field-renderer.tsx`, `Community 229`, `2026-10-05T16-36-43Z__src-app-tsx.md`, `Community 233`, `04-estructura.tsx`, `react`, `Community 237`, `Community 236`, `00-bienvenida.tsx`, `Badge`, `db-provider.tsx`, `13. Campos Especiales y Etiquetas Reservadas`, `use-whatsapp-bot.ts`, `useSettings`, `setup/index.tsx`?**
+  _High betweenness centrality (0.051) - this node is a cross-community bridge._
 - **What connects `files`, `insertBefore`, `commentSyntax` to the rest of the system?**
-  _1415 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _1418 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `db.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.08819345661450925 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.0660377358490566 - nodes in this community are weakly interconnected._
 - **Should `parseTemplate` be split into smaller, more focused modules?**
-  _Cohesion score 0.05765271105010295 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.055333473595623815 - nodes in this community are weakly interconnected._
 - **Should `Input` be split into smaller, more focused modules?**
-  _Cohesion score 0.0893707033315706 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06939890710382514 - nodes in this community are weakly interconnected._
