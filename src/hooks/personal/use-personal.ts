@@ -23,6 +23,8 @@ export function usePersonal() {
     saveDepartments: guardarDepartamentos,
     guards: guardias,
     saveGuards: guardarGuardias,
+    upsertGuard: guardarGuardia,
+    removeGuard: eliminarGuardia,
   } = org;
 
   const { units: unidades, isLoaded: unidadesCargadas } = useUnits();
@@ -160,6 +162,8 @@ export function usePersonal() {
     guardarDepartamentos,
     guardarPersonal,
     guardarGuardias,
+    guardarGuardia,
+    eliminarGuardia,
   };
 }
 

@@ -63,6 +63,8 @@ export interface UseOrganizationReturn {
   updateDepartment: (department: Department) => Promise<void>;
   clearAllDepartments: () => Promise<void>;
   saveGuards: (guards: Guard[]) => Promise<void>;
+  upsertGuard: (guard: Guard) => Promise<void>;
+  removeGuard: (guardId: string) => Promise<void>;
 }
 
 // ─── Single-Collection Hooks ──────────────────────────────────────────────────
@@ -417,7 +419,13 @@ export function useOrganization(): UseOrganizationReturn {
     updateDepartment,
     clearAllDepartments,
   } = useDepartments();
-  const { guards, isLoaded: guardsLoaded, saveGuards } = useGuards();
+  const {
+    guards,
+    isLoaded: guardsLoaded,
+    saveGuards,
+    upsertGuard,
+    removeGuard,
+  } = useGuards();
 
   const isLoaded = personnelLoaded && rolesLoaded && departmentsLoaded && guardsLoaded;
 
@@ -512,5 +520,7 @@ export function useOrganization(): UseOrganizationReturn {
     updateDepartment,
     clearAllDepartments,
     saveGuards,
+    upsertGuard,
+    removeGuard,
   };
 }

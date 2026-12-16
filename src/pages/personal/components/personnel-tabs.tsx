@@ -34,6 +34,8 @@ export interface PersonnelTabsProps {
     | 'rolesCargados'
     | 'departamentosCargados'
     | 'guardarGuardias'
+    | 'guardarGuardia'
+    | 'eliminarGuardia'
   >;
 }
 
@@ -57,7 +59,9 @@ export const PersonnelTabs = ({ hook }: PersonnelTabsProps) => {
     guardarPersonal,
     rolesCargados,
     departamentosCargados,
-    guardarGuardias
+    guardarGuardias,
+    guardarGuardia,
+    eliminarGuardia
   } = hook;
 
   return (
@@ -168,6 +172,8 @@ export const PersonnelTabs = ({ hook }: PersonnelTabsProps) => {
               personnel={personal}
               roles={roles}
               onGuardUpdate={guardarGuardias}
+              onUpsertGuard={guardarGuardia}
+              onRemoveGuard={eliminarGuardia}
             />
           </div>
         </TabsContent>
