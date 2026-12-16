@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { useDatabase, useWorkspaceManager } from '@/lib/db/db-context';
 import { OfflinePhotosDB, buildPhotoStoragePath } from '@/lib/offline-photos';
-import { supabase } from '@/lib/supabase';
+import { uploadActivityImage } from '@/lib/storage-photos';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 
@@ -79,24 +79,12 @@ export function useOfflineUpload() {
               photo.name
             );
             
-            const { error } = await supabase.storage
-              .from('activity-images')
-              .upload(filePath, blob, {
-                cacheControl: '3600',
-                upsert: false
-              });
-
-            if (error) throw error;
-
-            // Get public URL
-            const { data: { publicUrl } } = supabase.storage
-              .from('activity-images')
-              .getPublicUrl(filePath);
+            const storedUri = await uploadActivityImage(filePath, blob);
 
             // Update photo URL and clean offline flags
             updatedPhotos = updatedPhotos.map(p => 
               p.id === photoId 
-                ? { ...p, url: publicUrl, pending_upload: false, local_blob_id: undefined } 
+                ? { ...p, url: storedUri, pending_upload: false, local_blob_id: undefined } 
                 : p
             );
             hasChanges = true;

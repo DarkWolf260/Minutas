@@ -12,8 +12,14 @@ import {
 import type { ReportPhoto } from '@/lib/types';
 import { toast } from 'sonner';
 import { PhotoEditor } from './photo-editor';
-import { supabase } from '@/lib/supabase';
 import { OfflinePhotosDB, buildPhotoStoragePath } from '@/lib/offline-photos';
+import {
+  uploadActivityImage,
+  resolveActivityImageUrl,
+  useResolvedPhotoUrl,
+  isSafeBrowserUrl,
+  extractActivityImagePath,
+} from '@/lib/storage-photos';
 import { useWorkspaceManager } from '@/lib/db/db-context';
 
 interface ReportPhotosProps {
@@ -81,20 +87,7 @@ const base64ToBlob = (base64DataUrl: string): Blob => {
 };
 
 const uploadToSupabase = async (filePath: string, blob: Blob): Promise<string> => {
-  const { error } = await supabase.storage
-    .from('activity-images')
-    .upload(filePath, blob, {
-      cacheControl: '3600',
-      upsert: false
-    });
-
-  if (error) throw error;
-
-  const { data: { publicUrl } } = supabase.storage
-    .from('activity-images')
-    .getPublicUrl(filePath);
-
-  return publicUrl;
+  return uploadActivityImage(filePath, blob);
 };
 
 const generateReportPhotoName = (reportTitle: string, index: number, originalName: string): string => {
@@ -125,8 +118,10 @@ const generateReportPhotoName = (reportTitle: string, index: number, originalNam
 };
 
 const downloadImage = async (url: string, filename: string) => {
+  const resolvedUrl = await resolveActivityImageUrl(url);
+  const targetUrl = resolvedUrl || url;
   try {
-    const response = await fetch(url);
+    const response = await fetch(targetUrl);
     const blob = await response.blob();
     const blobUrl = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -138,8 +133,10 @@ const downloadImage = async (url: string, filename: string) => {
     URL.revokeObjectURL(blobUrl);
   } catch (err) {
     console.error('Failed to download image:', err);
-    // Fallback: open in new tab
-    window.open(url, '_blank');
+    // Fallback: open in new tab safely
+    if (isSafeBrowserUrl(targetUrl)) {
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    }
   }
 };
 
@@ -153,14 +150,20 @@ const ReportImage: React.FC<ReportImageProps> = ({ photoId, localBlobId, src, al
   const [isPendingUpload, setIsPendingUpload] = useState<boolean>(false);
 
   useEffect(() => {
-    if (src && src.startsWith('http')) {
-      setResolvedSrc(src);
-      setIsPendingUpload(false);
-      return;
-    }
-
     let active = true;
     let objectUrlToCleanup: string | null = null;
+
+    if (src && (src.startsWith('http') || extractActivityImagePath(src))) {
+      resolveActivityImageUrl(src).then((signed) => {
+        if (active) {
+          setResolvedSrc(signed || undefined);
+          setIsPendingUpload(false);
+        }
+      });
+      return () => {
+        active = false;
+      };
+    }
 
     async function loadOffline() {
       try {
@@ -247,8 +250,6 @@ const ReportImage: React.FC<ReportImageProps> = ({ photoId, localBlobId, src, al
     </div>
   );
 };
-
-
 
 export const ReportPhotos: React.FC<ReportPhotosProps> = ({
   photos = [],
@@ -756,11 +757,9 @@ export const ReportPhotos: React.FC<ReportPhotosProps> = ({
 
       {/* ── Photo Editor ─────────────────────────────────────────────────────── */}
       {editingPhoto && (
-        <PhotoEditor
-          isOpen={!!editingPhoto}
+        <PhotoEditorWrapper
+          editingPhoto={editingPhoto}
           onClose={() => setEditingPhoto(null)}
-          photoUrl={editingPhoto.url}
-          photoName={editingPhoto.name}
           onSave={async (updatedUrl) => {
             const photoId = editingPhoto.id;
             const blob = base64ToBlob(updatedUrl);
@@ -811,5 +810,25 @@ export const ReportPhotos: React.FC<ReportPhotosProps> = ({
         />
       )}
     </div>
+  );
+};
+
+interface PhotoEditorWrapperProps {
+  editingPhoto: ReportPhoto;
+  onClose: () => void;
+  onSave: (updatedUrl: string) => Promise<void>;
+}
+
+const PhotoEditorWrapper: React.FC<PhotoEditorWrapperProps> = ({ editingPhoto, onClose, onSave }) => {
+  const resolvedUrl = useResolvedPhotoUrl(editingPhoto.url);
+  if (!resolvedUrl) return null;
+  return (
+    <PhotoEditor
+      isOpen
+      onClose={onClose}
+      photoUrl={resolvedUrl}
+      photoName={editingPhoto.name}
+      onSave={onSave}
+    />
   );
 };

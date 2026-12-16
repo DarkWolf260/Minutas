@@ -1,14 +1,23 @@
-const { isAllowedOrigin } = require('../config');
+const crypto = require('crypto');
+const { isAllowedOrigin, getBotAuthToken } = require('../config');
 const state = require('../state');
 
 const DEFAULT_ALLOWED_HEADERS =
   'Content-Type, Authorization, x-requested-with, x-workspace-id, x-bot-token, cache-control, pragma, access-control-request-private-network';
+
+function constantTimeTokenMatch(provided, expected) {
+  const a = Buffer.from(String(provided || ''), 'utf8');
+  const b = Buffer.from(String(expected || ''), 'utf8');
+  if (a.length === 0 || a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
 
 /**
  * Strict CORS & Private Network Access middleware:
  * only echoes CORS/PNA headers for allowlisted origins; blocks disallowed browser origins.
  */
 function corsMiddleware(req, res, next) {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
   const origin = req.headers.origin;
 
   if (origin && !isAllowedOrigin(origin)) {
@@ -26,8 +35,7 @@ function corsMiddleware(req, res, next) {
   }
 
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  const requestedHeaders = req.headers['access-control-request-headers'];
-  res.setHeader('Access-Control-Allow-Headers', requestedHeaders || DEFAULT_ALLOWED_HEADERS);
+  res.setHeader('Access-Control-Allow-Headers', DEFAULT_ALLOWED_HEADERS);
   res.setHeader('Access-Control-Max-Age', '86400');
 
   if (req.method === 'OPTIONS') {
@@ -37,12 +45,17 @@ function corsMiddleware(req, res, next) {
 }
 
 /**
- * Optional shared-secret middleware: when BOT_AUTH_TOKEN is configured in env,
+ * Mandatory shared-secret middleware (fail-closed):
  * every API request must provide a matching `x-bot-token` header or `Authorization: Bearer <token>`.
  */
 function authTokenMiddleware(req, res, next) {
-  const expectedToken = (process.env.BOT_AUTH_TOKEN || '').trim();
-  if (!expectedToken) return next();
+  const expectedToken = getBotAuthToken();
+  if (!expectedToken) {
+    return res.status(401).json({
+      error: 'Token de autenticación del bot no inicializado.',
+      code: 'BOT_AUTH_REQUIRED',
+    });
+  }
 
   const headerToken = req.headers['x-bot-token'];
   const authHeader = req.headers.authorization;
@@ -52,15 +65,19 @@ function authTokenMiddleware(req, res, next) {
       : '';
   const provided = (typeof headerToken === 'string' ? headerToken.trim() : '') || bearerToken;
 
-  if (!provided || provided !== expectedToken) {
-    return res.status(401).json({ error: 'Token de autenticación del bot inválido o ausente.' });
+  if (!constantTimeTokenMatch(provided, expectedToken)) {
+    return res.status(401).json({
+      error: 'Token de autenticación del bot inválido o ausente.',
+      code: 'BOT_AUTH_INVALID',
+    });
   }
   return next();
 }
 
 /**
- * Enforces workspace isolation on read/write endpoints when the bot is bound to an activeWorkspace.
- * Allows `/status` and `/workspace` through so the UI can detect or explicitly rebind workspaces.
+ * Enforces workspace isolation (fail-closed) on read/write endpoints when the bot is bound
+ * to an activeWorkspace. Allows `/status` and `/workspace` through so authenticated UI can
+ * inspect or explicitly rebind workspaces.
  */
 function workspaceGuardMiddleware(req, res, next) {
   const path = req.path || '';
@@ -73,7 +90,7 @@ function workspaceGuardMiddleware(req, res, next) {
     req.headers['x-workspace-id'] ||
     (req.body && (req.body.workspaceId || req.body.workspace));
 
-  if (requested && String(requested).trim() !== state.activeWorkspace) {
+  if (!requested || String(requested).trim() !== state.activeWorkspace) {
     return res.status(403).json({
       error: `El bot está vinculado al área de trabajo "${state.activeWorkspace}".`,
       activeWorkspace: state.activeWorkspace,

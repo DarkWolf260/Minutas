@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useReports } from '@/hooks/novedades';
+import { resolveActivityImageUrl, extractActivityImagePath } from '@/lib/storage-photos';
 
 const MAX_CACHED_IMAGES = 100;
 
@@ -22,7 +23,11 @@ export function usePrecacheImages() {
           const photos = report.photos || [];
           for (const photo of photos) {
             if (!active) break;
-            const url = photo.url;
+            const rawUrl = photo.url;
+            if (!rawUrl) continue;
+            const url = extractActivityImagePath(rawUrl)
+              ? await resolveActivityImageUrl(rawUrl)
+              : rawUrl;
             if (url && url.startsWith('http')) {
               try {
                 const alreadyCached = await cache.match(url);

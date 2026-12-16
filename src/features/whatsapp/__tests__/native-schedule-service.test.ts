@@ -36,6 +36,10 @@ describe('native-schedule-service hardening', () => {
     expect(isSafeRemoteMediaUrl('https://10.0.0.5/photo.jpg')).toBe(false);
     expect(isSafeRemoteMediaUrl('https://172.16.0.1/photo.jpg')).toBe(false);
     expect(isSafeRemoteMediaUrl('https://[::1]/secret')).toBe(false);
+    expect(isSafeRemoteMediaUrl('https://[::ffff:127.0.0.1]/secret')).toBe(false);
+    expect(isSafeRemoteMediaUrl('https://[::ffff:7f00:1]/secret')).toBe(false);
+    expect(isSafeRemoteMediaUrl('https://user:pass@example.com/photo.jpg')).toBe(false);
+    expect(isSafeRemoteMediaUrl('https://100.64.0.1/cgnat')).toBe(false);
   });
 
   it('scheduleNativeMessage rejects media-only payloads when all URLs fail security validation', async () => {

@@ -1,5 +1,5 @@
-const { MessageMedia } = require('whatsapp-web.js');
 const state = require('../state');
+const { isSafeRemoteMediaUrl, fetchSafeRemoteMedia } = require('../utils/url-security');
 
 function assertReadyAndWorkspace(requestedWorkspace) {
   if (!state.isReady || !state.client || !state.client.pupPage) {
@@ -8,9 +8,9 @@ function assertReadyAndWorkspace(requestedWorkspace) {
     throw error;
   }
 
-  if (state.activeWorkspace && requestedWorkspace && requestedWorkspace !== state.activeWorkspace) {
+  if (state.activeWorkspace && (!requestedWorkspace || requestedWorkspace !== state.activeWorkspace)) {
     const error = new Error(
-      `El bot está asignado exclusivamente al área de trabajo "${state.activeWorkspace}". No disponible en "${requestedWorkspace}".`
+      `El bot está asignado exclusivamente al área de trabajo "${state.activeWorkspace}". No disponible en "${requestedWorkspace || 'sin especificar'}".`
     );
     error.status = 403;
     error.activeWorkspace = state.activeWorkspace;
@@ -30,54 +30,6 @@ function normalizeChatId(chatId) {
     return digits ? `${digits}@c.us` : '';
   }
   return trimmed;
-}
-
-/**
- * Validates that a remote media URL is safe to fetch (prevents SSRF against loopback/LAN/metadata).
- */
-function isSafeRemoteMediaUrl(rawUrl) {
-  if (typeof rawUrl !== 'string') return false;
-  let parsed;
-  try {
-    parsed = new URL(rawUrl);
-  } catch {
-    return false;
-  }
-
-  if (parsed.protocol !== 'https:') return false;
-
-  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
-  if (
-    !host ||
-    host === 'localhost' ||
-    host.endsWith('.local') ||
-    host.endsWith('.internal') ||
-    host === '::1' ||
-    host === '0.0.0.0' ||
-    host.startsWith('fe80:') ||
-    host.startsWith('fc') ||
-    host.startsWith('fd')
-  ) {
-    return false;
-  }
-
-  // Block IPv4 loopback, private RFC1918 and link-local/cloud metadata ranges
-  const ipv4Match = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (ipv4Match) {
-    const [a, b] = [Number(ipv4Match[1]), Number(ipv4Match[2])];
-    if (
-      a === 0 ||
-      a === 10 ||
-      a === 127 ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168)
-    ) {
-      return false;
-    }
-  }
-
-  return true;
 }
 
 /**
@@ -174,7 +126,7 @@ async function scheduleNativeMessage({ chatId, message, media, scheduledTime, re
             caption: item.description || ''
           });
         } else if (isSafeRemoteMediaUrl(item.url)) {
-          const downloaded = await MessageMedia.fromUrl(item.url, { unsafeMime: true });
+          const downloaded = await fetchSafeRemoteMedia(item.url);
           if (downloaded && downloaded.data && downloaded.data.length <= MAX_MEDIA_BASE64_LENGTH) {
             preparedMedia.push({
               mimetype: downloaded.mimetype || 'image/jpeg',

@@ -23,7 +23,11 @@ export default function RegisterPage() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   
-  const redirectTo = searchParams.get('redirect') || '/';
+  const rawRedirect = searchParams.get('redirect');
+  const redirectTo =
+    rawRedirect && /^\/(?!\/)/.test(rawRedirect) && !rawRedirect.includes('\\')
+      ? rawRedirect
+      : '/';
 
   // Si ya está autenticado, redirigir automáticamente
   useEffect(() => {
@@ -55,8 +59,8 @@ export default function RegisterPage() {
       return;
     }
 
-    if (password.length < 6) {
-      toast.error('La contraseña debe tener al menos 6 caracteres');
+    if (password.length < 8 || !/[a-zA-Z]/.test(password) || !/\d/.test(password)) {
+      toast.error('La contraseña debe tener al menos 8 caracteres e incluir letras y números');
       return;
     }
 
@@ -197,7 +201,7 @@ export default function RegisterPage() {
                 </div>
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="password-register">Contraseña (Mín. 6 caracteres)</Label>
+                    <Label htmlFor="password-register">Contraseña (Mín. 8 caracteres, letras y números)</Label>
                   </div>
                   <div className="relative group">
                     <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
@@ -210,7 +214,7 @@ export default function RegisterPage() {
                       onChange={(e) => setPassword(e.target.value)}
                       disabled={isSubmitting}
                       required
-                      minLength={6}
+                      minLength={8}
                     />
                   </div>
                 </div>
@@ -229,7 +233,7 @@ export default function RegisterPage() {
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       disabled={isSubmitting}
                       required
-                      minLength={6}
+                      minLength={8}
                     />
                   </div>
                 </div>

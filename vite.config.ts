@@ -1,7 +1,22 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import fs from 'fs';
 import path from 'path';
 import { VitePWA } from 'vite-plugin-pwa';
+
+function readDevBotAuthToken(): string {
+  const envToken = (process.env.BOT_AUTH_TOKEN || '').trim();
+  if (envToken) return envToken;
+  try {
+    const tokenFile = path.resolve(__dirname, 'whatsapp-bot', '.bot-token');
+    if (fs.existsSync(tokenFile)) {
+      return fs.readFileSync(tokenFile, 'utf8').trim();
+    }
+  } catch {
+    // ignore if bot hasn't generated a token yet
+  }
+  return '';
+}
 
 // Custom plugin to force correct Content-Type for manifest.json to satisfy PWA installation checks
 const forceManifestContentType = () => ({
@@ -21,8 +36,18 @@ const forceManifestContentType = () => ({
 });
 
 // https://vitejs.dev/config/
-export default defineConfig({
-  envPrefix: ['VITE_', 'SUPABASE_'],
+export default defineConfig(({ mode }) => {
+  // Explicitly allowlist ONLY public Supabase client keys (never expose SUPABASE_SERVICE_ROLE_KEY or other SUPABASE_* secrets)
+  const env = loadEnv(mode, process.cwd(), '');
+  const fallbackSupabaseUrl = env.VITE_SUPABASE_URL || env.SUPABASE_URL || '';
+  const fallbackSupabaseAnonKey = env.VITE_SUPABASE_ANON_KEY || env.SUPABASE_ANON_KEY || '';
+
+  return {
+  envPrefix: ['VITE_'],
+  define: {
+    __SUPABASE_URL_FALLBACK__: JSON.stringify(fallbackSupabaseUrl),
+    __SUPABASE_ANON_KEY_FALLBACK__: JSON.stringify(fallbackSupabaseAnonKey),
+  },
   plugins: [
     forceManifestContentType(),
     react({
@@ -94,13 +119,13 @@ export default defineConfig({
         navigateFallback: 'index.html',
         runtimeCaching: [
           {
-            urlPattern: /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/.*/i,
-            handler: 'CacheFirst',
+            urlPattern: /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/(?:public|sign)\/.*/i,
+            handler: 'NetworkFirst',
             options: {
               cacheName: 'supabase-storage-cache',
               expiration: {
                 maxEntries: 100,
-                maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
+                maxAgeSeconds: 60 * 60 * 24, // 24 hours
               },
               cacheableResponse: {
                 statuses: [0, 200],
@@ -164,6 +189,14 @@ export default defineConfig({
         target: 'http://localhost:3001',
         changeOrigin: true,
         configure: (proxy) => {
+          proxy.on('proxyReq', (proxyReq) => {
+            if (!proxyReq.getHeader('x-bot-token')) {
+              const token = readDevBotAuthToken();
+              if (token) {
+                proxyReq.setHeader('x-bot-token', token);
+              }
+            }
+          });
           proxy.on('error', (_err, req, res) => {
             if (!res || (res as any).headersSent) return;
             try {
@@ -258,5 +291,6 @@ export default defineConfig({
       'zod',
     ],
   },
+  };
 });
 

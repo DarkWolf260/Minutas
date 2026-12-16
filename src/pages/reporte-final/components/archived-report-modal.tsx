@@ -20,6 +20,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { ResolvedPhotoImg } from '@/components/common/resolved-photo-img';
 import {
   FileDown,
   Lock,
@@ -461,8 +462,8 @@ export function ArchivedReportModal({
                 onClick={() => setLightboxUrl(photo.url)}
                 className="group relative aspect-square rounded-lg overflow-hidden border bg-muted hover:border-primary/50 transition-colors"
               >
-                <img
-                  src={photo.url}
+                <ResolvedPhotoImg
+                  photoUrl={photo.url}
                   alt={photo.description || photo.name || 'Foto del reporte'}
                   loading="lazy"
                   className="h-full w-full object-cover transition-transform duration-200"
@@ -578,8 +579,8 @@ export function ArchivedReportModal({
               >
                 <X className="h-5 w-5" />
               </Button>
-              <img
-                src={lightboxUrl}
+              <ResolvedPhotoImg
+                photoUrl={lightboxUrl}
                 alt="Vista ampliada"
                 className="max-h-[82vh] max-w-full object-contain rounded-lg"
               />

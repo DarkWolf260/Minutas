@@ -35,6 +35,20 @@ function initWhatsAppClient() {
     console.log('[WhatsApp] Microsoft Edge no encontrado en rutas estándar, usando Chromium por defecto.');
   }
 
+  const puppeteerArgs = [
+    ...(process.platform !== 'win32' ? ['--no-sandbox', '--disable-setuid-sandbox'] : []),
+    '--disable-gpu',
+    '--disable-dev-shm-usage',
+    '--no-first-run',
+    '--no-zygote',
+    '--no-default-browser-check',
+    '--disable-extensions',
+    '--disable-background-timer-throttling',
+    '--disable-backgrounding-occluded-windows',
+    '--disable-renderer-backgrounding',
+    '--disable-features=CalculateNativeWinOcclusion,Translate,OptimizationHints,MediaRouter'
+  ];
+
   state.client = new Client({
     authStrategy: new LocalAuth({ dataPath: SESSION_DATA_PATH }),
     authTimeoutMs: 120000,
@@ -43,20 +57,7 @@ function initWhatsAppClient() {
       headless: true,
       executablePath: edgePath || undefined,
       protocolTimeout: 0,
-      args: [
-        '--no-sandbox',
-        '--disable-setuid-sandbox',
-        '--disable-gpu',
-        '--disable-dev-shm-usage',
-        '--no-first-run',
-        '--no-zygote',
-        '--no-default-browser-check',
-        '--disable-extensions',
-        '--disable-background-timer-throttling',
-        '--disable-backgrounding-occluded-windows',
-        '--disable-renderer-backgrounding',
-        '--disable-features=CalculateNativeWinOcclusion,Translate,OptimizationHints,MediaRouter'
-      ],
+      args: puppeteerArgs,
     },
     userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36'
   });

@@ -4,6 +4,7 @@ const { MAX_RECENT_MESSAGES } = require('../config');
 const { extractWidString } = require('../utils/formatters');
 const { extractThumbnail, isRawBase64Image } = require('../utils/media');
 const { extractLocation } = require('../utils/location');
+const { fetchSafeRemoteMedia } = require('../utils/url-security');
 
 const MAX_MEDIA_CACHE = 100;
 
@@ -893,9 +894,9 @@ const MAX_MEDIA_CACHE = 100;
       throw error;
     }
 
-    if (state.activeWorkspace && requestedWorkspace && requestedWorkspace !== state.activeWorkspace) {
-      console.warn(`[Send] Envío rechazado: el bot está activo en "${state.activeWorkspace}", se solicitó desde "${requestedWorkspace}".`);
-      const error = new Error(`El bot está asignado exclusivamente al área de trabajo "${state.activeWorkspace}". No disponible en "${requestedWorkspace}".`);
+    if (state.activeWorkspace && (!requestedWorkspace || requestedWorkspace !== state.activeWorkspace)) {
+      console.warn(`[Send] Envío rechazado: el bot está activo en "${state.activeWorkspace}", se solicitó desde "${requestedWorkspace || 'ninguno'}".`);
+      const error = new Error(`El bot está asignado exclusivamente al área de trabajo "${state.activeWorkspace}". No disponible en "${requestedWorkspace || 'sin especificar'}".`);
       error.status = 403;
       error.activeWorkspace = state.activeWorkspace;
       throw error;
@@ -956,8 +957,13 @@ const MAX_MEDIA_CACHE = 100;
               console.log(`[Media] Enviando adjunto a ${targetChatId}: ${item.name || 'foto.jpg'}`);
               await state.client.sendMessage(targetChatId, messageMedia, { caption: item.description || '' });
             } else {
-              console.log(`[Media] Adjunto URL pública a ${targetChatId}: ${item.url.substring(0, 80)}...`);
-              const messageMedia = await MessageMedia.fromUrl(item.url, { unsafeMime: true });
+              console.log(`[Media] Descargando adjunto remoto validado para ${targetChatId}...`);
+              const fetched = await fetchSafeRemoteMedia(item.url);
+              const messageMedia = new MessageMedia(
+                fetched.mimetype,
+                fetched.data,
+                item.name || fetched.filename || 'foto.jpg'
+              );
               await state.client.sendMessage(targetChatId, messageMedia, { caption: item.description || '' });
             }
           } catch (mediaErr) {

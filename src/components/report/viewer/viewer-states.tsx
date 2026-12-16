@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { ResolvedPhotoImg } from '@/components/common/resolved-photo-img';
 import {
   Select,
   SelectContent,
@@ -300,8 +301,8 @@ export const ViewerError = ({
                         onClick={() => setLightboxUrl(photo.url)}
                         className="aspect-square rounded-lg overflow-hidden border bg-muted hover:border-primary/50 transition-colors"
                       >
-                        <img
-                          src={photo.url}
+                        <ResolvedPhotoImg
+                          photoUrl={photo.url}
                           alt={photo.description || photo.name || 'Foto del reporte'}
                           loading="lazy"
                           className="h-full w-full object-cover"
@@ -329,8 +330,8 @@ export const ViewerError = ({
               >
                 <X className="h-5 w-5" />
               </Button>
-              <img
-                src={lightboxUrl}
+              <ResolvedPhotoImg
+                photoUrl={lightboxUrl}
                 alt="Vista ampliada"
                 className="max-h-[82vh] max-w-full object-contain rounded-lg"
               />

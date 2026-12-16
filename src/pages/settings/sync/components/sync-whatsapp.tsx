@@ -26,7 +26,9 @@ import { Input } from '@/components/ui/input';
 import { 
   useWhatsAppBot, 
   getLocalWhatsAppBotUrl, 
-  setLocalWhatsAppBotUrl, 
+  setLocalWhatsAppBotUrl,
+  getLocalWhatsAppBotToken,
+  setLocalWhatsAppBotToken,
   type WhatsAppChat, 
   getCleanAvatarUrl, 
   useSafeMediaSrc 
@@ -74,6 +76,7 @@ export function SyncWhatsApp() {
   const { currentWorkspace } = useWorkspaceManager();
   const { settings, saveSettings } = useSettings();
   const [localUrl, setLocalUrl] = useState<string>(getLocalWhatsAppBotUrl);
+  const [localBotToken, setLocalBotToken] = useState<string>(getLocalWhatsAppBotToken);
   const bot = useWhatsAppBot(localUrl);
   const [searchQuery, setSearchQuery] = useState('');
   const [showLimitAlert, setShowLimitAlert] = useState(false);
@@ -254,35 +257,55 @@ export function SyncWhatsApp() {
           </div>
         )}
 
-        {/* Configuración de URL */}
-        <div className="space-y-2 pb-4 border-b border-border/60">
-          <label className="text-xs font-bold text-muted-foreground uppercase ">
-            URL del Bot de WhatsApp
-          </label>
-          <div className="flex gap-2">
-            <Input
-              placeholder="http://localhost:3001"
-              value={localUrl}
-              onChange={e => setLocalUrl(e.target.value)}
-              className="bg-background/50 focus-visible:ring-emerald-500/30 border-muted/40 h-9 text-sm"
-            />
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setLocalWhatsAppBotUrl(localUrl);
-                bot.checkStatus(true);
-                toast.success('URL del bot guardada localmente en este dispositivo');
-              }}
-              className="border-emerald-500/30 text-emerald-600 hover:bg-emerald-500/10 h-9 px-4 font-semibold"
-            >
-              Conectar
-            </Button>
+        {/* Configuración de URL y Token de Seguridad */}
+        <div className="space-y-3 pb-4 border-b border-border/60">
+          <div className="space-y-2">
+            <label className="text-xs font-bold text-muted-foreground uppercase ">
+              URL del Bot de WhatsApp
+            </label>
+            <div className="flex gap-2">
+              <Input
+                placeholder="http://localhost:3001"
+                value={localUrl}
+                onChange={e => setLocalUrl(e.target.value)}
+                className="bg-background/50 focus-visible:ring-emerald-500/30 border-muted/40 h-9 text-sm"
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setLocalWhatsAppBotUrl(localUrl);
+                  setLocalWhatsAppBotToken(localBotToken);
+                  bot.checkStatus(true);
+                  toast.success('Configuración del bot guardada localmente en este dispositivo');
+                }}
+                className="border-emerald-500/30 text-emerald-600 hover:bg-emerald-500/10 h-9 px-4 font-semibold"
+              >
+                Conectar
+              </Button>
+            </div>
+            <p className="text-[11px] text-muted-foreground">
+              Esta URL es exclusiva de este dispositivo (no se sincroniza en la nube). Usa <code>http://localhost:3001</code> si corre en este equipo, o la IP local de red (ej:{' '}
+              <code>http://192.168.1.50:3001</code>) si corre en otro equipo de tu red local.
+            </p>
           </div>
-          <p className="text-[11px] text-muted-foreground">
-            Esta URL es exclusiva de este dispositivo (no se sincroniza en la nube). Usa <code>http://localhost:3001</code> si corre en este equipo, o la IP local de red (ej:{' '}
-            <code>http://192.168.1.50:3001</code>) si corre en otro equipo de tu red local.
-          </p>
+
+          <div className="space-y-2">
+            <label className="text-xs font-bold text-muted-foreground uppercase ">
+              Token de Seguridad del Bot
+            </label>
+            <Input
+              type="password"
+              autoComplete="off"
+              placeholder="Pega el token mostrado en la consola del bot (whatsapp-bot/.bot-token)"
+              value={localBotToken}
+              onChange={e => setLocalBotToken(e.target.value)}
+              className="bg-background/50 focus-visible:ring-emerald-500/30 border-muted/40 h-9 text-sm font-mono"
+            />
+            <p className="text-[11px] text-muted-foreground">
+              Requerido para autenticar las peticiones locales hacia el bot (se muestra al iniciar el bot en consola y se guarda en <code>whatsapp-bot/.bot-token</code>).
+            </p>
+          </div>
         </div>
 
         {/* Disposición del Chat en Novedades (Default: right_form) */}

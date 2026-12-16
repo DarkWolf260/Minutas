@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useDatabase, useWorkspaceManager } from '@/lib/db/db-context';
 import { logger } from '@/lib/logger';
 import { OfflinePhotosDB } from '@/lib/offline-photos';
+import { resolveActivityImageUrl, extractActivityImagePath } from '@/lib/storage-photos';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { safeBotFetch } from '../services/safe-fetch';
 
@@ -169,7 +170,13 @@ async function convertPhotoToBase64(photoId: string, url: string, localBlobId?: 
     }
   }
 
-  // 3. Keep http public URLs as is so the bot can download them
+  // 3. Resolve private Supabase Storage URIs/URLs into short-lived signed HTTPS URLs for the bot
+  if (url && extractActivityImagePath(url)) {
+    const signedUrl = await resolveActivityImageUrl(url, 900);
+    if (signedUrl) return signedUrl;
+  }
+
+  // 4. Keep http public URLs as is so the bot can download them
   return url;
 }
 

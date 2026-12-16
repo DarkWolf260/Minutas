@@ -2,7 +2,7 @@
 process.noDeprecation = true;
 
 const express = require('express');
-const { PORT } = require('./src/config');
+const { PORT, ensureBotAuthToken, BOT_TOKEN_PATH } = require('./src/config');
 const { initWhatsAppClient, destroyClient } = require('./src/client');
 const { cleanupEnvironment } = require('./src/cleanup');
 const {
@@ -38,6 +38,9 @@ app.use('/api/whatsapp', statusRoutes);
 app.use('/api/whatsapp', messagesRoutes);
 app.use('/api/whatsapp', scheduleRoutes);
 
+// Inicializar token obligatorio de autenticación antes de levantar el servidor HTTP
+const botAuthToken = ensureBotAuthToken();
+
 // Limpiar procesos huérfanos previos y archivos de bloqueo antes de escuchar
 cleanupEnvironment();
 
@@ -56,6 +59,8 @@ function listenWithRetry(attemptsLeft = 2) {
   server = app.listen(PORT, BIND_HOST, () => {
     console.log(`\n==================================================`);
     console.log(`📡 Servidor WhatsApp Bot escuchando en http://${BIND_HOST}:${PORT}`);
+    console.log(`🔑 Token de seguridad (x-bot-token): ${botAuthToken}`);
+    console.log(`   (Guardado en: ${BOT_TOKEN_PATH})`);
     console.log(`==================================================\n`);
     startServicesOnce();
   });

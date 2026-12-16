@@ -9,16 +9,22 @@ function cleanupEnvironment() {
   try {
     const currentPid = process.pid;
     const targetSession = path.resolve(SESSION_DATA_PATH);
+    const numericPort = Number(PORT);
+    if (!Number.isInteger(numericPort) || numericPort <= 0 || numericPort > 65535) {
+      return;
+    }
 
     const psScript = `
-      $target = "${targetSession.replace(/"/g, '`"')}"
-      $portPids = (Get-NetTCPConnection -LocalPort ${PORT} -State Listen -ErrorAction SilentlyContinue).OwningProcess | Where-Object { $_ -ne ${currentPid} -and $_ -gt 0 }
+      $target = $env:MINUTAS_TARGET_SESSION
+      $targetPort = [int]$env:MINUTAS_TARGET_PORT
+      $selfPid = [int]$env:MINUTAS_SELF_PID
+      $portPids = (Get-NetTCPConnection -LocalPort $targetPort -State Listen -ErrorAction SilentlyContinue).OwningProcess | Where-Object { $_ -ne $selfPid -and $_ -gt 0 }
       foreach ($p in $portPids) {
         Stop-Process -Id $p -Force -ErrorAction SilentlyContinue
       }
       Get-CimInstance Win32_Process -Filter "Name like '%edge%' or Name like '%chrome%'" -ErrorAction SilentlyContinue | Where-Object {
         $_.CommandLine -and (
-          $_.CommandLine.IndexOf($target, [System.StringComparison]::OrdinalIgnoreCase) -ge 0 -or
+          ($target -and $_.CommandLine.IndexOf($target, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) -or
           ($_.CommandLine -like "*--user-data-dir=*" -and $_.CommandLine -like "*session*")
         )
       } | ForEach-Object {
@@ -32,7 +38,13 @@ function cleanupEnvironment() {
     spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', base64], {
       windowsHide: true,
       encoding: 'utf8',
-      timeout: 7000
+      timeout: 7000,
+      env: {
+        ...process.env,
+        MINUTAS_TARGET_SESSION: targetSession,
+        MINUTAS_TARGET_PORT: String(numericPort),
+        MINUTAS_SELF_PID: String(currentPid),
+      },
     });
   } catch (_) {
     // Si PowerShell falla o tiene timeout, continuar

@@ -21,7 +21,11 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  const redirectTo = searchParams.get('redirect') || '/';
+  const rawRedirect = searchParams.get('redirect');
+  const redirectTo =
+    rawRedirect && /^\/(?!\/)/.test(rawRedirect) && !rawRedirect.includes('\\')
+      ? rawRedirect
+      : '/';
 
   // Si ya está autenticado, redirigir automáticamente
   useEffect(() => {

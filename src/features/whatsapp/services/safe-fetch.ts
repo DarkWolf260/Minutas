@@ -98,12 +98,62 @@ export function getLocalNetworkFetchOptions(url: string, options: RequestInit = 
   return options;
 }
 
+export const WHATSAPP_BOT_TOKEN_STORAGE_KEY = 'minutas_whatsapp_bot_token';
+
+export function getLocalWhatsAppBotToken(): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    return (localStorage.getItem(WHATSAPP_BOT_TOKEN_STORAGE_KEY) || '').trim();
+  } catch {
+    return '';
+  }
+}
+
+export function setLocalWhatsAppBotToken(token: string): void {
+  if (typeof window === 'undefined') return;
+  const clean = (token || '').trim();
+  try {
+    if (clean) {
+      localStorage.setItem(WHATSAPP_BOT_TOKEN_STORAGE_KEY, clean);
+    } else {
+      localStorage.removeItem(WHATSAPP_BOT_TOKEN_STORAGE_KEY);
+    }
+    window.dispatchEvent(new CustomEvent('minutas_whatsapp_bot_token_changed', { detail: clean }));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function attachBotAuthHeader(options: RequestInit = {}): RequestInit {
+  const token = getLocalWhatsAppBotToken();
+  let activeWorkspace = '';
+  if (typeof window !== 'undefined') {
+    try {
+      activeWorkspace = (localStorage.getItem('active-workspace') || '').trim();
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  if (!token && !activeWorkspace) return options;
+
+  const headers = new Headers(options.headers || {});
+  if (token && !headers.has('x-bot-token')) {
+    headers.set('x-bot-token', token);
+  }
+  if (activeWorkspace && !headers.has('x-workspace-id')) {
+    headers.set('x-workspace-id', activeWorkspace);
+  }
+  return { ...options, headers };
+}
+
 /**
  * Executes a fetch request with Local Network Access (LNA) targetAddressSpace
  * support for Chrome, with automatic fallback handling across address spaces.
  */
 export async function safeBotFetch(url: string, options: RequestInit = {}): Promise<Response> {
-  const enrichedOptions = getLocalNetworkFetchOptions(url, options);
+  const authedOptions = attachBotAuthHeader(options);
+  const enrichedOptions = getLocalNetworkFetchOptions(url, authedOptions);
 
   if ((enrichedOptions as any).targetAddressSpace) {
     try {
@@ -111,7 +161,7 @@ export async function safeBotFetch(url: string, options: RequestInit = {}): Prom
     } catch (primaryErr) {
       // Evitar reintentar métodos no idempotentes (POST, PUT, DELETE, PATCH)
       // para no duplicar envíos de mensajes si el servidor ya procesó la petición.
-      const method = (options.method || 'GET').toUpperCase();
+      const method = (authedOptions.method || 'GET').toUpperCase();
       const isIdempotent = ['GET', 'HEAD', 'OPTIONS'].includes(method);
       if (!isIdempotent) {
         throw primaryErr;
@@ -122,13 +172,13 @@ export async function safeBotFetch(url: string, options: RequestInit = {}): Prom
 
       try {
         const fallbackOptions = {
-          ...options,
+          ...authedOptions,
           targetAddressSpace: fallbackSpace
         };
         return await fetch(url, fallbackOptions as RequestInit);
       } catch {
         try {
-          return await fetch(url, options);
+          return await fetch(url, authedOptions);
         } catch {
           throw primaryErr;
         }

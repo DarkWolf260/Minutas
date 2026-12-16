@@ -355,7 +355,7 @@ function ListaDirecciones({ hook }: ListaDireccionesProps) {
                             variant="ghost"
                             size="sm"
                             className="h-9 px-2.5 hover:bg-background/80 text-blue-500"
-                            onClick={() => window.open(`https://www.google.com/maps/search/?api=1&query=${direccion.latitude},${direccion.longitude}`, '_blank')}
+                            onClick={() => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(String(direccion.latitude))},${encodeURIComponent(String(direccion.longitude))}`, '_blank', 'noopener,noreferrer')}
                             title="Abrir en Google Maps"
                             aria-label="Abrir en Google Maps"
                           >

@@ -23,6 +23,8 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Report } from '@/lib/types';
+import { ResolvedPhotoImg } from '@/components/common/resolved-photo-img';
+import { resolveActivityImageUrl } from '@/lib/storage-photos';
 import type { WhatsAppMessage } from '../types';
 import {
   useSafeMediaSrc,
@@ -1281,13 +1283,15 @@ export const WhatsAppChatBubble = memo(function WhatsAppChatBubble({
                       key={photo.id || i}
                       onClick={(e) => {
                         e.stopPropagation();
-                        setSelectedPhotoUrl(photo.url);
-                        setPreviewTitle(photo.name || report.title);
+                        void resolveActivityImageUrl(photo.url).then((resolved) => {
+                          setSelectedPhotoUrl(resolved || photo.url);
+                          setPreviewTitle(photo.name || report.title);
+                        });
                       }}
                       className="relative aspect-video bg-muted overflow-hidden cursor-pointer group/img"
                     >
-                      <img
-                        src={photo.url}
+                      <ResolvedPhotoImg
+                        photoUrl={photo.url}
                         alt={photo.name || 'Foto adjunta'}
                         className="w-full h-full object-cover transition-transform group-hover/img:scale-105"
                         loading="lazy"
@@ -1298,8 +1302,10 @@ export const WhatsAppChatBubble = memo(function WhatsAppChatBubble({
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            setSelectedPhotoUrl(photo.url);
-                            setPreviewTitle(photo.name || report.title);
+                            void resolveActivityImageUrl(photo.url).then((resolved) => {
+                              setSelectedPhotoUrl(resolved || photo.url);
+                              setPreviewTitle(photo.name || report.title);
+                            });
                           }}
                           className="p-1 rounded-full bg-black/60 hover:bg-black/85 text-white backdrop-blur-md shadow-md transition-colors active:scale-95"
                           title="Ampliar foto"
@@ -1310,7 +1316,9 @@ export const WhatsAppChatBubble = memo(function WhatsAppChatBubble({
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            downloadMedia(photo.url, photo.name || `novedad-${Date.now()}.jpg`);
+                            void resolveActivityImageUrl(photo.url).then((resolved) => {
+                              downloadMedia(resolved || photo.url, photo.name || `novedad-${Date.now()}.jpg`);
+                            });
                           }}
                           className="p-1 rounded-full bg-black/60 hover:bg-black/85 text-white backdrop-blur-md shadow-md transition-colors active:scale-95"
                           title="Descargar foto"

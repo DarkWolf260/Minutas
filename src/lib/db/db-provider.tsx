@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { MinutasDatabase, getDatabase, closeDatabase } from './db';
 import { startWorkspaceReplication, triggerCloudSync } from './replication';
 import { OfflinePhotosDB } from '../offline-photos';
+import { clearActivityImageUrlCache } from '../storage-photos';
 import { logger } from '../logger';
 import { DatabaseContext } from './db-context';
 import {
@@ -306,7 +307,8 @@ export function DatabaseProvider({ children, setupMode = false }: DatabaseProvid
           await wipeWorkspaceLocalData(workspaceId);
         }
 
-        // 4. Clear cached offline photo blobs and Cache API image cache
+        // 4. Clear cached offline photo blobs, signed URL cache and Cache API image cache
+        clearActivityImageUrlCache();
         await OfflinePhotosDB.clearAll();
         if (typeof window !== 'undefined' && 'caches' in window) {
           try {
