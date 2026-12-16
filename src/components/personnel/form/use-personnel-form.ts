@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import type { StaffMember, PersonnelStatus, StaffRole, Department } from '@/lib/types';
 import { RANK_OPTIONS } from '@/lib/constants/personnel';
 import { filterRolesForDepartment } from '@/lib/constants/roles';
+import { resolveDepartmentId } from '@/lib/constants/departments';
 import { normalizeString } from '@/lib/utils';
 import { toast } from 'sonner';
 
@@ -36,22 +37,11 @@ export function usePersonnelForm({ member, roles, departments, onSave, open }: U
       const matchedRole = roles.find(r => normalizeString(r.name) === normalizeString(storedRole));
       setrole_id(matchedRole?.name || 'none');
 
-      const storedDept = member.department || '';
-      const matchById = departments.find((d) => d.id === storedDept);
-      const matchByName = departments.find(
-        (d) => normalizeString(d.name) === normalizeString(storedDept)
-      );
-      let resolvedDept = matchById?.id || matchByName?.id || 'none';
-
-      // If no department is saved yet, infer it from the assigned role's department_scope
-      if (resolvedDept === 'none' && matchedRole?.department_scope?.length) {
-        const scopedDept = matchedRole.department_scope.find((scopeId) =>
-          departments.some((d) => d.id === scopeId)
-        );
-        if (scopedDept) {
-          resolvedDept = scopedDept;
-        }
-      }
+      const resolvedDept =
+        resolveDepartmentId(member.department, departments, {
+          roleName: matchedRole?.name || storedRole,
+          roles,
+        }) || 'none';
       setDepartmentState(resolvedDept);
 
       setStatus(member.status || 'activo');

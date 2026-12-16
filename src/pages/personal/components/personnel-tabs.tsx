@@ -129,6 +129,7 @@ export const PersonnelTabs = ({ hook }: PersonnelTabsProps) => {
                   <PersonnelTable
                     personnel={personal}
                     departments={departamentos}
+                    roles={roles}
                     onEdit={manejarEditar}
                     onDelete={manejarEliminar}
                     onViewHistory={manejarVerHistorial}

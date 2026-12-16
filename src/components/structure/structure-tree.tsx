@@ -69,6 +69,7 @@ import {
 import { useIsMobile } from '@/hooks/ui';
 import { cn } from '@/lib/utils';
 import { Department, StaffRole, StaffMember } from '@/lib/types';
+import { matchesDepartmentId } from '@/lib/constants/departments';
 import { ConfirmDialog } from '@/components/ui/custom/confirm-dialog';
 
 interface StructureTreeProps {
@@ -526,12 +527,12 @@ function StructureTreeComponent({
 
   // Group roles by department, filtering out personnel statuses (Vacations, etc.) from the tree
   // A role is "Global" if it has no department_scope OR if its scoped department is missing from localDepts
-  const deptIds = new Set(localDepts.map(d => d.id));
-  
   const globalRoles = localRoles
     .filter(r => {
       const scope = r.department_scope ?? [];
-      const isOrphaned = scope.length > 0 && !scope.some(id => deptIds.has(id));
+      const isOrphaned =
+        scope.length > 0 &&
+        !scope.some(id => localDepts.some(d => matchesDepartmentId(id, d.id, localDepts)));
       return (scope.length === 0 || isOrphaned) && !r.is_status;
     })
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
@@ -541,11 +542,17 @@ function StructureTreeComponent({
     .map(d => ({
       ...d,
       roles: localRoles
-        .filter(r => (r.department_scope ?? []).includes(d.id) && !r.is_status)
+        .filter(
+          r =>
+            (r.department_scope ?? []).some(scopeId => matchesDepartmentId(scopeId, d.id, localDepts)) &&
+            !r.is_status
+        )
         .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
         .map(r => ({
           ...r,
-          members: personnel.filter(p => p.department === d.id && p.role_id === r.name)
+          members: personnel.filter(
+            p => matchesDepartmentId(p.department, d.id, localDepts) && p.role_id === r.name
+          )
         }))
     }));
 

@@ -22,14 +22,16 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Search, FileEdit, Trash2, Activity, ChevronUp, ChevronDown, ChevronsUpDown, X, Filter } from 'lucide-react';
-import { StaffMember, PersonnelStatus, Department } from '@/lib/types';
+import { StaffMember, PersonnelStatus, Department, StaffRole } from '@/lib/types';
 import { cn, normalizeString } from '@/lib/utils';
 import { ConfirmDialog } from '@/components/ui/custom/confirm-dialog';
 import { STATUS_OPTIONS } from '@/lib/constants/personnel';
+import { resolveDepartmentName, matchesDepartmentId } from '@/lib/constants/departments';
 
 interface PersonnelTableProps {
   personnel: StaffMember[];
   departments: Department[];
+  roles?: StaffRole[];
   onEdit: (member: StaffMember) => void;
   onDelete: (id: string) => void;
   onViewHistory: (member: StaffMember) => void;
@@ -46,6 +48,7 @@ interface PersonnelTableProps {
 export function PersonnelTable({
   personnel,
   departments,
+  roles,
   onEdit,
   onDelete,
   onViewHistory,
@@ -59,16 +62,11 @@ export function PersonnelTable({
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [confirmDeleteMember, setConfirmDeleteMember] = useState<StaffMember | null>(null);
 
-  // Map dept id → name for display
-  const deptNameById = useMemo(
-    () => new Map(departments.map((d) => [d.id, d.name])),
-    [departments]
-  );
-
-  const getDeptName = (deptId?: string) => {
-    if (!deptId || deptId === 'none') return null;
-    return deptNameById.get(deptId) ?? deptId;
-  };
+  const getDeptName = (member: Pick<StaffMember, 'department' | 'role_id' | 'cargo'>) =>
+    resolveDepartmentName(member.department, departments, {
+      roleName: member.role_id || member.cargo,
+      roles,
+    });
 
   // Status counts for quick filter chips
   const statusCounts = useMemo(() => {
@@ -108,7 +106,15 @@ export function PersonnelTable({
 
     // Filter by department
     if (departmentFilter !== 'all') {
-      result = result.filter((p) => (p.department || '') === departmentFilter);
+      result = result.filter((p) => {
+        if (matchesDepartmentId(p.department, departmentFilter, departments)) return true;
+        const resolvedName = resolveDepartmentName(p.department, departments, {
+          roleName: p.role_id || p.cargo,
+          roles,
+        });
+        const targetDept = departments.find((d) => d.id === departmentFilter);
+        return !!resolvedName && !!targetDept && resolvedName === targetDept.name;
+      });
     }
 
     // Filter by text search
@@ -123,14 +129,20 @@ export function PersonnelTable({
 
     const sorted = [...result];
     sorted.sort((a, b) => {
-      const aVal = String(a[sortKey] ?? '').toLowerCase();
-      const bVal = String(b[sortKey] ?? '').toLowerCase();
+      const aVal =
+        sortKey === 'department'
+          ? (getDeptName(a) ?? '').toLowerCase()
+          : String(a[sortKey] ?? '').toLowerCase();
+      const bVal =
+        sortKey === 'department'
+          ? (getDeptName(b) ?? '').toLowerCase()
+          : String(b[sortKey] ?? '').toLowerCase();
       const cmp = aVal.localeCompare(bVal, 'es', { sensitivity: 'base' });
       return sortDir === 'asc' ? cmp : -cmp;
     });
 
     return sorted;
-  }, [personnel, searchQuery, statusFilter, departmentFilter, sortKey, sortDir]);
+  }, [personnel, departments, roles, searchQuery, statusFilter, departmentFilter, sortKey, sortDir]);
 
   const isFiltered = searchQuery.trim() !== '' || statusFilter !== 'all' || departmentFilter !== 'all';
 
@@ -379,10 +391,10 @@ export function PersonnelTable({
                   </TableCell>
                   <TableCell className="hidden lg:table-cell">
                     {(() => {
-                      const deptName = getDeptName(member.department);
+                      const deptName = getDeptName(member);
                       return deptName
                         ? deptName
-                        : <span className="text-muted-foreground italic">N/A</span>;
+                        : <span className="text-muted-foreground">N/A</span>;
                     })()}
                   </TableCell>
                   <TableCell>

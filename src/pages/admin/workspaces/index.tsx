@@ -5,7 +5,6 @@ import {
   User,
   UserPlus,
   UserMinus,
-  ArrowRight,
   ShieldCheck,
   ChevronLeft,
   Layers,
@@ -14,8 +13,6 @@ import {
   Trash2,
   Loader2,
   Database,
-  Calendar,
-  MapPin,
   Save,
   ChevronUp,
   ChevronDown
@@ -189,18 +186,20 @@ export default function AdminWorkspacesPage() {
         data: wsConfig
       }, { onConflict: 'id' });
 
-      await Promise.all([...defPromises, configPromise]);
+      const results = await Promise.all([...defPromises, configPromise]);
+      const failedResult = results.find((r) => r.error);
+      if (failedResult?.error) throw failedResult.error;
 
       // 3. Sync with workspaces table for Name/Estado/Municipio
       const muni = wsDefinitions['Municipio']?.value;
       const estado = wsDefinitions['Estado']?.value;
-      const wsName = configWorkspace.name; // Keep tracking if we want to allow name edit
 
-      await supabase.from('workspaces').update({
+      const { error: wsError } = await supabase.from('workspaces').update({
         name: configWorkspace.name, // In case it was edited in local state
         municipio: muni || configWorkspace.municipio,
         estado: estado || configWorkspace.estado
       }).eq('id', configWorkspace.id);
+      if (wsError) throw wsError;
 
       toast.success('Configuración y tabla maestra actualizadas');
     } catch (err: any) {
@@ -289,6 +288,21 @@ export default function AdminWorkspacesPage() {
     }
   };
 
+  const usersByWorkspace = useMemo(() => {
+    const map = new Map<string, any[]>();
+    for (const user of allUsers) {
+      for (const wsId of user.allowed_workspaces || []) {
+        const list = map.get(wsId);
+        if (list) {
+          list.push(user);
+        } else {
+          map.set(wsId, [user]);
+        }
+      }
+    }
+    return map;
+  }, [allUsers]);
+
   const searchNorm = normalizeString(search);
   const filtered = workspaces.filter((ws: any) => {
     if (!searchNorm) return true;
@@ -300,45 +314,51 @@ export default function AdminWorkspacesPage() {
 
   return (
     <div className="flex flex-col min-h-screen bg-background overflow-y-auto custom-scrollbar">
-      <div className="p-4 sm:p-6 lg:p-10 w-full max-w-[1700px] mx-auto flex flex-col gap-8">
+      <div className="p-4 sm:p-6 lg:p-8 w-full max-w-[1600px] mx-auto flex flex-col gap-6">
         <AppBarActionPortal>
-          <Dialog open={isOpen} onOpenChange={(open) => {
-            setIsOpen(open);
-            if (!open) {
-              setSelectedState('');
-              setSelectedMunicipality('');
-              setNewWorkspaceName('');
-              setLastAutoName('');
-              setCustomId('');
-            }
-          }}>
-            <DialogTrigger asChild>
-              <Button className="h-9 px-4 rounded-xl font-bold shadow-sm gap-2">
-                <Plus className="h-4 w-4" /> Nueva Área
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-[500px] rounded-2xl border-muted/60 shadow-2xl">
-              <DialogContent className="sm:max-w-[500px] rounded-2xl border-muted/60 shadow-2xl">
-                <DialogContent className="sm:max-w-[500px] rounded-xl border-border shadow-lg">
-                  <DialogTitle className="text-2xl font-bold">Crear área en la Nube</DialogTitle>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" asChild className="h-9 px-2.5 gap-1.5 rounded-lg">
+              <Link to="/admin">
+                <ChevronLeft className="h-4 w-4" />
+                <span className="hidden sm:inline">Panel Admin</span>
+              </Link>
+            </Button>
+            <Dialog open={isOpen} onOpenChange={(open) => {
+              setIsOpen(open);
+              if (!open) {
+                setSelectedState('');
+                setSelectedMunicipality('');
+                setNewWorkspaceName('');
+                setLastAutoName('');
+                setCustomId('');
+              }
+            }}>
+              <DialogTrigger asChild>
+                <Button className="h-9 px-3.5 rounded-lg font-medium gap-2">
+                  <Plus className="h-4 w-4" /> Nueva área
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[500px] rounded-xl border-border shadow-lg">
+                <DialogHeader>
+                  <DialogTitle className="text-lg font-medium">Crear área en la nube</DialogTitle>
                   <DialogDescription>
-                    Define la ubicación y el identificador único para el área de trabajo.
+                    Define la ubicación y el identificador único para el área de trabajo
                   </DialogDescription>
                 </DialogHeader>
 
-                <div className="space-y-6 py-4">
+                <div className="space-y-5 py-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <label className="text-[10px] uppercase font-bold text-muted-foreground/70 ml-1">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium text-muted-foreground">
                         Estado
-                      </label>
+                      </Label>
                       <Select value={selectedState} onValueChange={setSelectedState}>
-                        <SelectTrigger className="h-10 rounded-xl shadow-sm border-muted/60">
+                        <SelectTrigger className="h-9 rounded-lg border-border/80">
                           <SelectValue placeholder="Seleccionar estado..." />
                         </SelectTrigger>
-                        <SelectContent className="max-h-[280px] rounded-xl border-muted/60 shadow-xl z-[100]">
+                        <SelectContent className="max-h-[280px] rounded-lg border-border z-[100]">
                           {states.map((s: any) => (
-                            <SelectItem key={s.id} value={s.id} className="rounded-lg">
+                            <SelectItem key={s.id} value={s.id} className="rounded-md">
                               {s.name}
                             </SelectItem>
                           ))}
@@ -346,21 +366,21 @@ export default function AdminWorkspacesPage() {
                       </Select>
                     </div>
 
-                    <div className="space-y-2">
-                      <label className="text-[10px] uppercase font-bold text-muted-foreground/70 ml-1">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium text-muted-foreground">
                         Municipio
-                      </label>
+                      </Label>
                       <Select
                         value={selectedMunicipality}
                         onValueChange={setSelectedMunicipality}
                         disabled={!selectedState}
                       >
-                        <SelectTrigger className="h-10 rounded-xl shadow-sm border-muted/60">
-                          <SelectValue placeholder={selectedState ? "Seleccionar municipio..." : "Elige un estado primero"} />
+                        <SelectTrigger className="h-9 rounded-lg border-border/80">
+                          <SelectValue placeholder={selectedState ? 'Seleccionar municipio...' : 'Elige un estado primero'} />
                         </SelectTrigger>
-                        <SelectContent className="max-h-[280px] rounded-xl border-muted/60 shadow-xl z-[100]">
+                        <SelectContent className="max-h-[280px] rounded-lg border-border z-[100]">
                           {municipalities.map((m: any) => (
-                            <SelectItem key={m.id} value={m.name} className="rounded-lg">
+                            <SelectItem key={m.id} value={m.id} className="rounded-md">
                               {m.name}
                             </SelectItem>
                           ))}
@@ -369,31 +389,31 @@ export default function AdminWorkspacesPage() {
                     </div>
                   </div>
 
-                  <div className="space-y-4 pt-2 border-t border-muted/30">
-                    <div className="space-y-2">
-                      <label className="text-[10px] uppercase font-bold text-muted-foreground/70 ml-1">
-                        Nombre del Área (Visible)
-                      </label>
+                  <div className="space-y-4 pt-3 border-t border-border/60">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium text-muted-foreground">
+                        Nombre del área (visible)
+                      </Label>
                       <Input
                         placeholder="Ej: Diego Bautista Urbaneja, Anzoátegui"
                         value={newWorkspaceName}
                         onChange={(e) => setNewWorkspaceName(e.target.value)}
-                        className="h-10 rounded-xl shadow-sm border-muted/60"
+                        className="h-9 rounded-lg border-border/80"
                       />
                     </div>
 
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <label className="text-[10px] uppercase font-bold text-muted-foreground/70 ml-1">
-                          ID del Área (Identificador)
-                        </label>
-                        <span className="text-[9px] text-muted-foreground font-mono">Único en mayúsculas</span>
+                        <Label className="text-xs font-medium text-muted-foreground">
+                          ID del área (identificador)
+                        </Label>
+                        <span className="text-[11px] text-muted-foreground font-mono">Único en mayúsculas</span>
                       </div>
                       <Input
                         value={customId}
                         onChange={(e) => setCustomId(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ''))}
                         placeholder="Ej: ANZ-URBANEJA"
-                        className="h-10 rounded-xl bg-muted/40 font-mono font-bold text-primary border-muted/40"
+                        className="h-9 rounded-lg bg-muted/40 font-mono font-medium text-primary border-border/80"
                       />
                     </div>
                   </div>
@@ -402,6 +422,7 @@ export default function AdminWorkspacesPage() {
                 <DialogFooter>
                   <Button
                     variant="ghost"
+                    className="rounded-lg font-medium"
                     onClick={() => setIsOpen(false)}
                   >
                     Cancelar
@@ -409,28 +430,29 @@ export default function AdminWorkspacesPage() {
                   <Button
                     onClick={handleCreate}
                     disabled={isCreating || !newWorkspaceName.trim() || !selectedMunicipality || !customId.trim()}
-                    className="font-bold shadow-sm"
+                    className="rounded-lg font-medium"
                   >
                     {isCreating ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Crear área de trabajo'}
                   </Button>
                 </DialogFooter>
               </DialogContent>
-          </Dialog>
+            </Dialog>
+          </div>
         </AppBarActionPortal>
 
         {/* BUSCADOR Y CONTROLES */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="relative flex-1 max-w-md w-full">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Buscar por nombre o ID..."
-              className="pl-10 h-10 rounded-lg bg-background border-muted/60"
+              className="pl-10 h-9 rounded-lg bg-background border-border/80"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <Badge variant="outline" className="h-8 px-4 rounded-lg border-muted/60 bg-muted/20 font-bold uppercase text-[10px] text-muted-foreground">
-            {filtered.length} Áreas de Trabajo
+          <Badge variant="outline" className="h-8 px-3 rounded-lg border-border/80 bg-muted/20 font-medium text-xs text-muted-foreground font-mono tabular-nums w-fit">
+            {filtered.length} áreas de trabajo
           </Badge>
         </div>
 
@@ -443,73 +465,80 @@ export default function AdminWorkspacesPage() {
             <div className="empty-state-title">Sincronizando con la nube...</div>
           </div>
         ) : (
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {filtered.map((ws: any) => (
-              <Card key={ws.id} className="group shadow-2xs border-border/80 hover:border-primary/40 overflow-hidden relative bg-card transition-colors duration-200">
-                <CardHeader className="py-5">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors duration-500 shadow-inner">
-                        <Database className="h-5 w-5" />
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {filtered.map((ws: any) => {
+              const wsUsers = usersByWorkspace.get(ws.id) || [];
+              return (
+                <Card key={ws.id} className="group border-border/80 hover:border-border bg-card transition-colors duration-150 rounded-xl shadow-none">
+                  <CardHeader className="p-4 pb-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="h-9 w-9 rounded-lg bg-muted/60 flex items-center justify-center text-muted-foreground group-hover:text-primary transition-colors shrink-0">
+                          <Database className="h-4 w-4" />
+                        </div>
+                        <CardTitle className="text-base font-medium tracking-tight truncate">{ws.name}</CardTitle>
                       </div>
-                      <CardTitle className="text-lg font-bold tracking-tight capitalize">{ws.name}</CardTitle>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
+                          aria-label={`Configurar ${ws.name}`}
+                          title="Configurar área"
+                          onClick={() => {
+                            setConfigWorkspace(ws);
+                            setIsConfigOpen(true);
+                          }}
+                        >
+                          <Settings className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                          aria-label={`Eliminar ${ws.name}`}
+                          title="Eliminar área"
+                          onClick={() => setWsToDelete({ id: ws.id, name: ws.name })}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </div>
-                    <div className="flex gap-1 md:opacity-0 md:group-hover:opacity-100 transition-colors duration-300 md:translate-x-2 md:group-hover:translate-x-0">
-                      <Button
-                        variant="secondary"
-                        size="icon"
-                        className="h-8 w-8 rounded-lg bg-background/50 backdrop-blur-md border shadow-sm hover:bg-primary hover:text-primary-foreground"
-                        onClick={() => {
-                          setConfigWorkspace(ws);
-                          setIsConfigOpen(true);
-                        }}
-                      >
-                        <Settings className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                        onClick={() => setWsToDelete({ id: ws.id, name: ws.name })}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </CardHeader>
+                  </CardHeader>
 
-                <CardContent className="px-5 pb-5 space-y-5">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1">
-                      <p className="text-[10px] uppercase font-semibold text-muted-foreground/50">ID Área</p>
-                      <p className="font-mono text-[11px] font-bold text-primary/80">{ws.id}</p>
+                  <CardContent className="px-4 pb-4 space-y-4">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-0.5 min-w-0">
+                        <p className="text-[11px] font-medium text-muted-foreground">ID área</p>
+                        <p className="font-mono text-xs font-medium text-primary truncate">{ws.id}</p>
+                      </div>
+                      <div className="text-right space-y-0.5 min-w-0">
+                        <p className="text-[11px] font-medium text-muted-foreground">Ubicación</p>
+                        <p className="text-xs font-medium truncate">{ws.estado} · {ws.municipio}</p>
+                      </div>
                     </div>
-                    <div className="text-right space-y-1">
-                      <p className="text-[10px] uppercase font-semibold text-muted-foreground/50">Ubicación</p>
-                      <p className="text-[11px] font-bold truncate">{ws.estado} • {ws.municipio}</p>
-                    </div>
-                  </div>
 
-                  <div className="pt-4 border-t border-primary/5 flex items-center justify-between">
-                    <div className="flex -space-x-2">
-                      {allUsers.filter((u: any) => u.allowed_workspaces?.includes(ws.id)).slice(0, 4).map((u: any) => (
-                        <div key={u.id} className="h-7 w-7 rounded-full border-2 border-background bg-muted flex items-center justify-center text-[10px] font-semibold overflow-hidden shadow-sm ring-1 ring-primary/5">
-                          {u.full_name?.charAt(0)}
-                        </div>
-                      ))}
-                      {allUsers.filter((u: any) => u.allowed_workspaces?.includes(ws.id)).length > 4 && (
-                        <div className="h-7 w-7 rounded-full border-2 border-background bg-primary/10 text-primary flex items-center justify-center text-[8px] font-semibold shadow-sm">
-                          +{allUsers.filter((u: any) => u.allowed_workspaces?.includes(ws.id)).length - 4}
-                        </div>
-                      )}
+                    <div className="pt-3 border-t border-border/60 flex items-center justify-between">
+                      <div className="flex -space-x-1.5">
+                        {wsUsers.slice(0, 4).map((u: any) => (
+                          <div key={u.id} className="h-6 w-6 rounded-full border-2 border-card bg-muted flex items-center justify-center text-[11px] font-medium text-muted-foreground">
+                            {u.full_name?.charAt(0) || '?'}
+                          </div>
+                        ))}
+                        {wsUsers.length > 4 && (
+                          <div className="h-6 w-6 rounded-full border-2 border-card bg-primary/10 text-primary flex items-center justify-center text-[10px] font-mono font-medium tabular-nums">
+                            +{wsUsers.length - 4}
+                          </div>
+                        )}
+                      </div>
+                      <Badge variant="secondary" className="h-5 px-2 text-[11px] font-mono font-medium tabular-nums bg-muted/60 text-muted-foreground border-none rounded-md">
+                        {wsUsers.length} personal
+                      </Badge>
                     </div>
-                    <Badge variant="secondary" className="h-5 px-2 text-[9px] font-bold bg-primary/5 text-primary border-none rounded-md">
-                      {allUsers.filter((u: any) => u.allowed_workspaces?.includes(ws.id)).length} Personal
-                    </Badge>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+                  </CardContent>
+                </Card>
+              );
+            })}
 
             {filtered.length === 0 && (
               <div className="col-span-full empty-state-container py-16 border rounded-xl border-border/60 bg-muted/20">
@@ -517,7 +546,7 @@ export default function AdminWorkspacesPage() {
                   <Layers className="h-6 w-6 text-muted-foreground" />
                 </div>
                 <h3 className="empty-state-title">No se encontraron áreas de trabajo</h3>
-                <p className="empty-state-desc">Prueba ajustando tu búsqueda o crea una nueva área.</p>
+                <p className="empty-state-desc">Prueba ajustando tu búsqueda o crea una nueva área</p>
               </div>
             )}
           </div>
@@ -526,344 +555,339 @@ export default function AdminWorkspacesPage() {
 
       {/* DIÁLOGO DE CONFIGURACIÓN DE ÁREA VIRTUAL (PATRÓN APP) */}
       <Dialog open={isConfigOpen} onOpenChange={setIsConfigOpen}>
-        <DialogContent className="sm:max-w-[550px] rounded-2xl border-muted/60 shadow-2xl">
-          <DialogContent className="sm:max-w-[550px] rounded-2xl border-muted/60 shadow-2xl">
-            <DialogContent className="sm:max-w-[550px] rounded-xl border-border shadow-lg">
-              <DialogTitle className="text-2xl font-bold tracking-tight">Configurar Área de Trabajo</DialogTitle>
-              <DialogDescription className="text-sm">Gestión de accesos y personal autorizado.</DialogDescription>
-            </DialogHeader>
+        <DialogContent className="sm:max-w-[560px] rounded-xl border-border shadow-lg">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-medium tracking-tight">Configurar área de trabajo</DialogTitle>
+            <DialogDescription className="text-sm">Gestión de accesos y personal autorizado</DialogDescription>
+          </DialogHeader>
 
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-2 rounded-xl h-10 p-1 bg-muted/50 border border-muted/60">
-                <TabsTrigger value="personal" className="rounded-lg font-bold text-xs uppercase ">
-                  Personal Autorizado
-                </TabsTrigger>
-                <TabsTrigger value="ajustes" className="rounded-lg font-bold text-xs uppercase ">
-                  Ajustes Generales
-                </TabsTrigger>
-              </TabsList>
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <TabsList className="grid w-full grid-cols-2 rounded-lg h-9 p-1 bg-muted/50 border border-border/60">
+              <TabsTrigger value="personal" className="rounded-md font-medium text-xs">
+                Personal autorizado
+              </TabsTrigger>
+              <TabsTrigger value="ajustes" className="rounded-md font-medium text-xs">
+                Ajustes generales
+              </TabsTrigger>
+            </TabsList>
 
-              <div className="py-6 min-h-[400px]">
-                <TabsContent value="personal" className="space-y-6 mt-0">
-                  {/* Listado de Usuarios */}
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between px-1">
-                      <h3 className="text-[10px] uppercase font-bold text-muted-foreground/70">
-                        Gestionar Accesos
-                      </h3>
-                      <Badge variant="outline" className="text-[9px] font-bold">
-                        {allUsers.filter(u => u.allowed_workspaces?.includes(configWorkspace?.id)).length} Autorizados
-                      </Badge>
-                    </div>
-
-                    <div className="grid gap-2 max-h-[40vh] overflow-y-auto pr-2 custom-scrollbar">
-                      {allUsers.map((user: any) => {
-                        const hasAccess = user.allowed_workspaces?.includes(configWorkspace?.id);
-                        const isLoading = isUpdatingUser === user.id;
-
-                        return (
-                          <div
-                            key={user.id}
-                            className={cn(
-                              "flex items-center justify-between p-3 rounded-lg border transition-colors",
-                              hasAccess
-                                ? "bg-primary/5 border-primary/20 shadow-sm"
-                                : "bg-background border-muted/60"
-                            )}
-                          >
-                            <div className="flex items-center gap-3">
-                              <div className={cn(
-                                "h-8 w-8 rounded flex items-center justify-center transition-colors shadow-sm border",
-                                hasAccess ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-                              )}>
-                                {user.is_admin ? <ShieldCheck className="h-4 w-4" /> : <User className="h-4 w-4" />}
-                              </div>
-                              <div className="min-w-0 flex-1">
-                                <p className="text-sm font-bold leading-none truncate">{user.full_name}</p>
-                                <p className="text-[10px] text-muted-foreground mt-1 truncate">{user.email}</p>
-                              </div>
-                            </div>
-
-                            <Button
-                              size="sm"
-                              variant={hasAccess ? "destructive" : "secondary"}
-                              className="h-8 w-8 rounded-lg p-0 shrink-0"
-                              disabled={isLoading || user.is_admin}
-                              onClick={() => toggleUserAccess(user, configWorkspace.id)}
-                            >
-                              {isLoading ? (
-                                <Loader2 className="h-3 w-3 animate-spin" />
-                              ) : hasAccess ? (
-                                <UserMinus className="h-4 w-4" />
-                              ) : (
-                                <UserPlus className="h-4 w-4" />
-                              )}
-                            </Button>
-                          </div>
-                        );
-                      })}
-                    </div>
+            <div className="py-5 min-h-[400px]">
+              <TabsContent value="personal" className="space-y-4 mt-0">
+                {/* Listado de Usuarios */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between px-1">
+                    <h3 className="text-xs font-medium text-muted-foreground">
+                      Gestionar accesos
+                    </h3>
+                    <Badge variant="outline" className="text-[11px] font-mono font-medium tabular-nums">
+                      {(configWorkspace ? usersByWorkspace.get(configWorkspace.id) || [] : []).length} autorizados
+                    </Badge>
                   </div>
-                </TabsContent>
 
-                <TabsContent value="ajustes" className="space-y-0 mt-0">
-                  {isLoadingSettings ? (
-                    <div className="flex flex-col items-center justify-center py-20 gap-4">
-                      <Loader2 className="h-8 w-8 animate-spin text-primary/30" />
-                      <p className="text-[10px] font-bold uppercase text-muted-foreground/50">Cargando Ajustes...</p>
-                    </div>
-                  ) : (
-                    <ScrollArea className="h-[50vh]" type="always">
-                      <div className="p-1 space-y-8 pb-10">
-                        {/* Valores Institucionales */}
+                  <div className="grid gap-2 max-h-[40vh] overflow-y-auto pr-2 custom-scrollbar">
+                    {allUsers.map((user: any) => {
+                      const hasAccess = user.allowed_workspaces?.includes(configWorkspace?.id);
+                      const isLoading = isUpdatingUser === user.id;
+
+                      return (
+                        <div
+                          key={user.id}
+                          className={cn(
+                            'flex items-center justify-between p-3 rounded-lg border transition-colors',
+                            hasAccess
+                              ? 'bg-primary/5 border-primary/25'
+                              : 'bg-background border-border/70'
+                          )}
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className={cn(
+                              'h-8 w-8 rounded-lg flex items-center justify-center transition-colors border shrink-0',
+                              hasAccess ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted text-muted-foreground border-border/60'
+                            )}>
+                              {user.is_admin ? <ShieldCheck className="h-4 w-4" /> : <User className="h-4 w-4" />}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm font-medium leading-none truncate">{user.full_name}</p>
+                              <p className="text-xs text-muted-foreground mt-1 truncate">{user.email}</p>
+                            </div>
+                          </div>
+
+                          <Button
+                            size="sm"
+                            variant={hasAccess ? 'destructive' : 'secondary'}
+                            className="h-8 w-8 rounded-lg p-0 shrink-0"
+                            disabled={isLoading || user.is_admin}
+                            aria-label={hasAccess ? `Revocar acceso a ${user.full_name}` : `Conceder acceso a ${user.full_name}`}
+                            onClick={() => toggleUserAccess(user, configWorkspace.id)}
+                          >
+                            {isLoading ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : hasAccess ? (
+                              <UserMinus className="h-4 w-4" />
+                            ) : (
+                              <UserPlus className="h-4 w-4" />
+                            )}
+                          </Button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="ajustes" className="space-y-0 mt-0">
+                {isLoadingSettings ? (
+                  <div className="flex flex-col items-center justify-center py-20 gap-3">
+                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                    <p className="text-xs font-medium text-muted-foreground">Cargando ajustes...</p>
+                  </div>
+                ) : (
+                  <ScrollArea className="h-[50vh]" type="always">
+                    <div className="p-1 space-y-6 pb-8">
+                      {/* Valores Institucionales */}
+                      <div className="space-y-3">
+                        <div>
+                          <h3 className="text-base font-medium tracking-tight">Valores institucionales</h3>
+                          <p className="text-xs text-muted-foreground mt-0.5">
+                            Define los valores que se utilizarán automáticamente en los reportes de esta área
+                          </p>
+                        </div>
+
+                        <AjustesGeneralesForm
+                          values={Object.fromEntries(Object.entries(wsDefinitions).map(([k, v]) => [k, v.value]))}
+                          onChange={(key, val) => setWsDefinitions(prev => ({
+                            ...prev,
+                            [key]: { ...(prev[key] || { label: key, type: 'predefined', section_id: 'default' }), value: val }
+                          }))}
+                          definitions={wsDefinitions}
+                          fieldKeys={['Municipio', 'Estado', 'REDAN', 'ZOEDAN']}
+                          columns={2}
+                        />
+                      </div>
+
+                      <Separator />
+
+                      {/* Personal que Reporta */}
+                      <div className="space-y-4">
+                        <div className="space-y-0.5">
+                          <h4 className="text-sm font-medium">Personal que reporta</h4>
+                          <p className="text-xs text-muted-foreground">
+                            Gestiona los cargos usados para rellenar la etiqueta [Reporta] en esta área
+                          </p>
+                        </div>
+
                         <div className="space-y-4">
-                          <div>
-                            <h3 className="text-lg font-bold tracking-tight">Valores Institucionales</h3>
-                            <p className="text-xs text-muted-foreground mt-1">
-                              Define los valores que se utilizarán automáticamente en los reportes de esta área.
-                            </p>
+                          <div className="space-y-1.5 max-w-sm">
+                            <Label className="text-xs font-medium text-muted-foreground">
+                              Añadir cargo
+                            </Label>
+                            <Select onValueChange={(roleName) => {
+                              if (roleName && !wsConfig.reportarole_ids?.includes(roleName)) {
+                                setWsConfig((prev: any) => ({
+                                  ...prev,
+                                  reportarole_ids: [...(prev.reportarole_ids || []), roleName]
+                                }));
+                              }
+                            }}>
+                              <SelectTrigger className="h-9 rounded-lg">
+                                <SelectValue placeholder="Selecciona un cargo..." />
+                              </SelectTrigger>
+                              <SelectContent className="max-h-[300px] z-[200]">
+                                {allRoles.filter(r => !wsConfig.reportarole_ids?.includes(r.name)).map(role => (
+                                  <SelectItem key={role.id} value={role.name}>{role.name}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
                           </div>
 
-                          <AjustesGeneralesForm
-                            values={Object.fromEntries(Object.entries(wsDefinitions).map(([k, v]) => [k, v.value]))}
-                            onChange={(key, val) => setWsDefinitions(prev => ({
-                              ...prev,
-                              [key]: { ...(prev[key] || { label: key, type: 'predefined', section_id: 'default' }), value: val }
-                            }))}
-                            definitions={wsDefinitions}
-                            fieldKeys={['Municipio', 'Estado', 'REDAN', 'ZOEDAN']}
-                            columns={2}
-                          />
-                        </div>
-
-                        <Separator />
-
-                        {/* Personal que Reporta */}
-                        <div className="space-y-6">
-                          <div className="space-y-1">
-                            <h4 className="text-sm font-semibold">Personal que Reporta</h4>
-                            <p className="text-xs text-muted-foreground">
-                              Gestiona los cargos que se usarán para rellenar la etiqueta [Reporta] en esta área.
-                            </p>
-                          </div>
-
-                          <div className="space-y-4">
-                            <div className="space-y-2 max-w-sm">
-                              <Label className="text-xs font-bold uppercase text-muted-foreground">
-                                Añadir Cargo
-                              </Label>
-                              <Select onValueChange={(roleName) => {
-                                if (roleName && !wsConfig.reportarole_ids?.includes(roleName)) {
-                                  setWsConfig((prev: any) => ({
-                                    ...prev,
-                                    reportarole_ids: [...(prev.reportarole_ids || []), roleName]
-                                  }));
-                                }
-                              }}>
-                                <SelectTrigger className="h-9">
-                                  <SelectValue placeholder="Selecciona un cargo..." />
-                                </SelectTrigger>
-                                <SelectContent className="max-h-[300px] z-[200]">
-                                  {allRoles.filter(r => !wsConfig.reportarole_ids?.includes(r.name)).map(role => (
-                                    <SelectItem key={role.id} value={role.name}>{role.name}</SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                            </div>
-
-                            <div className="space-y-2">
-                              <Label className="text-xs font-bold uppercase text-muted-foreground">
-                                Cargos Seleccionados (Prioridad)
-                              </Label>
-                              <div className="space-y-2 rounded-xl border border-border/70 p-3 bg-muted/10 min-h-[100px]">
-                                {wsConfig.reportarole_ids && wsConfig.reportarole_ids.length > 0 ? (
-                                  wsConfig.reportarole_ids.map((roleName: string, index: number) => (
-                                    <div key={roleName} className="flex items-center justify-between p-2 rounded-lg bg-background border shadow-2xs">
-                                      <div className="flex items-center gap-3">
-                                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">
-                                          {index + 1}
-                                        </span>
-                                        <span className="text-xs font-medium">{roleName}</span>
-                                      </div>
-                                      <div className="flex items-center gap-1">
-                                        <Button
-                                          variant="ghost"
-                                          size="icon-sm"
-                                          disabled={index === 0}
-                                          onClick={() => {
-                                            const newRoles = [...wsConfig.reportarole_ids];
-                                            [newRoles[index], newRoles[index - 1]] = [newRoles[index - 1], newRoles[index]];
-                                            setWsConfig((prev: any) => ({ ...prev, reportarole_ids: newRoles }));
-                                          }}
-                                          aria-label="Subir prioridad"
-                                        >
-                                          <ChevronUp className="h-4 w-4" />
-                                        </Button>
-                                        <Button
-                                          variant="ghost"
-                                          size="icon-sm"
-                                          disabled={index === wsConfig.reportarole_ids.length - 1}
-                                          onClick={() => {
-                                            const newRoles = [...wsConfig.reportarole_ids];
-                                            [newRoles[index], newRoles[index + 1]] = [newRoles[index + 1], newRoles[index]];
-                                            setWsConfig((prev: any) => ({ ...prev, reportarole_ids: newRoles }));
-                                          }}
-                                          aria-label="Bajar prioridad"
-                                        >
-                                          <ChevronDown className="h-4 w-4" />
-                                        </Button>
-                                        <Separator orientation="vertical" className="h-4 mx-1" />
-                                        <Button
-                                          variant="ghost"
-                                          size="icon-sm"
-                                          className="text-destructive hover:bg-destructive/10"
-                                          onClick={() => {
-                                            setWsConfig((prev: any) => ({
-                                              ...prev,
-                                              reportarole_ids: prev.reportarole_ids.filter((r: string) => r !== roleName)
-                                            }));
-                                          }}
-                                          aria-label="Eliminar cargo"
-                                        >
-                                          <Trash2 className="h-4 w-4" />
-                                        </Button>
-                                      </div>
+                          <div className="space-y-1.5">
+                            <Label className="text-xs font-medium text-muted-foreground">
+                              Cargos seleccionados (prioridad)
+                            </Label>
+                            <div className="space-y-2 rounded-xl border border-border/70 p-3 bg-muted/10 min-h-[100px]">
+                              {wsConfig.reportarole_ids && wsConfig.reportarole_ids.length > 0 ? (
+                                wsConfig.reportarole_ids.map((roleName: string, index: number) => (
+                                  <div key={roleName} className="flex items-center justify-between p-2 rounded-lg bg-background border border-border/70">
+                                    <div className="flex items-center gap-3">
+                                      <span className="flex h-5 w-5 items-center justify-center rounded-md bg-primary/10 text-[11px] font-mono font-medium tabular-nums text-primary">
+                                        {index + 1}
+                                      </span>
+                                      <span className="text-xs font-medium">{roleName}</span>
                                     </div>
-                                  ))
-                                ) : (
-                                  <div className="empty-state-container py-6">
-                                    <div className="empty-state-title">No hay cargos seleccionados</div>
-                                    <div className="empty-state-description">Añade cargos desde la lista desplegable superior</div>
+                                    <div className="flex items-center gap-1">
+                                      <Button
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        disabled={index === 0}
+                                        onClick={() => {
+                                          const newRoles = [...wsConfig.reportarole_ids];
+                                          [newRoles[index], newRoles[index - 1]] = [newRoles[index - 1], newRoles[index]];
+                                          setWsConfig((prev: any) => ({ ...prev, reportarole_ids: newRoles }));
+                                        }}
+                                        aria-label="Subir prioridad"
+                                      >
+                                        <ChevronUp className="h-4 w-4" />
+                                      </Button>
+                                      <Button
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        disabled={index === wsConfig.reportarole_ids.length - 1}
+                                        onClick={() => {
+                                          const newRoles = [...wsConfig.reportarole_ids];
+                                          [newRoles[index], newRoles[index + 1]] = [newRoles[index + 1], newRoles[index]];
+                                          setWsConfig((prev: any) => ({ ...prev, reportarole_ids: newRoles }));
+                                        }}
+                                        aria-label="Bajar prioridad"
+                                      >
+                                        <ChevronDown className="h-4 w-4" />
+                                      </Button>
+                                      <Separator orientation="vertical" className="h-4 mx-1" />
+                                      <Button
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        className="text-destructive hover:bg-destructive/10"
+                                        onClick={() => {
+                                          setWsConfig((prev: any) => ({
+                                            ...prev,
+                                            reportarole_ids: prev.reportarole_ids.filter((r: string) => r !== roleName)
+                                          }));
+                                        }}
+                                        aria-label="Eliminar cargo"
+                                      >
+                                        <Trash2 className="h-4 w-4" />
+                                      </Button>
+                                    </div>
                                   </div>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-
-                        <Separator />
-
-                        {/* Configuración de Módulos */}
-                        <div className="space-y-6">
-                          <div className="space-y-1">
-                            <h4 className="text-sm font-semibold">Configuración de Módulos</h4>
-                            <p className="text-xs text-muted-foreground">
-                              Elige qué módulos estarán visibles para cada tipo de rol en este área de trabajo.
-                            </p>
-                          </div>
-
-                          <div className="space-y-6">
-                            {/* Módulos para Usuarios Generales */}
-                            <div className="space-y-3">
-                              <Label className="text-xs font-bold uppercase text-muted-foreground px-1">
-                                Módulos para Usuarios Generales
-                              </Label>
-                              <div className="rounded-2xl border overflow-hidden divide-y bg-background shadow-sm">
-                                {MODULE_DEFS.map(({ id, label, description, icon: Icon, color }) => {
-                                  const disabled_modules = wsConfig.disabled_modules || [];
-                                  const enabled = !disabled_modules.includes(id);
-                                  const locked = id === 'novedades';
-
-                                  const toggleModule = () => {
-                                    const next = disabled_modules.includes(id)
-                                      ? disabled_modules.filter((m: string) => m !== id)
-                                      : [...disabled_modules, id];
-                                    setWsConfig((prev: any) => ({ ...prev, disabled_modules: next }));
-                                  };
-
-                                  return (
-                                    <div
-                                      key={id}
-                                      className={cn(
-                                        'flex items-center justify-between px-4 py-3 transition-colors',
-                                        enabled ? 'bg-card hover:bg-muted/10' : 'bg-muted/10'
-                                      )}
-                                    >
-                                      <div className="flex items-center gap-3">
-                                        <div className={cn(
-                                          'h-8 w-8 rounded-xl flex items-center justify-center shrink-0 transition-opacity',
-                                          color,
-                                          !enabled && 'opacity-40'
-                                        )}>
-                                          <Icon className="h-4 w-4" />
-                                        </div>
-                                        <div className={cn('transition-opacity', !enabled && 'opacity-40')}>
-                                          <p className="text-xs font-semibold leading-tight">{label}</p>
-                                          <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">{description}</p>
-                                        </div>
-                                        {locked && (
-                                          <span className="text-[8px] font-bold uppercase tracking-wide bg-muted border px-1.5 py-0.5 rounded text-muted-foreground ml-1">
-                                            Requerido
-                                          </span>
-                                        )}
-                                      </div>
-                                      <Switch
-                                        checked={enabled}
-                                        onCheckedChange={toggleModule}
-                                        disabled={locked}
-                                      />
-                                    </div>
-                                  );
-                                })}
-                              </div>
+                                ))
+                              ) : (
+                                <div className="empty-state-container py-6">
+                                  <div className="empty-state-title">No hay cargos seleccionados</div>
+                                  <div className="empty-state-description">Añade cargos desde la lista desplegable superior</div>
+                                </div>
+                              )}
                             </div>
                           </div>
                         </div>
                       </div>
-                    </ScrollArea>
-                  )}
-                </TabsContent>
-              </div>
-            </Tabs>
 
-            <DialogFooter className="border-t pt-4 mt-2">
+                      <Separator />
+
+                      {/* Configuración de Módulos */}
+                      <div className="space-y-4">
+                        <div className="space-y-0.5">
+                          <h4 className="text-sm font-medium">Configuración de módulos</h4>
+                          <p className="text-xs text-muted-foreground">
+                            Elige qué módulos estarán visibles para los usuarios generales en esta área
+                          </p>
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label className="text-xs font-medium text-muted-foreground">
+                            Módulos para usuarios generales
+                          </Label>
+                          <div className="rounded-xl border border-border/80 overflow-hidden divide-y divide-border/60 bg-background">
+                            {MODULE_DEFS.map(({ id, label, description, icon: Icon }) => {
+                              const disabled_modules = wsConfig.disabled_modules || [];
+                              const enabled = !disabled_modules.includes(id);
+                              const locked = id === 'novedades';
+
+                              const toggleModule = () => {
+                                const next = disabled_modules.includes(id)
+                                  ? disabled_modules.filter((m: string) => m !== id)
+                                  : [...disabled_modules, id];
+                                setWsConfig((prev: any) => ({ ...prev, disabled_modules: next }));
+                              };
+
+                              return (
+                                <div
+                                  key={id}
+                                  className={cn(
+                                    'flex items-center justify-between px-4 py-3 transition-colors',
+                                    enabled ? 'bg-card hover:bg-muted/20' : 'bg-muted/10'
+                                  )}
+                                >
+                                  <div className="flex items-center gap-3">
+                                    <div className={cn(
+                                      'h-8 w-8 rounded-lg bg-muted/60 text-muted-foreground flex items-center justify-center shrink-0 transition-opacity',
+                                      !enabled && 'opacity-40'
+                                    )}>
+                                      <Icon className="h-4 w-4" />
+                                    </div>
+                                    <div className={cn('transition-opacity', !enabled && 'opacity-40')}>
+                                      <p className="text-xs font-medium leading-tight">{label}</p>
+                                      <p className="text-[11px] text-muted-foreground leading-tight mt-0.5">{description}</p>
+                                    </div>
+                                    {locked && (
+                                      <span className="text-[11px] font-medium bg-muted border border-border/60 px-1.5 py-0.5 rounded-md text-muted-foreground ml-1">
+                                        Requerido
+                                      </span>
+                                    )}
+                                  </div>
+                                  <Switch
+                                    checked={enabled}
+                                    onCheckedChange={toggleModule}
+                                    disabled={locked}
+                                  />
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </ScrollArea>
+                )}
+              </TabsContent>
+            </div>
+          </Tabs>
+
+          <DialogFooter className="border-t pt-4 mt-2">
+            <Button
+              variant="outline"
+              className="font-medium rounded-lg"
+              onClick={() => setIsConfigOpen(false)}
+            >
+              Cerrar
+            </Button>
+            {activeTab === 'ajustes' && (
               <Button
-                variant="outline"
-                className="font-bold rounded-xl"
-                onClick={() => setIsConfigOpen(false)}
+                className="font-medium rounded-lg gap-2"
+                onClick={handleSaveSettings}
+                disabled={isSavingSettings || isLoadingSettings}
               >
-                Cerrar
+                {isSavingSettings ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                Guardar ajustes
               </Button>
-              {activeTab === 'ajustes' && (
-                <Button
-                  className="font-bold rounded-xl gap-2 shadow-2xs"
-                  onClick={handleSaveSettings}
-                  disabled={isSavingSettings || isLoadingSettings}
-                >
-                  {isSavingSettings ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                  Guardar Ajustes
-                </Button>
-              )}
-            </DialogFooter>
-          </DialogContent>
+            )}
+          </DialogFooter>
+        </DialogContent>
       </Dialog>
 
-      {/* DIÁLOGO DE ELIMINACIÓN (PREMIUM) */}
+      {/* DIÁLOGO DE ELIMINACIÓN */}
       <AlertDialog open={!!wsToDelete} onOpenChange={(open) => !open && setWsToDelete(null)}>
-        <AlertDialogContent className="rounded-2xl border-muted/60 shadow-2xl">
-          <AlertDialogContent className="rounded-2xl border-muted/60 shadow-2xl">
-            <AlertDialogContent className="rounded-xl border-border shadow-lg">
-              <AlertDialogTitle className="text-xl font-bold flex items-center gap-3 text-destructive">
-                <div className="h-10 w-10 rounded-xl bg-destructive/10 flex items-center justify-center">
-                  <Trash2 className="h-5 w-5" />
-                </div>
-                ¿Eliminar Área de Trabajo?
-              </AlertDialogTitle>
-              <AlertDialogDescription className="text-sm pt-2">
-                Estás a punto de eliminar <span className="font-bold text-foreground">"{wsToDelete?.name}"</span>.
-                Esta acción es irreversible y eliminará toda la configuración asociada en la nube.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter className="mt-4 gap-2">
-              <AlertDialogCancel className="rounded-xl font-bold border-muted/60">Cancelar</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={handleDelete}
-                className="rounded-xl font-bold bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-lg shadow-destructive/20"
-              >
-                Confirmar Eliminación
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
+        <AlertDialogContent className="rounded-xl border-border shadow-lg">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-lg font-medium flex items-center gap-3 text-destructive">
+              <div className="h-9 w-9 rounded-lg bg-destructive/10 flex items-center justify-center shrink-0">
+                <Trash2 className="h-4 w-4" />
+              </div>
+              ¿Eliminar área de trabajo?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-sm pt-1">
+              Estás a punto de eliminar <span className="font-medium text-foreground">"{wsToDelete?.name}"</span>.
+              Esta acción es irreversible y eliminará toda la configuración asociada en la nube.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="mt-4 gap-2">
+            <AlertDialogCancel className="rounded-lg font-medium border-border">Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDelete}
+              className="rounded-lg font-medium bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Confirmar eliminación
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
       </AlertDialog>
     </div>
   );

@@ -23,6 +23,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { StaffRole, Department } from '@/lib/types';
+import { matchesDepartmentId } from '@/lib/constants/departments';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -156,8 +157,6 @@ export function RoleSorter({ roles, departments, onReorder, onUpdate, onRemove, 
     }
   }, [roles]);
 
-  const deptIds = useMemo(() => new Set(departments.map(d => d.id)), [departments]);
-
   const reachableRoles = useMemo(() => {
     return localRoles.filter(role => {
       // 1. Personnel statuses are handled separately in some views, but here we want to see them if they are in the hierarchy
@@ -168,10 +167,12 @@ export function RoleSorter({ roles, departments, onReorder, onUpdate, onRemove, 
       // 3. Status roles are also generally considered reachable if they don't have a scope
       if (role.is_status && scope.length === 0) return true;
 
-      // 4. Role is reachable if at least one of its departments exists
-      return scope.some(deptId => deptIds.has(deptId));
+      // 4. Role is reachable if at least one of its departments exists (including legacy aliases)
+      return scope.some(deptId =>
+        departments.some(d => matchesDepartmentId(deptId, d.id, departments))
+      );
     });
-  }, [roles, deptIds]);
+  }, [localRoles, departments]);
 
   const sortedRoles = useMemo(() => {
     return [...reachableRoles]

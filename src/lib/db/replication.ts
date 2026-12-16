@@ -75,16 +75,15 @@ async function startCollectionReplication(
 
           let rawDocs = data || [];
           
-          // 3. Robust Filtering: Only include docs NEWER than our last checkpoint
-          if (lastCheckpoint) {
+          // 3. Guard against re-processing the exact checkpoint document without
+          // re-implementing Postgres collation ordering in JS (UTF-8 vs UTF-16).
+          if (lastCheckpoint && (lastCheckpoint.modified || lastCheckpoint.id)) {
+            const lastMod = lastCheckpoint.modified || '';
             rawDocs = rawDocs.filter((d: any) => {
-              const lastMod = lastCheckpoint.modified || '';
               const docMod = d.modified || '';
-              
-              if (docMod > lastMod) return true;
-              if (docMod === lastMod && d.id > lastCheckpoint.id) return true;
-              
-              return false;
+              if (docMod === lastMod && d.id === lastCheckpoint.id) return false;
+              if (lastMod && docMod && docMod < lastMod) return false;
+              return true;
             });
           }
 

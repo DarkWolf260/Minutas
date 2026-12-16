@@ -14,6 +14,11 @@ import { useGuards } from '@/hooks/guardias';
 import { createPersonnelRepository, createLookupRepository } from '@/lib/repositories';
 import { StaffMemberSchema } from '@/lib/validations/schemas';
 import { DEFAULT_ROLES, DEFAULT_DEPARTMENTS } from '@/lib/constants/structure';
+import {
+  resolveDepartment,
+  resolveDepartmentName,
+  matchesDepartmentId,
+} from '@/lib/constants/departments';
 import { generateId } from '@/lib/utils/id';
 import { logger } from '@/lib/logger';
 import type { StaffMember, StaffRole, Department, Guard } from '@/lib/types';
@@ -282,18 +287,35 @@ export function useDepartments() {
         if (data.length > 0) {
           setDepartments(
             data.map((item: any) => {
-              const raw = typeof item.data === 'string' ? JSON.parse(item.data) : item.data;
-              return { ...(raw as Department), workspace_id: currentWorkspace };
+              const raw =
+                typeof item.data === 'string'
+                  ? JSON.parse(item.data)
+                  : item.data || {};
+              const fallbackId =
+                typeof item.id === 'string' && item.id.includes(':dept:')
+                  ? item.id.split(':dept:').slice(1).join(':dept:')
+                  : item.id;
+              return {
+                ...(raw as Department),
+                id: raw.id || fallbackId,
+                name: raw.name || item.name || fallbackId,
+                workspace_id: currentWorkspace,
+              };
             }) as Department[]
           );
           initialized = true;
           setIsLoaded(true);
         } else if (!initialized && data.length === 0) {
           initialized = true;
-          try {
-            await repo.bulkInitDepartments(DEFAULT_DEPARTMENTS);
-          } catch (err) {
-            logger.error('Failed to auto-seed default departments', err);
+          // Only auto-seed defaults in local/offline workspaces.
+          // In cloud workspaces, RxDB starts empty before initial replication completes;
+          // seeding here would push duplicate slug departments to Supabase.
+          if (!isCloud) {
+            try {
+              await repo.bulkInitDepartments(DEFAULT_DEPARTMENTS);
+            } catch (err) {
+              logger.error('Failed to auto-seed default departments', err);
+            }
           }
           setIsLoaded(true);
         } else if (!isCloud) {
@@ -421,14 +443,17 @@ export function useOrganization(): UseOrganizationReturn {
     [rolesMap]
   );
 
-  const getDepartmentById = useCallback((id: string) => departmentsMap.get(id), [departmentsMap]);
+  const getDepartmentById = useCallback(
+    (id: string) => departmentsMap.get(id) ?? resolveDepartment(id, departments),
+    [departmentsMap, departments]
+  );
 
   const getDepartmentName = useCallback(
     (id?: string) => {
       if (!id) return '';
-      return departmentsMap.get(id)?.name || id;
+      return departmentsMap.get(id)?.name ?? resolveDepartmentName(id, departments) ?? '';
     },
-    [departmentsMap]
+    [departmentsMap, departments]
   );
 
   const getMembersByGuard = useCallback(
@@ -441,8 +466,9 @@ export function useOrganization(): UseOrganizationReturn {
   );
 
   const getMembersByDepartment = useCallback(
-    (deptName: string) => personnel.filter((m) => m.department === deptName),
-    [personnel]
+    (deptName: string) =>
+      personnel.filter((m) => matchesDepartmentId(m.department, deptName, departments)),
+    [personnel, departments]
   );
 
   const getMembersByRole = useCallback(

@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import { generateUniqueDepartmentId } from '@/lib/constants/departments';
+import { generateUniqueDepartmentId, matchesDepartmentId } from '@/lib/constants/departments';
 import { Department, StaffRole, StaffMember } from '@/lib/types';
 import { StructureTree } from '@/components/structure/structure-tree';
 
@@ -79,12 +79,29 @@ export function StructureManager({
       if (!r.department_scope) return r;
       return {
         ...r,
-        department_scope: r.department_scope.filter((scopeId: string) => scopeId !== id),
+        department_scope: r.department_scope.filter(
+          (scopeId: string) => !matchesDepartmentId(scopeId, id, departments)
+        ),
       };
     });
     onRolesChange(updatedRoles);
+
+    // Clear deleted department from assigned personnel so orphaned IDs aren't left behind
+    if (onUpdatePersonnel && personnel.length > 0) {
+      const hasAffected = personnel.some((p) => matchesDepartmentId(p.department, id, departments));
+      if (hasAffected) {
+        onUpdatePersonnel(
+          personnel.map((p) =>
+            matchesDepartmentId(p.department, id, departments)
+              ? { ...p, department: undefined }
+              : p
+          )
+        );
+      }
+    }
+
     toast.success('Departamento eliminado');
-  }, [departments, roles, onDepartmentsChange, onRolesChange]);
+  }, [departments, roles, personnel, onDepartmentsChange, onRolesChange, onUpdatePersonnel]);
 
   const handleAddRole = React.useCallback((name: string, deptId?: string) => {
     if (roles.some((r) => r.name.toLowerCase() === name.toLowerCase())) {

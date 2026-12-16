@@ -36,6 +36,7 @@ export const STATUS_ROLES = {
 
 import type { StaffMember, StaffRole, Staff } from '@/lib/types';
 import { normalizeString } from '@/lib/utils';
+import { matchesDepartmentId } from './departments';
 
 /**
  * Filters institutional roles linked to the selected department.
@@ -45,9 +46,9 @@ import { normalizeString } from '@/lib/utils';
 export function filterRolesForDepartment(
   roles: StaffRole[],
   departmentId: string | undefined,
-  departments: { id: string }[] = []
+  departments: { id: string; name?: string }[] = []
 ): StaffRole[] {
-  const validDeptIds = new Set(departments.map((d) => d.id));
+  const deptsWithName = departments.map((d) => ({ id: d.id, name: d.name ?? d.id }));
   const nonStatus = roles
     .filter((r) => !r.is_status)
     .sort((a, b) => (a.hierarchy_order ?? a.order ?? 0) - (b.hierarchy_order ?? b.order ?? 0));
@@ -56,13 +57,18 @@ export function filterRolesForDepartment(
     return nonStatus.filter((r) => {
       const scope = r.department_scope ?? [];
       if (scope.length === 0 || scope.includes('all')) return true;
-      return !scope.some((id) => validDeptIds.has(id));
+      return !scope.some((id) =>
+        deptsWithName.some((d) => matchesDepartmentId(id, d.id, deptsWithName))
+      );
     });
   }
 
   return nonStatus.filter((r) => {
     const scope = r.department_scope ?? [];
-    return scope.includes(departmentId) || scope.includes('all');
+    return (
+      scope.includes('all') ||
+      scope.some((id) => matchesDepartmentId(id, departmentId, deptsWithName))
+    );
   });
 }
 

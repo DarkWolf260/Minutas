@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useAdminUsers, AdminUser } from '@/hooks/admin';
 import {
   Search,
@@ -21,11 +21,20 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { AppBarActionPortal } from '@/components/layout/app-bar-action-portal';
 import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
-import { useNavigate, Link } from 'react-router-dom';
+import { ConfirmDialog } from '@/components/ui/custom/confirm-dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select';
+import { Link } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 import {
@@ -35,7 +44,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from '@/components/ui/dropdown-menu';
 import {
   Dialog,
   DialogContent,
@@ -43,18 +52,23 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-} from "@/components/ui/dialog";
+} from '@/components/ui/dialog';
 import { cn, normalizeString } from '@/lib/utils';
 
+type DeleteConfirmState =
+  | { mode: 'single'; user: AdminUser }
+  | { mode: 'bulk'; ids: string[] }
+  | null;
+
 export default function AdminUsersPage() {
-  const navigate = useNavigate();
   const { users, loading, toggleAdmin, toggleApproval, deleteUser, deleteUsers, refresh } = useAdminUsers();
-  
+
   // States
   const [search, setSearch] = useState('');
   const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
   const [bulkLoading, setBulkLoading] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState<DeleteConfirmState>(null);
 
   // Edit Name states
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -79,7 +93,7 @@ export default function AdminUsersPage() {
 
       if (error) throw error;
 
-      toast.success('Nombre de usuario actualizado con éxito');
+      toast.success('Nombre de usuario actualizado');
       setIsEditOpen(false);
       setEditingUserId(null);
       setEditingUserName('');
@@ -105,11 +119,11 @@ export default function AdminUsersPage() {
       normalizeString(u.cedula_number || '').includes(searchNorm)
     );
 
-    const matchesStatus = 
+    const matchesStatus =
       filterStatus === 'all' ? true :
       filterStatus === 'approved' ? u.is_approved : !u.is_approved;
 
-    const matchesRole = 
+    const matchesRole =
       filterRole === 'all' ? true :
       filterRole === 'admin' ? u.is_admin : !u.is_admin;
 
@@ -175,14 +189,24 @@ export default function AdminUsersPage() {
     }
   };
 
-  const handleBulkDelete = async () => {
-    if (selectedUserIds.length === 0) return;
-    if (!confirm(`¿Estás seguro de que deseas eliminar permanentemente estas ${selectedUserIds.length} cuentas de usuario?`)) return;
-    
+  const executeConfirmedDelete = async () => {
+    if (!deleteConfirm) return;
+    const target = deleteConfirm;
+    setDeleteConfirm(null);
+
+    if (target.mode === 'single') {
+      await deleteUser(target.user.id);
+      setSelectedUserIds(prev => prev.filter(id => id !== target.user.id));
+      if (selectedUser?.id === target.user.id) {
+        setSelectedUser(null);
+      }
+      return;
+    }
+
     setBulkLoading(true);
     try {
-      await deleteUsers(selectedUserIds);
-      toast.success(`Se eliminaron ${selectedUserIds.length} cuentas de usuario`);
+      await deleteUsers(target.ids);
+      toast.success(`Se eliminaron ${target.ids.length} cuentas de usuario`);
       setSelectedUserIds([]);
       refresh();
     } catch (err: any) {
@@ -197,76 +221,92 @@ export default function AdminUsersPage() {
 
   return (
     <div className="flex flex-col min-h-screen bg-background overflow-y-auto custom-scrollbar">
-      <div className="p-4 sm:p-6 lg:p-10 w-full max-w-[1700px] mx-auto flex flex-col gap-8 pb-32">
-        
+      <div className="p-4 sm:p-6 lg:p-8 w-full max-w-[1600px] mx-auto flex flex-col gap-6 pb-32">
         <AppBarActionPortal>
-          <Button
-            variant="outline"
-            size="icon"
-            className="h-9 w-9 rounded-lg shrink-0 border-muted/60 hover:bg-muted"
-            onClick={() => refresh()}
-            disabled={loading}
-            title="Actualizar lista de usuarios"
-          >
-            <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" asChild className="h-9 px-2.5 gap-1.5 rounded-lg">
+              <Link to="/admin">
+                <ChevronLeft className="h-4 w-4" />
+                <span className="hidden sm:inline">Panel Admin</span>
+              </Link>
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-9 w-9 rounded-lg shrink-0 border-border/80 hover:bg-muted"
+              onClick={() => refresh()}
+              disabled={loading}
+              aria-label="Actualizar lista de usuarios"
+              title="Actualizar lista de usuarios"
+            >
+              <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
+            </Button>
+          </div>
         </AppBarActionPortal>
 
         {/* BARRA DE BÚSQUEDA Y ESTADO */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shrink-0">
-          <Badge variant="outline" className="h-9 px-3.5 rounded-lg border-muted/60 bg-muted/20 font-bold uppercase text-[10px] text-muted-foreground w-fit">
-            {filteredUsers.length} Usuarios
+          <Badge variant="outline" className="h-8 px-3 rounded-lg border-border/80 bg-muted/20 font-mono font-medium tabular-nums text-xs text-muted-foreground w-fit">
+            {filteredUsers.length} usuarios
           </Badge>
 
           <div className="relative w-full sm:w-72">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Buscar por nombre o cédula..."
-              className="pl-10 h-9 rounded-lg bg-background border-muted/60 focus:ring-3 focus:ring-primary/20 text-sm"
+              className="pl-10 h-9 rounded-lg bg-background border-border/80 text-sm"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
         </div>
 
-        {/* Advanced Filters Bar */}
+        {/* Filters Bar */}
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1.5 text-[10px] uppercase font-semibold text-muted-foreground/75 ">
-            <Filter className="h-3.5 w-3.5 text-primary" />
-            <span>Filtros:</span>
+          <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <Filter className="h-3.5 w-3.5" />
+            <span>Filtros</span>
           </div>
-          
-          <select
-            value={filterStatus}
-            onChange={(e) => {
-              setFilterStatus(e.target.value);
-              setSelectedUserIds([]); // Clear selection
-            }}
-            className="h-9 px-3 rounded-lg border border-muted/60 bg-background text-xs font-semibold shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
-          >
-            <option value="all">Todos los Estados</option>
-            <option value="approved">Aprobados</option>
-            <option value="pending">Pendientes de Aprobación</option>
-          </select>
 
-          <select
-            value={filterRole}
-            onChange={(e) => {
-              setFilterRole(e.target.value);
-              setSelectedUserIds([]); // Clear selection
+          <Select
+            value={filterStatus}
+            onValueChange={(value) => {
+              setFilterStatus(value);
+              setSelectedUserIds([]);
             }}
-            className="h-9 px-3 rounded-lg border border-muted/60 bg-background text-xs font-semibold shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
           >
-            <option value="all">Todos los Roles</option>
-            <option value="admin">Administradores</option>
-            <option value="standard">Personal Estándar</option>
-          </select>
+            <SelectTrigger className="h-9 w-[200px] rounded-lg border-border/80 bg-background text-xs font-medium">
+              <SelectValue placeholder="Estado" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos los estados</SelectItem>
+              <SelectItem value="approved">Aprobados</SelectItem>
+              <SelectItem value="pending">Pendientes de aprobación</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={filterRole}
+            onValueChange={(value) => {
+              setFilterRole(value);
+              setSelectedUserIds([]);
+            }}
+          >
+            <SelectTrigger className="h-9 w-[180px] rounded-lg border-border/80 bg-background text-xs font-medium">
+              <SelectValue placeholder="Rol" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos los roles</SelectItem>
+              <SelectItem value="admin">Administradores</SelectItem>
+              <SelectItem value="standard">Personal estándar</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         {/* Content Table */}
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-20 space-y-4">
-            <Loader2Spinner />
+          <div className="flex flex-col items-center justify-center py-20 gap-3">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
             <p className="text-xs font-medium text-muted-foreground">Cargando personal...</p>
           </div>
         ) : filteredUsers.length === 0 ? (
@@ -275,60 +315,60 @@ export default function AdminUsersPage() {
               <User className="h-6 w-6 text-muted-foreground" />
             </div>
             <h3 className="empty-state-title">Sin resultados</h3>
-            <p className="empty-state-desc">Prueba cambiando tu búsqueda o filtros.</p>
+            <p className="empty-state-desc">Prueba cambiando tu búsqueda o filtros</p>
           </div>
         ) : (
-          <div className="rounded-xl border border-border/80 bg-card overflow-hidden shadow-2xs">
+          <div className="rounded-xl border border-border/80 bg-card overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-left border-collapse">
                 <thead>
-                  <tr className="border-b bg-muted/30 text-xs font-medium text-muted-foreground select-none">
-                    <th className="px-6 py-4 w-12 text-center">
+                  <tr className="border-b border-border/80 bg-muted/30 text-xs font-medium text-muted-foreground select-none">
+                    <th className="px-5 py-3.5 w-12 text-center">
                       <Checkbox
                         checked={isAllSelected}
                         onCheckedChange={handleSelectAll}
                         aria-label="Seleccionar todos los usuarios"
                       />
                     </th>
-                    <th className="px-6 py-4">Usuario</th>
-                    <th className="px-6 py-4">Cédula</th>
-                    <th className="px-6 py-4">Áreas asignadas</th>
-                    <th className="px-6 py-4 text-center">Estado</th>
-                    <th className="px-6 py-4 text-center">Admin</th>
-                    <th className="px-6 py-4 text-right">Acciones</th>
+                    <th className="px-5 py-3.5">Usuario</th>
+                    <th className="px-5 py-3.5">Cédula</th>
+                    <th className="px-5 py-3.5">Áreas asignadas</th>
+                    <th className="px-5 py-3.5 text-center">Estado</th>
+                    <th className="px-5 py-3.5 text-center">Admin</th>
+                    <th className="px-5 py-3.5 text-right">Acciones</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-primary/5">
+                <tbody className="divide-y divide-border/60">
                   {filteredUsers.map((user) => (
                     <tr key={user.id} className={cn(
-                      "hover:bg-muted/20 transition-colors group",
-                      selectedUserIds.includes(user.id) && "bg-primary/5 hover:bg-primary/5"
+                      'hover:bg-muted/20 transition-colors group',
+                      selectedUserIds.includes(user.id) && 'bg-primary/5 hover:bg-primary/5'
                     )}>
-                      <td className="px-6 py-4 text-center">
+                      <td className="px-5 py-3.5 text-center">
                         <Checkbox
                           checked={selectedUserIds.includes(user.id)}
                           onCheckedChange={(checked) => handleSelectUser(user.id, !!checked)}
                           aria-label={`Seleccionar usuario ${user.full_name}`}
                         />
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-5 py-3.5">
                         <div className="flex flex-col">
-                          <span className="font-bold text-foreground tracking-tight">{user.full_name || 'Sin Nombre'}</span>
-                          <span className="text-xs text-muted-foreground">{user.email || 'Sin Email'}</span>
+                          <span className="font-medium text-foreground">{user.full_name || 'Sin nombre'}</span>
+                          <span className="text-xs text-muted-foreground">{user.email || 'Sin correo'}</span>
                         </div>
                       </td>
-                      <td className="px-6 py-4">
-                        <Badge variant="outline" className="font-mono text-[11px] bg-muted/50 rounded-lg border-muted px-2">
+                      <td className="px-5 py-3.5">
+                        <Badge variant="outline" className="font-mono tabular-nums text-[11px] bg-muted/40 rounded-md border-border/70 px-2">
                           {user.cedula_type}-{user.cedula_number}
                         </Badge>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-5 py-3.5">
                         <div className="flex flex-wrap gap-1 max-w-[220px]">
                           {(user.allowed_workspaces || []).filter((ws) => ws && ws !== 'minutasdb').length > 0 ? (
                             (user.allowed_workspaces || [])
                               .filter((ws) => ws && ws !== 'minutasdb')
                               .map((ws) => (
-                                <Badge key={ws} variant="secondary" className="text-[10px] font-mono rounded-md px-1.5 py-0.5">
+                                <Badge key={ws} variant="secondary" className="text-[11px] font-mono rounded-md px-1.5 py-0.5">
                                   {ws}
                                 </Badge>
                               ))
@@ -337,19 +377,19 @@ export default function AdminUsersPage() {
                           )}
                         </div>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-5 py-3.5">
                         <div className="flex justify-center">
                           <button
                             onClick={() => toggleApproval(user.id)}
-                            className="flex items-center gap-2 group/btn"
+                            className="flex items-center gap-2"
                           >
                             {user.is_approved ? (
-                              <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-500/20 hover:bg-emerald-500/20 transition-colors rounded-lg flex items-center gap-1.5 px-2">
+                              <Badge variant="outline" className="bg-emerald-500/10 text-emerald-600 border-emerald-500/20 hover:bg-emerald-500/15 transition-colors rounded-md flex items-center gap-1.5 px-2 font-medium">
                                 <CheckCircle2 className="h-3 w-3" />
                                 Aprobado
                               </Badge>
                             ) : (
-                              <Badge variant="outline" className="text-amber-600 border-amber-500/30 bg-amber-500/5 hover:bg-amber-500/10 transition-colors rounded-lg flex items-center gap-1.5 px-2">
+                              <Badge variant="outline" className="text-amber-600 border-amber-500/30 bg-amber-500/5 hover:bg-amber-500/10 transition-colors rounded-md flex items-center gap-1.5 px-2 font-medium">
                                 <ShieldAlert className="h-3 w-3" />
                                 Pendiente
                               </Badge>
@@ -357,7 +397,7 @@ export default function AdminUsersPage() {
                           </button>
                         </div>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-5 py-3.5">
                         <div className="flex justify-center">
                           <Switch
                             checked={user.is_admin}
@@ -366,27 +406,27 @@ export default function AdminUsersPage() {
                           />
                         </div>
                       </td>
-                      <td className="px-6 py-4 text-right">
+                      <td className="px-5 py-3.5 text-right">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="rounded-full h-8 w-8">
+                            <Button variant="ghost" size="icon" className="rounded-lg h-8 w-8" aria-label={`Opciones de ${user.full_name || 'usuario'}`}>
                               <MoreVertical className="h-4 w-4" />
                             </Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="rounded-xl w-48 shadow-xl border-muted/60">
-                            <DropdownMenuLabel className="text-[10px] uppercase font-semibold text-muted-foreground px-3 py-2">
-                              Opciones de Usuario
+                          <DropdownMenuContent align="end" className="rounded-lg w-48 border-border">
+                            <DropdownMenuLabel className="text-xs font-medium text-muted-foreground px-2.5 py-1.5">
+                              Opciones de usuario
                             </DropdownMenuLabel>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
-                              className="cursor-pointer py-2.5"
+                              className="cursor-pointer py-2"
                               onClick={() => setSelectedUser(user)}
                             >
                               <ExternalLink className="mr-2 h-4 w-4" />
-                              Ver Detalles
+                              Ver detalles
                             </DropdownMenuItem>
                             <DropdownMenuItem
-                              className="cursor-pointer py-2.5"
+                              className="cursor-pointer py-2"
                               onClick={() => {
                                 setEditingUserId(user.id);
                                 setEditingUserName(user.full_name || '');
@@ -394,14 +434,14 @@ export default function AdminUsersPage() {
                               }}
                             >
                               <Edit2 className="mr-2 h-4 w-4" />
-                              Editar Nombre
+                              Editar nombre
                             </DropdownMenuItem>
                             <DropdownMenuItem
-                              className="cursor-pointer py-2.5 text-red-500 focus:text-red-500 focus:bg-red-50"
-                              onClick={() => deleteUser(user.id)}
+                              className="cursor-pointer py-2 text-destructive focus:text-destructive focus:bg-destructive/10"
+                              onClick={() => setDeleteConfirm({ mode: 'single', user })}
                             >
                               <Trash2 className="mr-2 h-4 w-4" />
-                              Eliminar Usuario
+                              Eliminar usuario
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -417,21 +457,21 @@ export default function AdminUsersPage() {
 
       {/* Floating Bulk Action Bar */}
       {selectedUserIds.length > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-primary border border-primary/20 text-primary-foreground px-5 py-3 rounded-xl shadow-lg flex items-center gap-6 animate-in fade-in duration-150">
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-primary border border-primary/20 text-primary-foreground px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-5 animate-in fade-in duration-150">
           <div className="flex flex-col">
-            <span className="text-[9px] font-bold uppercase opacity-75">Acciones en lote</span>
-            <span className="text-sm font-semibold whitespace-nowrap">{selectedUserIds.length} seleccionados</span>
+            <span className="text-[11px] opacity-80">Acciones en lote</span>
+            <span className="text-sm font-mono font-medium tabular-nums whitespace-nowrap">{selectedUserIds.length} seleccionados</span>
           </div>
-          
+
           <div className="flex gap-2 items-center">
             {bulkLoading ? (
-              <div className="h-5 w-5 animate-spin rounded-full border-2 border-white/20 border-t-white" />
+              <Loader2 className="h-4 w-4 animate-spin text-primary-foreground" />
             ) : (
               <>
                 <Button
                   variant="secondary"
                   size="sm"
-                  className="h-9 rounded-lg font-bold bg-white text-primary hover:bg-white/90 active:scale-95 transition-colors"
+                  className="h-8 rounded-lg font-medium bg-background text-foreground hover:bg-background/90"
                   onClick={handleBulkApprove}
                 >
                   Aprobar
@@ -439,7 +479,7 @@ export default function AdminUsersPage() {
                 <Button
                   variant="secondary"
                   size="sm"
-                  className="h-9 rounded-lg font-bold bg-white text-primary hover:bg-white/90 active:scale-95 transition-colors"
+                  className="h-8 rounded-lg font-medium bg-background text-foreground hover:bg-background/90"
                   onClick={handleBulkDisapprove}
                 >
                   Revocar
@@ -447,16 +487,16 @@ export default function AdminUsersPage() {
                 <Button
                   variant="destructive"
                   size="sm"
-                  className="h-9 rounded-lg font-bold bg-rose-600 text-white hover:bg-rose-700 active:scale-95 transition-colors"
-                  onClick={handleBulkDelete}
+                  className="h-8 rounded-lg font-medium"
+                  onClick={() => setDeleteConfirm({ mode: 'bulk', ids: selectedUserIds })}
                 >
-                  <Trash2 className="h-4 w-4 mr-1.5" />
+                  <Trash2 className="h-3.5 w-3.5 mr-1.5" />
                   Eliminar
                 </Button>
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-9 rounded-lg text-white hover:bg-white/10"
+                  className="h-8 rounded-lg text-primary-foreground hover:bg-primary-foreground/10"
                   onClick={() => setSelectedUserIds([])}
                 >
                   Cancelar
@@ -471,61 +511,61 @@ export default function AdminUsersPage() {
       <Dialog open={!!selectedUser} onOpenChange={(open) => !open && setSelectedUser(null)}>
         <DialogContent className="sm:max-w-md rounded-xl border-border shadow-lg">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold tracking-tight flex items-center gap-2">
-              <User className="h-5 w-5 text-primary" />
-              Detalles del Usuario
+            <DialogTitle className="text-lg font-medium tracking-tight flex items-center gap-2">
+              <User className="h-4 w-4 text-primary" />
+              Detalles del usuario
             </DialogTitle>
             <DialogDescription>
-              Información completa del perfil registrado.
+              Información completa del perfil registrado
             </DialogDescription>
           </DialogHeader>
 
           {selectedUser && (
-            <div className="space-y-6 py-4">
+            <div className="space-y-5 py-3">
               {/* Header Info */}
-              <div className="flex items-center gap-4 p-4 rounded-2xl bg-muted/30 border border-muted/50">
-                <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center text-primary border border-primary/20">
-                  <User className="h-6 w-6" />
+              <div className="flex items-center gap-3.5 p-3.5 rounded-xl bg-muted/30 border border-border/60">
+                <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary border border-primary/20 shrink-0">
+                  <User className="h-5 w-5" />
                 </div>
-                <div>
-                  <h3 className="font-bold text-foreground text-lg leading-tight">
-                    {selectedUser.full_name || 'Sin Nombre'}
+                <div className="min-w-0">
+                  <h3 className="font-medium text-foreground text-base leading-tight truncate">
+                    {selectedUser.full_name || 'Sin nombre'}
                   </h3>
-                  <Badge variant={selectedUser.is_admin ? "default" : "secondary"} className="mt-1 text-[10px] uppercase font-semibold ">
-                    {selectedUser.is_admin ? 'Administrador' : 'Usuario Estándar'}
+                  <Badge variant={selectedUser.is_admin ? 'default' : 'secondary'} className="mt-1 text-[11px] font-medium">
+                    {selectedUser.is_admin ? 'Administrador' : 'Usuario estándar'}
                   </Badge>
                 </div>
               </div>
 
               {/* Grid Data */}
-              <div className="grid gap-4">
+              <div className="grid gap-3.5">
                 <div className="flex items-start gap-3">
-                  <div className="mt-1 h-8 w-8 rounded-lg bg-muted flex items-center justify-center text-muted-foreground">
+                  <div className="mt-0.5 h-8 w-8 rounded-lg bg-muted/60 flex items-center justify-center text-muted-foreground shrink-0">
                     <Mail className="h-4 w-4" />
                   </div>
-                  <div>
-                    <p className="text-[10px] uppercase font-semibold text-muted-foreground ">Correo Electrónico</p>
-                    <p className="text-sm font-medium">{selectedUser.email || 'No disponible'}</p>
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium text-muted-foreground">Correo electrónico</p>
+                    <p className="text-sm truncate">{selectedUser.email || 'No disponible'}</p>
                   </div>
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <div className="mt-1 h-8 w-8 rounded-lg bg-muted flex items-center justify-center text-muted-foreground">
+                  <div className="mt-0.5 h-8 w-8 rounded-lg bg-muted/60 flex items-center justify-center text-muted-foreground shrink-0">
                     <Fingerprint className="h-4 w-4" />
                   </div>
                   <div>
-                    <p className="text-[10px] uppercase font-semibold text-muted-foreground ">Documento de Identidad</p>
-                    <p className="text-sm font-medium">{selectedUser.cedula_type}-{selectedUser.cedula_number || 'N/A'}</p>
+                    <p className="text-xs font-medium text-muted-foreground">Documento de identidad</p>
+                    <p className="text-sm font-mono tabular-nums">{selectedUser.cedula_type}-{selectedUser.cedula_number || 'N/A'}</p>
                   </div>
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <div className="mt-1 h-8 w-8 rounded-lg bg-muted flex items-center justify-center text-muted-foreground">
+                  <div className="mt-0.5 h-8 w-8 rounded-lg bg-muted/60 flex items-center justify-center text-muted-foreground shrink-0">
                     <Clock className="h-4 w-4" />
                   </div>
                   <div>
-                    <p className="text-[10px] uppercase font-semibold text-muted-foreground ">Fecha de Registro</p>
-                    <p className="text-sm font-medium">
+                    <p className="text-xs font-medium text-muted-foreground">Fecha de registro</p>
+                    <p className="text-sm">
                       {new Date(selectedUser.created_at).toLocaleDateString('es-VE', {
                         day: '2-digit',
                         month: 'long',
@@ -538,19 +578,19 @@ export default function AdminUsersPage() {
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <div className="mt-1 h-8 w-8 rounded-lg bg-muted flex items-center justify-center text-muted-foreground">
+                  <div className="mt-0.5 h-8 w-8 rounded-lg bg-muted/60 flex items-center justify-center text-muted-foreground shrink-0">
                     <Shield className="h-4 w-4" />
                   </div>
                   <div>
-                    <p className="text-[10px] uppercase font-semibold text-muted-foreground ">Estado de Cuenta</p>
+                    <p className="text-xs font-medium text-muted-foreground">Estado de cuenta</p>
                     <div className="mt-1">
                       {selectedUser.is_approved ? (
-                        <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-500/20 rounded-lg">
-                          Cuenta Verificada
+                        <Badge variant="outline" className="bg-emerald-500/10 text-emerald-600 border-emerald-500/20 rounded-md font-medium">
+                          Cuenta verificada
                         </Badge>
                       ) : (
-                        <Badge variant="outline" className="text-amber-600 border-amber-500/30 bg-amber-500/5 rounded-lg">
-                          Pendiente de Aprobación
+                        <Badge variant="outline" className="text-amber-600 border-amber-500/30 bg-amber-500/5 rounded-md font-medium">
+                          Pendiente de aprobación
                         </Badge>
                       )}
                     </div>
@@ -558,11 +598,11 @@ export default function AdminUsersPage() {
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <div className="mt-1 h-8 w-8 rounded-lg bg-muted flex items-center justify-center text-muted-foreground">
+                  <div className="mt-0.5 h-8 w-8 rounded-lg bg-muted/60 flex items-center justify-center text-muted-foreground shrink-0">
                     <Building2 className="h-4 w-4" />
                   </div>
                   <div>
-                    <p className="text-[10px] uppercase font-semibold text-muted-foreground ">Áreas de Trabajo Asignadas</p>
+                    <p className="text-xs font-medium text-muted-foreground">Áreas de trabajo asignadas</p>
                     <div className="mt-1 flex flex-wrap gap-1.5">
                       {(selectedUser.allowed_workspaces || []).filter((ws) => ws && ws !== 'minutasdb').length > 0 ? (
                         (selectedUser.allowed_workspaces || [])
@@ -573,17 +613,17 @@ export default function AdminUsersPage() {
                             </Badge>
                           ))
                       ) : (
-                        <span className="text-xs text-muted-foreground italic">Sin área asignada (gestionar en Workspaces)</span>
+                        <span className="text-xs text-muted-foreground">Sin área asignada (gestionar en Workspaces)</span>
                       )}
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className="pt-4 border-t flex justify-end">
+              <div className="pt-4 border-t border-border/60 flex justify-end">
                 <Button
                   variant="secondary"
-                  className="rounded-xl font-bold"
+                  className="rounded-lg font-medium"
                   onClick={() => setSelectedUser(null)}
                 >
                   Cerrar
@@ -598,25 +638,25 @@ export default function AdminUsersPage() {
       <Dialog open={isEditOpen} onOpenChange={(open) => !open && setIsEditOpen(false)}>
         <DialogContent className="sm:max-w-md rounded-xl border-border shadow-lg">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold tracking-tight flex items-center gap-2">
-              <User className="h-5 w-5 text-primary" />
-              Editar Nombre de Usuario
+            <DialogTitle className="text-lg font-medium tracking-tight flex items-center gap-2">
+              <User className="h-4 w-4 text-primary" />
+              Editar nombre de usuario
             </DialogTitle>
             <DialogDescription>
-              Modifica el nombre completo del perfil seleccionado.
+              Modifica el nombre completo del perfil seleccionado
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <label className="text-[10px] uppercase font-bold text-muted-foreground/70 ml-1">
-                Nombre Completo
-              </label>
+          <div className="space-y-4 py-3">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium text-muted-foreground">
+                Nombre completo
+              </Label>
               <Input
                 value={editingUserName}
                 onChange={(e) => setEditingUserName(e.target.value)}
                 placeholder="Ej. Juan Pérez"
-                className="h-10 rounded-lg bg-background border-muted/60 focus:ring-3 focus:ring-primary/20"
+                className="h-9 rounded-lg bg-background border-border/80"
                 onKeyDown={(e) => e.key === 'Enter' && handleSaveName()}
               />
             </div>
@@ -625,6 +665,7 @@ export default function AdminUsersPage() {
           <DialogFooter className="gap-2">
             <Button
               variant="ghost"
+              className="rounded-lg font-medium"
               onClick={() => setIsEditOpen(false)}
               disabled={isSavingName}
             >
@@ -633,21 +674,33 @@ export default function AdminUsersPage() {
             <Button
               onClick={handleSaveName}
               disabled={isSavingName || !editingUserName.trim()}
-              className="font-bold rounded-lg shadow-sm"
+              className="font-medium rounded-lg"
             >
               {isSavingName ? (
-                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/20 border-t-white" />
-              ) : 'Guardar Cambios'}
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : 'Guardar cambios'}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
-  );
-}
 
-function Loader2Spinner() {
-  return (
-    <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary/20 border-t-primary" />
+      <ConfirmDialog
+        open={!!deleteConfirm}
+        onOpenChange={(open) => !open && setDeleteConfirm(null)}
+        onConfirm={executeConfirmedDelete}
+        title={
+          deleteConfirm?.mode === 'bulk'
+            ? `¿Eliminar ${deleteConfirm.ids.length} cuentas de usuario?`
+            : '¿Eliminar cuenta de usuario?'
+        }
+        message={
+          deleteConfirm?.mode === 'bulk'
+            ? `Se eliminarán permanentemente ${deleteConfirm.ids.length} cuentas seleccionadas. Esta acción no se puede deshacer.`
+            : `Se eliminará permanentemente la cuenta de "${deleteConfirm?.user.full_name || deleteConfirm?.user.email || 'este usuario'}". Esta acción no se puede deshacer.`
+        }
+        confirmText="Eliminar permanentemente"
+        variant="destructive"
+      />
+    </div>
   );
 }
