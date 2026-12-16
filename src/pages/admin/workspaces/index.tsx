@@ -663,6 +663,33 @@ export default function AdminWorkspacesPage() {
                           fieldKeys={['Municipio', 'Estado', 'REDAN', 'ZOEDAN']}
                           columns={2}
                         />
+
+                        <div className="flex items-center justify-between gap-3 rounded-lg border border-border/70 p-3 bg-muted/15">
+                          <div className="space-y-0.5">
+                            <Label className="text-xs font-medium">Duración fija de guardia</Label>
+                            <p className="text-[11px] text-muted-foreground">
+                              Turnos operativos estándar de esta área
+                            </p>
+                          </div>
+                          <div className="grid grid-cols-2 gap-1 p-0.5 rounded-lg border border-border/70 bg-background w-[160px] shrink-0">
+                            {([24, 48] as const).map((hours) => {
+                              const current = wsConfig.guard_shift_duration === 48 ? 48 : 24;
+                              const isActive = current === hours;
+                              return (
+                                <Button
+                                  key={hours}
+                                  type="button"
+                                  variant={isActive ? 'default' : 'ghost'}
+                                  size="sm"
+                                  onClick={() => setWsConfig((prev: any) => ({ ...prev, guard_shift_duration: hours }))}
+                                  className="h-7 text-xs font-mono tabular-nums rounded-md"
+                                >
+                                  {hours}h
+                                </Button>
+                              );
+                            })}
+                          </div>
+                        </div>
                       </div>
 
                       <Separator />

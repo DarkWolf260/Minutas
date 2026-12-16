@@ -134,6 +134,49 @@ export function useOrdenDelDiaActivities(periodo: string, definiciones: any) {
     toast.success('Actividades restauradas con las fechas del periodo');
   };
 
+  const rangoPeriodo = useMemo(
+    () => parseFechasDesdePeriodo(periodo),
+    [periodo, parseFechasDesdePeriodo]
+  );
+
+  const tieneFechasDesactualizadas = useMemo(() => {
+    if (actividades.length === 0) return false;
+    const toLocalDayKey = (iso: string) => {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return '';
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    const startKey = toLocalDayKey(rangoPeriodo.start);
+    const endKey = toLocalDayKey(rangoPeriodo.end);
+    if (!startKey || !endKey) return false;
+    return actividades.some((act) => {
+      const actKey = toLocalDayKey(act.date);
+      return actKey !== '' && (actKey < startKey || actKey > endKey);
+    });
+  }, [actividades, rangoPeriodo]);
+
+  const manejarSincronizarFechasPeriodo = useCallback(() => {
+    if (actividades.length === 0) return;
+    const startMs = new Date(rangoPeriodo.start).setHours(0, 0, 0, 0);
+    const endMs = new Date(rangoPeriodo.end).setHours(0, 0, 0, 0);
+    const dayMs = 24 * 60 * 60 * 1000;
+
+    const validDates = actividades
+      .map((a) => new Date(a.date).setHours(0, 0, 0, 0))
+      .filter((ms) => !Number.isNaN(ms));
+    const minMs = validDates.length > 0 ? Math.min(...validDates) : startMs;
+
+    setActividades((prev) =>
+      prev.map((act) => {
+        const actDayMs = new Date(act.date).setHours(0, 0, 0, 0);
+        const offsetDays = Number.isNaN(actDayMs) ? 0 : Math.round((actDayMs - minMs) / dayMs);
+        const shiftedMs = Math.min(Math.max(startMs + offsetDays * dayMs, startMs), endMs);
+        return { ...act, date: new Date(shiftedMs).toISOString() };
+      })
+    );
+    toast.success('Fechas de actividades ajustadas al periodo actual');
+  }, [actividades, rangoPeriodo]);
+
   const actividadesOrdenadas = useMemo(() => {
     return [...actividades].sort((a, b) => {
       const dateCompare = a.date.localeCompare(b.date);
@@ -147,12 +190,15 @@ export function useOrdenDelDiaActivities(periodo: string, definiciones: any) {
     setActividades,
     actividadesOrdenadas,
     idActividadEditando,
+    rangoPeriodo,
+    tieneFechasDesactualizadas,
     manejarAñadirActividad,
     manejarGuardarEdicionActividad,
     manejarEliminarActividad,
     manejarEditarActividad,
     manejarCancelarEdicionActividad,
     manejarRestaurarActividades,
+    manejarSincronizarFechasPeriodo,
     parseFechasDesdePeriodo,
     generarActividadesPorDefecto,
     buscarCampoInsensible

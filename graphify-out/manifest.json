@@ -2467,8 +2467,8 @@
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\components\\guards\\guard-selector.tsx": {
-    "mtime": 1797369538.615976,
-    "ast_hash": "57ebffe28e7140f23365d575c9433fed",
+    "mtime": 1797384921.1375985,
+    "ast_hash": "971672fb5497a40bcc7a454811cd6271",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\components\\guards\\guard-staff-editor.tsx": {
@@ -2537,18 +2537,18 @@
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\components\\orden-del-dia\\activity-item.tsx": {
-    "mtime": 1797369538.629976,
-    "ast_hash": "5c0a8b62779dce7735f199e490d2fcb1",
+    "mtime": 1797384975.698891,
+    "ast_hash": "6d58844c7f45202acdd0e8c8dee4fedd",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\components\\orden-del-dia\\add-activity-form.tsx": {
-    "mtime": 1797369538.6309793,
-    "ast_hash": "dd83f1084ec8bfaed3275146a8296f90",
+    "mtime": 1797384975.4068675,
+    "ast_hash": "9a361774cef7f09d735161a496fab453",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\components\\orden-del-dia\\index.tsx": {
-    "mtime": 1797384554.76835,
-    "ast_hash": "ac18a3bcc37954411ef5a48904da78de",
+    "mtime": 1797384976.0961149,
+    "ast_hash": "a31da36982ebc2fe865f58c147c1dad2",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\components\\orden-del-dia\\result-dialog.tsx": {
@@ -2747,8 +2747,8 @@
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\components\\shared\\ajustes-generales.tsx": {
-    "mtime": 1797369538.6765497,
-    "ast_hash": "35d3d269da0a1191e316404ba4c3ae29",
+    "mtime": 1797384866.538936,
+    "ast_hash": "927411180d71d5d09d0902031c932130",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\components\\shared\\workspace-selection-dialog.tsx": {
@@ -3147,8 +3147,8 @@
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\hooks\\guardias\\use-active-guard.ts": {
-    "mtime": 1791229065.8182428,
-    "ast_hash": "6d04f24dc525396c517a2ba6756ed7e1",
+    "mtime": 1797384865.671974,
+    "ast_hash": "0b546d81bbe5ab837c9de37416efc6e6",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\hooks\\guardias\\use-guard-history.ts": {
@@ -3197,8 +3197,8 @@
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\hooks\\orden-del-dia\\use-orden-del-dia-activities.ts": {
-    "mtime": 1791229201.6840894,
-    "ast_hash": "b25020536b278cf467418340e8dcebf8",
+    "mtime": 1797384975.014544,
+    "ast_hash": "527bd2e0283cca5dd575e10d14f8ab04",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\hooks\\orden-del-dia\\use-orden-del-dia-draft.ts": {
@@ -3277,8 +3277,8 @@
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\hooks\\reporte-final\\use-reporte-final-generator.ts": {
-    "mtime": 1797369538.7538621,
-    "ast_hash": "718424e93d64056a95b7375267206acd",
+    "mtime": 1797384866.1932352,
+    "ast_hash": "7ee3c1d93c37d56fbdbae1975e94b744",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\hooks\\reporte-final\\use-reporte-final-history.ts": {
@@ -3712,8 +3712,8 @@
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\pages\\admin\\workspaces\\index.tsx": {
-    "mtime": 1797382817.9038696,
-    "ast_hash": "40a5441184310cf5662c81a90ea34d95",
+    "mtime": 1797384921.4132147,
+    "ast_hash": "97e126b0ce66aa19f7a05c20c2490616",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\pages\\estadisticas.tsx": {
@@ -3812,8 +3812,8 @@
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\pages\\orden-del-dia\\components\\guard-config-card.tsx": {
-    "mtime": 1797369538.8518617,
-    "ast_hash": "c801ca990bf053254af1ab28126076ca",
+    "mtime": 1797384920.7971032,
+    "ast_hash": "ae053526f0b0ff40c04cc20630bf8bf0",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\pages\\orden-del-dia\\components\\orden-empty-state.tsx": {

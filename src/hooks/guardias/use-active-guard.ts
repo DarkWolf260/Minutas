@@ -15,13 +15,13 @@ import { useSettings } from '@/hooks/configuracion';
 import { useRoles } from '@/hooks/personal';
 import { getPeriodDurationHours } from '@/lib/formatters';
 
-function buildFallbackPeriod(): string {
+function buildFallbackPeriod(durationHours: number = 24): string {
   const today = new Date();
-  const tomorrow = new Date(today);
-  tomorrow.setDate(tomorrow.getDate() + 1);
+  const end = new Date(today);
+  end.setDate(end.getDate() + (durationHours === 48 ? 2 : 1));
   const fmt = (d: Date) =>
     `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
-  return `${fmt(today)} AL ${fmt(tomorrow)}`;
+  return `${fmt(today)} AL ${fmt(end)}`;
 }
 
 export function useActiveGuard() {
@@ -35,24 +35,32 @@ export function useActiveGuard() {
   const [duracion, setDuracionState] = useState<number>(24);
 
   // Track last-synced values so we don't create infinite loops
-  const lastSynced = useRef<{ active_guard_id?: string; guard_period?: string }>({});
+  const lastSynced = useRef<{
+    active_guard_id?: string;
+    guard_period?: string;
+    guard_shift_duration?: number;
+  }>({});
 
   // Sync `periodo` and `duracion` from settings on load / external change
   useEffect(() => {
     if (!settingsLoaded) return;
 
     const globalPeriod = settings.guard_period || '';
-    if (lastSynced.current.guard_period !== globalPeriod) {
-      const effective = globalPeriod || buildFallbackPeriod();
+    const configuredDuration = settings.guard_shift_duration === 48 ? 48 : 24;
+    const effectiveDuration = globalPeriod
+      ? getPeriodDurationHours(globalPeriod)
+      : configuredDuration;
+
+    setDuracionState(effectiveDuration);
+
+    if (
+      lastSynced.current.guard_period !== globalPeriod ||
+      (!globalPeriod && lastSynced.current.guard_shift_duration !== configuredDuration)
+    ) {
+      const effective = globalPeriod || buildFallbackPeriod(configuredDuration);
       setPeriodoState(effective);
       lastSynced.current.guard_period = globalPeriod;
-    }
-
-    const savedDuration = settings.guard_shift_duration;
-    if (savedDuration === 24 || savedDuration === 48) {
-      setDuracionState(savedDuration);
-    } else if (globalPeriod) {
-      setDuracionState(getPeriodDurationHours(globalPeriod));
+      lastSynced.current.guard_shift_duration = configuredDuration;
     }
   }, [settingsLoaded, settings.guard_period, settings.guard_shift_duration]);
 

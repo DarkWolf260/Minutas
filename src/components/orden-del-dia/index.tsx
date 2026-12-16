@@ -1,7 +1,9 @@
 'use client';
 
 import { forwardRef, useImperativeHandle, useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, Clock, GripVertical, PlusCircle, Shield } from 'lucide-react';
+import { CalendarSync, ChevronDown, ChevronRight, Clock, GripVertical, Plus, PlusCircle, RotateCcw, Shield } from 'lucide-react';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
@@ -323,9 +325,13 @@ interface SeccionActividadesDiaProps {
   hook: Pick<
     UseOrdenDelDiaReturn,
     | 'manejarRestaurarActividades'
+    | 'manejarSincronizarFechasPeriodo'
     | 'manejarAñadirActividad'
     | 'idActividadEditando'
     | 'actividades'
+    | 'actividadesOrdenadas'
+    | 'rangoPeriodo'
+    | 'tieneFechasDesactualizadas'
     | 'manejarGuardarEdicionActividad'
     | 'manejarCancelarEdicionActividad'
     | 'manejarEditarActividad'
@@ -334,55 +340,156 @@ interface SeccionActividadesDiaProps {
 }
 
 function SeccionActividadesDia({ hook }: SeccionActividadesDiaProps) {
-  const { 
-    manejarRestaurarActividades, 
-    manejarAñadirActividad, 
-    idActividadEditando, 
-    actividades, 
-    manejarGuardarEdicionActividad, 
-    manejarCancelarEdicionActividad, 
+  const {
+    manejarRestaurarActividades,
+    manejarSincronizarFechasPeriodo,
+    manejarAñadirActividad,
+    idActividadEditando,
+    actividades,
+    actividadesOrdenadas,
+    rangoPeriodo,
+    tieneFechasDesactualizadas,
+    manejarGuardarEdicionActividad,
+    manejarCancelarEdicionActividad,
     manejarEditarActividad,
-    manejarEliminarActividad 
+    manejarEliminarActividad,
   } = hook;
 
+  const [isComposerOpen, setIsComposerOpen] = useState(false);
+  const showForm = isComposerOpen || !!idActividadEditando;
+
+  const groupedByDay = useMemo(() => {
+    const groups: { key: string; label: string; items: typeof actividadesOrdenadas }[] = [];
+    const map = new Map<string, { key: string; label: string; items: typeof actividadesOrdenadas }>();
+
+    for (const act of actividadesOrdenadas) {
+      const parsed = new Date(act.date);
+      const isValid = !Number.isNaN(parsed.getTime());
+      const key = isValid ? format(parsed, 'yyyy-MM-dd') : 'sin-fecha';
+      const label = isValid ? format(parsed, "dd MMM yyyy", { locale: es }) : 'Sin fecha';
+
+      let group = map.get(key);
+      if (!group) {
+        group = { key, label, items: [] };
+        map.set(key, group);
+        groups.push(group);
+      }
+      group.items.push(act);
+    }
+
+    return groups;
+  }, [actividadesOrdenadas]);
+
   return (
-    <Card className="border shadow-sm bg-card flex flex-col md:flex-1 md:h-full overflow-hidden min-h-[360px] md:min-h-0 h-auto">
-      <CardHeader className="py-2.5 border-b bg-muted/30 shrink-0">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Clock className="h-3.5 w-3.5 text-primary" />
-            <CardTitle className="text-[10px] font-bold uppercase text-muted-foreground">Actividades del Día</CardTitle>
+    <Card className="border border-border/80 shadow-none bg-card flex flex-col md:flex-1 md:h-full overflow-hidden min-h-[360px] md:min-h-0 h-auto rounded-xl">
+      <CardHeader className="py-2 px-4 border-b border-border/70 bg-muted/20 shrink-0">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <Clock className="h-3.5 w-3.5 text-primary shrink-0" />
+            <CardTitle className="text-xs font-medium text-muted-foreground truncate">
+              Actividades del día
+            </CardTitle>
+            <span className="text-[11px] font-mono tabular-nums text-muted-foreground bg-muted/60 px-1.5 py-0.2 rounded">
+              {actividades.length}
+            </span>
           </div>
-          <Button type="button" variant="ghost" size="sm" className="h-7 text-[10px] uppercase font-bold text-primary hover:bg-primary/10" onClick={manejarRestaurarActividades}>Restaurar</Button>
+          <div className="flex items-center gap-1 shrink-0">
+            <Button
+              type="button"
+              variant={showForm && !idActividadEditando ? 'secondary' : 'outline'}
+              size="sm"
+              className="h-7 px-2.5 text-xs font-medium gap-1 rounded-md"
+              onClick={() => {
+                if (idActividadEditando) {
+                  manejarCancelarEdicionActividad();
+                  setIsComposerOpen(false);
+                } else {
+                  setIsComposerOpen((v) => !v);
+                }
+              }}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Nueva
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-7 px-2 text-xs font-medium text-muted-foreground hover:text-primary gap-1 rounded-md"
+              onClick={manejarRestaurarActividades}
+              title="Restaurar actividades por defecto del periodo"
+            >
+              <RotateCcw className="h-3 w-3" />
+              <span className="hidden sm:inline">Restaurar</span>
+            </Button>
+          </div>
         </div>
       </CardHeader>
-      <div className="shrink-0">
-        <AddActivityForm 
-          onAdd={manejarAñadirActividad}
-          editingActivity={idActividadEditando ? actividades.find((a: any) => a.id === idActividadEditando) || null : null}
-          onSaveEdit={manejarGuardarEdicionActividad}
-          onCancelEdit={manejarCancelarEdicionActividad}
-        />
-      </div>
+
+      {tieneFechasDesactualizadas && (
+        <div className="px-4 py-2 border-b border-amber-500/20 bg-amber-500/5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <span className="text-xs text-amber-700 dark:text-amber-400">
+            Hay actividades con fechas fuera del periodo activo
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-7 px-2.5 text-xs font-medium gap-1.5 border-amber-500/30 text-amber-700 dark:text-amber-400 hover:bg-amber-500/10 rounded-md"
+            onClick={manejarSincronizarFechasPeriodo}
+          >
+            <CalendarSync className="h-3.5 w-3.5" />
+            Ajustar fechas al periodo
+          </Button>
+        </div>
+      )}
+
+      {showForm && (
+        <div className="shrink-0">
+          <AddActivityForm
+            onAdd={manejarAñadirActividad}
+            editingActivity={idActividadEditando ? actividades.find((a: any) => a.id === idActividadEditando) || null : null}
+            onSaveEdit={manejarGuardarEdicionActividad}
+            onCancelEdit={manejarCancelarEdicionActividad}
+            defaultDate={rangoPeriodo.start}
+            onClose={() => setIsComposerOpen(false)}
+          />
+        </div>
+      )}
+
       <ScrollArea className="flex-1 min-h-0" type="always">
-        <div className="p-4 pb-6 space-y-2">
-          {actividades.length === 0 ? (
+        <div className="p-3.5 pb-6 space-y-4">
+          {groupedByDay.length === 0 ? (
             <div className="empty-state-container py-10">
               <div className="empty-state-icon-box">
                 <PlusCircle className="h-5 w-5 text-muted-foreground" />
               </div>
               <div className="empty-state-title">Sin actividades registradas</div>
-              <div className="empty-state-description">Añade una actividad para la orden del día</div>
+              <div className="empty-state-description">Usa «Nueva» para añadir una actividad a la orden del día</div>
             </div>
           ) : (
-            actividades.map((actividad: any) => (
-              <ActivityItem
-                key={actividad.id}
-                activity={actividad}
-                isEditing={idActividadEditando === actividad.id}
-                onEdit={manejarEditarActividad}
-                onRemove={manejarEliminarActividad}
-              />
+            groupedByDay.map((group) => (
+              <div key={group.key} className="space-y-1.5">
+                <div className="flex items-center justify-between px-1">
+                  <span className="text-xs font-medium text-muted-foreground capitalize">
+                    {group.label}
+                  </span>
+                  <span className="text-[11px] font-mono tabular-nums text-muted-foreground/80">
+                    {group.items.length}
+                  </span>
+                </div>
+                <div className="rounded-lg border border-border/80 bg-card overflow-hidden">
+                  {group.items.map((actividad: any) => (
+                    <ActivityItem
+                      key={actividad.id}
+                      activity={actividad}
+                      isEditing={idActividadEditando === actividad.id}
+                      onEdit={manejarEditarActividad}
+                      onRemove={manejarEliminarActividad}
+                    />
+                  ))}
+                </div>
+              </div>
             ))
           )}
         </div>

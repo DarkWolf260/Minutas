@@ -56,13 +56,14 @@ export function GuardSelector({
     periodo,
     setPeriodo,
     duracion,
-    setDuracion,
     isGuardOpen,
     openGuard,
     isLoaded,
   } = useActiveGuard();
 
-  const duracionActual = duracion || (periodo ? getPeriodDurationHours(periodo) : 24);
+  const duracionActual = isGuardOpen && periodo
+    ? getPeriodDurationHours(periodo)
+    : (duracion || (periodo ? getPeriodDurationHours(periodo) : 24));
 
   const handleOpen = () => {
     openGuard();
@@ -74,19 +75,24 @@ export function GuardSelector({
   return (
     <Card className="border-border overflow-hidden">
       <CardHeader className="py-2.5 border-b bg-muted/30 shrink-0">
-        <CardTitle className="text-xs font-semibold text-foreground/80 flex items-center gap-2">
-          <Lock className="h-3.5 w-3.5 text-primary" />
-          Configuración de la Guardia
-        </CardTitle>
+        <div className="flex items-center justify-between gap-2">
+          <CardTitle className="text-xs font-medium text-foreground/80 flex items-center gap-2">
+            <Lock className="h-3.5 w-3.5 text-primary" />
+            Configuración de la guardia
+          </CardTitle>
+          <span className="text-[11px] font-mono tabular-nums text-muted-foreground">
+            Turno {duracionActual}h
+          </span>
+        </div>
       </CardHeader>
-      <CardContent className="p-4 flex flex-wrap items-end gap-6">
+      <CardContent className="p-4 flex flex-wrap items-end gap-4">
         {/* Guard select */}
-        <div className="space-y-2 max-w-xs flex-1 min-w-[200px]">
+        <div className="space-y-1.5 max-w-xs flex-1 min-w-[200px]">
           <Label
             htmlFor="guard-selector-select"
             className="text-xs font-medium text-muted-foreground ml-0.5"
           >
-            Guardia de Turno
+            Guardia de turno
           </Label>
           <Select
             value={selectedGuardId}
@@ -95,7 +101,7 @@ export function GuardSelector({
           >
             <SelectTrigger
               id="guard-selector-select"
-              className={`h-10 rounded-lg ${isGuardOpen ? 'bg-muted opacity-80' : 'bg-background'}`}
+              className={`h-9 rounded-lg ${isGuardOpen ? 'bg-muted opacity-80' : 'bg-background'}`}
             >
               <SelectValue placeholder="Selecciona una guardia..." />
             </SelectTrigger>
@@ -109,45 +115,14 @@ export function GuardSelector({
           </Select>
         </div>
 
-        {/* Duración */}
-        <div className="space-y-2 max-w-xs flex-1 min-w-[140px]">
-          <Label
-            htmlFor="guard-selector-duration"
-            className="text-xs font-medium text-muted-foreground ml-0.5"
-          >
-            Duración
-          </Label>
-          <Select
-            value={String(duracionActual)}
-            onValueChange={(val) => {
-              const d = parseInt(val, 10);
-              setDuracion(d);
-              const startDate = new Date(parsePeriodToDate(periodo) + 'T12:00:00');
-              setPeriodo(formatDateToPeriod(startDate, d === 48 ? 2 : 1));
-            }}
-            disabled={isGuardOpen}
-          >
-            <SelectTrigger
-              id="guard-selector-duration"
-              className={`h-10 rounded-lg ${isGuardOpen ? 'bg-muted opacity-80' : 'bg-background'}`}
-            >
-              <SelectValue placeholder="Duración..." />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="24">24 Horas</SelectItem>
-              <SelectItem value="48">48 Horas</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
         {/* Periodo */}
         {showPeriod && (
-          <div className="space-y-2 max-w-xs flex-1 min-w-[200px]">
+          <div className="space-y-1.5 max-w-xs flex-1 min-w-[200px]">
             <Label
               htmlFor="guard-selector-period"
               className="text-xs font-medium text-muted-foreground ml-0.5"
             >
-              Fecha Inicio
+              Fecha inicio
             </Label>
             <DatePicker
               id="guard-selector-period"
@@ -157,7 +132,7 @@ export function GuardSelector({
                 setPeriodo(formatDateToPeriod(date, duracionActual === 48 ? 2 : 1));
               }}
               disabled={isGuardOpen}
-              className={`h-10 rounded-lg ${isGuardOpen ? 'bg-muted opacity-80' : 'bg-background'}`}
+              className={`h-9 rounded-lg ${isGuardOpen ? 'bg-muted opacity-80' : 'bg-background'}`}
             />
           </div>
         )}
@@ -222,9 +197,7 @@ export function NoGuardBanner({
     periodo,
     setPeriodo,
     duracion,
-    setDuracion,
     openGuard,
-    settings,
     isLoaded,
   } = useActiveGuard();
 
@@ -246,7 +219,7 @@ export function NoGuardBanner({
         <Lock className="h-6 w-6" />
       </div>
       <div className="empty-state-title text-base sm:text-lg">
-        Guardia no Iniciada
+        Guardia no iniciada
       </div>
       <div className="empty-state-description max-w-sm">
         {message}
@@ -254,9 +227,14 @@ export function NoGuardBanner({
  
       {allowOpenHere && guards.length > 0 && (
         <div className="w-full max-w-md bg-card border border-border/80 rounded-xl p-4 sm:p-5 space-y-3 sm:space-y-4 mt-6 text-left">
-          <p className="text-xs font-semibold text-foreground/80 text-left">
-            Abrir guardia aquí
-          </p>
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-medium text-foreground/80 text-left">
+              Abrir guardia aquí
+            </p>
+            <span className="text-[11px] font-mono tabular-nums text-muted-foreground">
+              Turno {duracionActual}h
+            </span>
+          </div>
  
           <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
             {/* Guard select */}
@@ -280,33 +258,6 @@ export function NoGuardBanner({
                 </SelectContent>
               </Select>
             </div>
-
-            {/* Duración */}
-            <div className="w-full sm:w-28 space-y-1 sm:space-y-1.5 text-left">
-              <Label
-                htmlFor="no-guard-duration"
-                className="text-xs font-medium text-muted-foreground ml-0.5"
-              >
-                Duración
-              </Label>
-              <Select
-                value={String(duracionActual)}
-                onValueChange={(val) => {
-                  const d = parseInt(val, 10);
-                  setDuracion(d);
-                  const startDate = new Date(parsePeriodToDate(periodo) + 'T12:00:00');
-                  setPeriodo(formatDateToPeriod(startDate, d === 48 ? 2 : 1));
-                }}
-              >
-                <SelectTrigger id="no-guard-duration" className="h-9 sm:h-10 rounded-lg bg-background text-xs sm:text-sm">
-                  <SelectValue placeholder="Duración" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="24">24h</SelectItem>
-                  <SelectItem value="48">48h</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
  
             {/* Periodo */}
             <div className="flex-1 space-y-1 sm:space-y-1.5 text-left">
@@ -314,7 +265,7 @@ export function NoGuardBanner({
                 htmlFor="no-guard-period"
                 className="text-xs font-medium text-muted-foreground ml-0.5"
               >
-                Fecha Inicio
+                Fecha inicio
               </Label>
               <DatePicker
                 id="no-guard-period"

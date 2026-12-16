@@ -13,6 +13,8 @@ interface AddActivityFormProps {
   editingActivity: ManualNovedad | null;
   onSaveEdit: (activity: ManualNovedad) => void;
   onCancelEdit: () => void;
+  defaultDate?: string;
+  onClose?: () => void;
 }
 
 export const AddActivityForm: React.FC<AddActivityFormProps> = ({
@@ -20,10 +22,22 @@ export const AddActivityForm: React.FC<AddActivityFormProps> = ({
   editingActivity,
   onSaveEdit,
   onCancelEdit,
+  defaultDate,
+  onClose,
 }) => {
   const [text, setText] = useState('');
   const [time, setTime] = useState('');
-  const [date, setDate] = useState(new Date());
+  const [date, setDate] = useState(() => (defaultDate ? new Date(defaultDate) : new Date()));
+
+  // Sync default date from guard period when not editing
+  React.useEffect(() => {
+    if (!editingActivity && defaultDate) {
+      const parsed = new Date(defaultDate);
+      if (!Number.isNaN(parsed.getTime())) {
+        setDate(parsed);
+      }
+    }
+  }, [defaultDate, editingActivity]);
 
   // Update local state when editingActivity changes
   React.useEffect(() => {
@@ -33,74 +47,86 @@ export const AddActivityForm: React.FC<AddActivityFormProps> = ({
       setDate(new Date(editingActivity.date));
     } else {
       setText('');
-      // Keep previous time/date as defaults for convenience when adding multiple
     }
   }, [editingActivity]);
 
   const handleSubmit = () => {
-    if (!text || !time) return;
+    if (!text.trim() || !time) return;
 
     if (editingActivity) {
       onSaveEdit({
         ...editingActivity,
-        text,
+        text: text.trim(),
         time,
         date: date.toISOString(),
       });
+      onClose?.();
     } else {
       onAdd({
-        text,
+        text: text.trim(),
         time,
         date: date.toISOString(),
       });
-      setText(''); // Only clear text to allow adding next one with same date/time
+      setText('');
     }
   };
 
+  const handleCancel = () => {
+    if (editingActivity) {
+      onCancelEdit();
+    }
+    onClose?.();
+  };
+
   return (
-    <div className="p-4 border-b bg-muted/10">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="w-full sm:w-[215px] shrink-0 space-y-1">
-          <Label className="text-[10px] font-semibold uppercase text-muted-foreground ml-1">Fecha</Label>
-          <DatePicker 
-            value={format(date, 'yyyy-MM-dd')} 
+    <div className="p-3.5 border-b border-border/70 bg-muted/20 space-y-2.5">
+      <div className="flex flex-wrap items-end gap-2.5">
+        <div className="w-full sm:w-[190px] shrink-0 space-y-1">
+          <Label className="text-[11px] font-medium text-muted-foreground">Fecha</Label>
+          <DatePicker
+            value={format(date, 'yyyy-MM-dd')}
             onChange={(val) => setDate(new Date(val + 'T00:00:00'))}
-            className="w-full"
+            className="w-full h-9 rounded-lg"
           />
         </div>
-        <div className="w-full sm:w-[155px] shrink-0 space-y-1">
-          <Label className="text-[10px] font-semibold uppercase text-muted-foreground ml-1">Hora</Label>
+        <div className="w-full sm:w-[145px] shrink-0 space-y-1">
+          <Label className="text-[11px] font-medium text-muted-foreground">Hora</Label>
           <TimeHlvInput value={time} onChange={setTime} />
         </div>
-        <div className="flex w-full sm:w-auto sm:ml-auto gap-2 items-end shrink-0">
-          <Button 
-            onClick={handleSubmit} 
-            disabled={!text || !time} 
-            className="flex-1 sm:flex-none h-11 md:h-9 px-4 rounded-[8px] font-bold gap-1.5 text-xs"
+        <div className="flex w-full sm:w-auto sm:ml-auto gap-1.5 items-end shrink-0">
+          <Button
+            type="button"
+            onClick={handleSubmit}
+            disabled={!text.trim() || !time}
+            className="flex-1 sm:flex-none h-9 px-3.5 rounded-lg font-medium gap-1.5 text-xs"
           >
             {editingActivity ? <Save className="h-3.5 w-3.5" /> : <PlusCircle className="h-3.5 w-3.5" />}
             {editingActivity ? 'Guardar' : 'Añadir'}
           </Button>
-          {editingActivity && (
-            <Button 
-              variant="outline" 
-              onClick={onCancelEdit} 
-              className="h-11 md:h-9 px-3 rounded-[8px] font-bold gap-1.5 text-xs"
-            >
-              <X className="h-3.5 w-3.5" />Cancelar
-            </Button>
-          )}
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={handleCancel}
+            className="h-9 px-2.5 rounded-lg font-medium gap-1 text-xs text-muted-foreground hover:text-foreground"
+          >
+            <X className="h-3.5 w-3.5" />
+            Cerrar
+          </Button>
         </div>
       </div>
-      <div className="mt-3">
-        <Textarea 
-          placeholder="Descripción de la actividad..." 
-          value={text} 
-          onChange={(e) => setText(e.target.value)} 
-          autoSize={false}
-          className="h-20 text-sm" 
-        />
-      </div>
+      <Textarea
+        placeholder="Descripción de la actividad... (Ctrl+Enter para guardar)"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+            e.preventDefault();
+            handleSubmit();
+          }
+        }}
+        autoSize={false}
+        className="h-16 text-xs sm:text-sm bg-background"
+      />
     </div>
   );
 };

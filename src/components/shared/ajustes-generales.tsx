@@ -15,7 +15,7 @@ import { Separator } from '@/components/ui/separator';
 import { useUser } from '@/components/providers/user-provider';
 import { useWorkspaceManager } from '@/lib/db/db-context';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Lock, Building2, Users, Settings2, Sliders } from 'lucide-react';
+import { Lock, Building2, Users, Settings2, Sliders, Clock } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Select,
@@ -72,6 +72,7 @@ export function AjustesGenerales() {
   const [localEnableNumbering, setLocalEnableNumbering] = useState(false);
   const [localNumberingType, setLocalNumberingType] = useState<'general' | 'template'>('general');
   const [localHidePredefinedFields, setLocalHidePredefinedFields] = useState(false);
+  const [localGuardShiftDuration, setLocalGuardShiftDuration] = useState<24 | 48>(24);
   const [isSaving, setIsSaving] = useState(false);
   const [isTemplateListExpanded, setIsTemplateListExpanded] = useState(false);
 
@@ -83,6 +84,7 @@ export function AjustesGenerales() {
   const lastSavedEnableNumbering = useRef<boolean>(false);
   const lastSavedNumberingType = useRef<'general' | 'template'>('general');
   const lastSavedHidePredefinedFields = useRef<boolean>(false);
+  const lastSavedGuardShiftDuration = useRef<24 | 48>(24);
 
   // Sync local state when data loads
   useEffect(() => {
@@ -155,6 +157,12 @@ export function AjustesGenerales() {
         setLocalHidePredefinedFields(hidePredefinedFields);
         lastSavedHidePredefinedFields.current = hidePredefinedFields;
       }
+
+      const guardShiftDuration: 24 | 48 = settings.guard_shift_duration === 48 ? 48 : 24;
+      if (lastSavedGuardShiftDuration.current !== guardShiftDuration) {
+        setLocalGuardShiftDuration(guardShiftDuration);
+        lastSavedGuardShiftDuration.current = guardShiftDuration;
+      }
     }
   }, [
     settings.reportarole_ids,
@@ -164,6 +172,7 @@ export function AjustesGenerales() {
     settings.enable_report_numbering,
     settings.report_numbering_type,
     settings.hide_predefined_form_fields,
+    settings.guard_shift_duration,
     settingsLoaded
   ]);
 
@@ -189,6 +198,7 @@ export function AjustesGenerales() {
           saveSettings({
             ...settings,
             reportarole_ids: cleanedReportaRoles,
+            guard_shift_duration: localGuardShiftDuration,
             group_consecutive_reports: localGroupConsecutive,
             group_by_template_type: localGroupByTemplateType,
             grouped_template_ids: localGroupedTemplateIds,
@@ -225,6 +235,7 @@ export function AjustesGenerales() {
         const cleanedReportaRoles = localReportaRoles.filter(role => existingRoleNames.has(role));
         lastSavedReportaRoles.current = cleanedReportaRoles;
         setLocalReportaRoles(cleanedReportaRoles);
+        lastSavedGuardShiftDuration.current = localGuardShiftDuration;
       }
 
       lastSavedGroupConsecutive.current = localGroupConsecutive;
@@ -368,7 +379,7 @@ export function AjustesGenerales() {
                 Configura los datos geográficos y de jurisdicción por defecto asignados a esta base operativa.
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-5">
               <AjustesGeneralesForm
                 values={localValues}
                 onChange={(key, val) => setLocalValues(prev => ({ ...prev, [key]: val }))}
@@ -376,6 +387,43 @@ export function AjustesGenerales() {
                 fieldKeys={generalFields}
                 disabled={isBlocked}
               />
+
+              <Separator />
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-border/70 p-3.5 bg-muted/15">
+                <div className="flex items-start gap-3">
+                  <div className="p-2 bg-muted rounded-lg text-muted-foreground shrink-0">
+                    <Clock className="h-4 w-4" />
+                  </div>
+                  <div className="space-y-0.5">
+                    <Label className="text-sm font-medium">Duración fija de guardia</Label>
+                    <p className="text-xs text-muted-foreground max-w-md">
+                      Define la duración estándar de los turnos para calcular automáticamente el periodo al abrir cada guardia
+                    </p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-1 p-1 rounded-lg border border-border/70 bg-background w-full sm:w-[200px] shrink-0">
+                  {([24, 48] as const).map((hours) => {
+                    const isActive = localGuardShiftDuration === hours;
+                    return (
+                      <Button
+                        key={hours}
+                        type="button"
+                        variant={isActive ? 'default' : 'ghost'}
+                        size="sm"
+                        disabled={isBlocked}
+                        onClick={() => setLocalGuardShiftDuration(hours)}
+                        className={cn(
+                          'h-8 text-xs font-medium font-mono tabular-nums rounded-md transition-colors',
+                          !isActive && 'text-muted-foreground hover:text-foreground'
+                        )}
+                      >
+                        {hours} horas
+                      </Button>
+                    );
+                  })}
+                </div>
+              </div>
             </CardContent>
           </Card>
 

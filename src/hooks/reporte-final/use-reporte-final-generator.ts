@@ -354,7 +354,6 @@ export function useReporteFinalGenerator({
         is_guard_open: false,
         guard_period: '', 
         active_guard_id: '',
-        guard_shift_duration: 24,
         final_report_manual_novedades: [], 
         final_report_statistics: '', 
         orden_del_dia_draft: null, 
