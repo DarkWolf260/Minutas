@@ -3,6 +3,7 @@ import { createRxDatabase, addRxPlugin } from 'rxdb';
 import { getRxStorageMemory } from 'rxdb/plugins/storage-memory';
 import { RxDBQueryBuilderPlugin } from 'rxdb/plugins/query-builder';
 import { configsSchema } from '@/lib/db/schemas';
+import type { MinutasDatabase } from '@/lib/db/db';
 import { createConfigRepository } from '../config.repository';
 import { DbKeys } from '../keys';
 
@@ -10,7 +11,7 @@ addRxPlugin(RxDBQueryBuilderPlugin);
 
 let activeDb: any = null;
 
-async function createTestDb() {
+async function createTestDb(): Promise<MinutasDatabase> {
   const name = `test_guards_${Date.now()}_${Math.random().toString(36).slice(2)}`;
   const db = await createRxDatabase({
     name,
@@ -20,7 +21,7 @@ async function createTestDb() {
     configs: { schema: configsSchema },
   });
   activeDb = db;
-  return db;
+  return db as unknown as MinutasDatabase;
 }
 
 afterEach(async () => {
@@ -92,7 +93,7 @@ describe('ConfigRepository guard operations', () => {
 
     const docs = await db.configs.find({ selector: { type: 'guard', workspace_id: ws } }).exec();
     expect(docs.map((d: any) => d.id)).toEqual([DbKeys.guard(ws, 'B')]);
-    expect(docs[0].toJSON().data.staff).toEqual({ Director: [] });
+    expect(docs[0]?.toJSON().data.staff).toEqual({ Director: [] });
   });
 
   it('saveGuards deduplicates duplicate guard IDs safely', async () => {

@@ -2572,13 +2572,13 @@
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\components\\personnel\\form\\use-personnel-form.ts": {
-    "mtime": 1797369538.6349783,
-    "ast_hash": "cc2e68a14bf397982c7bfa7a85d15159",
+    "mtime": 1797383750.991094,
+    "ast_hash": "940f8257d1b264b3117422affef49a7a",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\components\\personnel\\guard-assignment-panel.tsx": {
-    "mtime": 1797369538.635978,
-    "ast_hash": "c7f7725fb2bfc42a154a5b15319e89b1",
+    "mtime": 1797384279.9841437,
+    "ast_hash": "51aaee292b1ea285b11576a0f63aef04",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\components\\personnel\\personnel-history-dialog.tsx": {
@@ -2587,8 +2587,8 @@
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\components\\personnel\\personnel-table.tsx": {
-    "mtime": 1797369538.6369774,
-    "ast_hash": "47ac27ef5b1f9e00441391e844a6392a",
+    "mtime": 1797383748.8881717,
+    "ast_hash": "52e52051574b64d53997759a1d2dd44f",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\components\\personnel\\units-manager.tsx": {
@@ -2762,18 +2762,18 @@
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\components\\structure\\role-sorter.tsx": {
-    "mtime": 1797369538.6795464,
-    "ast_hash": "e6714204bdbdea2814128afcc280cb9b",
+    "mtime": 1797383777.0130012,
+    "ast_hash": "93e605b08c8b7fa4a622ff7da5b9a5e1",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\components\\structure\\structure-manager.tsx": {
-    "mtime": 1797369538.6805453,
-    "ast_hash": "52a656140289b18b6f9c1ed09a52ccd1",
+    "mtime": 1797383752.138052,
+    "ast_hash": "93ef10adc0288783a32463d1f0b178a9",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\components\\structure\\structure-tree.tsx": {
-    "mtime": 1797369538.6815472,
-    "ast_hash": "e4ff3fd40f3af7025fe8f8ab767e6fdd",
+    "mtime": 1797383752.6821678,
+    "ast_hash": "40d3ff6e5ca0aa4d137fe1738236b09b",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\components\\template\\cloud-templates-dialog.tsx": {
@@ -3157,8 +3157,8 @@
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\hooks\\guardias\\use-guards.ts": {
-    "mtime": 1797369538.7418635,
-    "ast_hash": "7296f71e8b75e8e7bb3e2be389e65841",
+    "mtime": 1797384277.3184257,
+    "ast_hash": "73abfcaed2a02ad66cdd63fbb838744f",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\hooks\\index.ts": {
@@ -3237,13 +3237,13 @@
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\hooks\\personal\\use-organization.ts": {
-    "mtime": 1797369538.749863,
-    "ast_hash": "a750a677399fa0b1916a6172641bc584",
+    "mtime": 1797384241.0755005,
+    "ast_hash": "576febbd064829777f4faacb1b0523dc",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\hooks\\personal\\use-personal.ts": {
-    "mtime": 1791255426.2708423,
-    "ast_hash": "b1b7cace21407daa3b1fbf9b34b7f426",
+    "mtime": 1797384241.4191837,
+    "ast_hash": "166bf84ed5a584333a9e265c500c07c5",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\hooks\\personal\\use-personnel-history.ts": {
@@ -3352,8 +3352,8 @@
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\lib\\constants\\__tests__\\departments.test.ts": {
-    "mtime": 1791042647.9106832,
-    "ast_hash": "70876f95a43707839f2f1986c8c6e346",
+    "mtime": 1797383768.0160887,
+    "ast_hash": "166534560c99baadc19e3f25a93a7d90",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\lib\\constants\\__tests__\\venezuela.test.ts": {
@@ -3367,8 +3367,8 @@
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\lib\\constants\\departments.ts": {
-    "mtime": 1791042647.9196765,
-    "ast_hash": "1b0436eead6606c89a0f1207ee6fe9a0",
+    "mtime": 1797383690.0562303,
+    "ast_hash": "dfa4b41cdd86bb14182eb14c80268b84",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\lib\\constants\\personnel.ts": {
@@ -3377,8 +3377,8 @@
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\lib\\constants\\roles.ts": {
-    "mtime": 1797369538.7738626,
-    "ast_hash": "68a6d4a2fa2b89d10647f4cb2d32390f",
+    "mtime": 1797383714.2055802,
+    "ast_hash": "c7311fddb6e2ad116c305ef6c4050a93",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\lib\\constants\\statistics.ts": {
@@ -3417,8 +3417,8 @@
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\lib\\db\\replication.ts": {
-    "mtime": 1797369538.782862,
-    "ast_hash": "785f5ae0618fbef8e673dac3e4e12caa",
+    "mtime": 1797383713.2343192,
+    "ast_hash": "2be2b49f5048a1541dddf898c828d5a7",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\lib\\db\\schemas.ts": {
@@ -3507,8 +3507,8 @@
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\lib\\repositories\\config.repository.ts": {
-    "mtime": 1797369538.797863,
-    "ast_hash": "941d35850fa57b5be73f533740df0919",
+    "mtime": 1797384237.8017313,
+    "ast_hash": "c6f14a3c79644ebe2cd431c15b0060af",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\lib\\repositories\\history.repository.ts": {
@@ -3847,8 +3847,8 @@
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\pages\\personal\\components\\personnel-tabs.tsx": {
-    "mtime": 1797369538.8548613,
-    "ast_hash": "b0286bd815804a5eda0730af036ad978",
+    "mtime": 1797384279.1694984,
+    "ast_hash": "17ced7191e064621c713fbabe10a6be6",
     "semantic_hash": ""
   },
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\pages\\plantillas.tsx": {
@@ -4714,6 +4714,11 @@
   "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\whatsapp-bot\\src\\utils\\url-security.js": {
     "mtime": 1797370938.6290457,
     "ast_hash": "a2b410852ff621f08bee257918f8fb66",
+    "semantic_hash": ""
+  },
+  "C:\\Users\\Dark\\Documents\\GitHub\\Minutas\\src\\lib\\repositories\\__tests__\\config-guards.test.ts": {
+    "mtime": 1797384438.1653118,
+    "ast_hash": "6e8ee51ad7cb1fe4105e09ff3a4e7cc5",
     "semantic_hash": ""
   }
 }
