@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -28,6 +28,7 @@ import {
   Image as ImageIcon,
   BarChart3,
   ListChecks,
+  Loader2,
 } from 'lucide-react';
 import { ConfirmDialog } from '@/components/ui/custom/confirm-dialog';
 import { format } from 'date-fns';
@@ -40,6 +41,13 @@ import { cn } from '@/lib/utils';
 import { FormattedReportContent } from '@/components/report/formatted-report-content';
 import { ArchivedReportModal } from './archived-report-modal';
 
+function formatSafeDate(dateValue?: string): string {
+  if (!dateValue) return '';
+  const parsed = new Date(dateValue);
+  if (isNaN(parsed.getTime())) return '';
+  return format(parsed, 'dd/MM/yyyy', { locale: es });
+}
+
 export interface ReporteModalsProps {
   hook: Pick<
     UseReporteFinalReturn,
@@ -51,6 +59,7 @@ export interface ReporteModalsProps {
     | 'setEsDialogOpenVista'
     | 'reporteGuardadoSeleccionado'
     | 'esDialogOpenConfirmarGuardar'
+    | 'isFinalizing'
     | 'manejarFinalizarYGuardar'
     | 'esDialogOpenConfirmarEliminar'
     | 'setEsDialogOpenConfirmarEliminar'
@@ -80,6 +89,7 @@ export function ReporteModals({ hook, isMobile }: ReporteModalsProps) {
     setEsDialogOpenVista,
     reporteGuardadoSeleccionado,
     esDialogOpenConfirmarGuardar,
+    isFinalizing,
     manejarFinalizarYGuardar,
     esDialogOpenConfirmarEliminar,
     setEsDialogOpenConfirmarEliminar,
@@ -134,35 +144,37 @@ export function ReporteModals({ hook, isMobile }: ReporteModalsProps) {
     (reporteGuardadoSeleccionado as any)?.guardGroup ||
     '';
 
+  const savedGuardDateLabel = formatSafeDate(reporteGuardadoSeleccionado?.date);
+
   const renderGuardModalBody = () => (
     <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
       {linkedGuardReports.length > 0 && (
-        <div className="flex items-center p-1 bg-muted/60 rounded-xl border border-border/50 shrink-0">
+        <div className="flex items-center p-1 bg-muted/60 rounded-lg border border-border/50 shrink-0">
           <button
             type="button"
             onClick={() => setGuardModalTab('summary')}
             className={cn(
-              'flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold transition-colors',
+              'flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-md text-xs font-medium transition-colors',
               guardModalTab === 'summary'
-                ? 'bg-background text-foreground shadow-xs'
+                ? 'bg-background text-foreground shadow-2xs'
                 : 'text-muted-foreground hover:text-foreground'
             )}
           >
             <FileText className="h-3.5 w-3.5" />
-            <span>Reporte de Cierre</span>
+            <span>Reporte de cierre</span>
           </button>
           <button
             type="button"
             onClick={() => setGuardModalTab('reports')}
             className={cn(
-              'flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold transition-colors',
+              'flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-md text-xs font-medium transition-colors',
               guardModalTab === 'reports'
-                ? 'bg-background text-foreground shadow-xs'
+                ? 'bg-background text-foreground shadow-2xs'
                 : 'text-muted-foreground hover:text-foreground'
             )}
           >
             <ListChecks className="h-3.5 w-3.5" />
-            <span>Novedades ({linkedGuardReports.length})</span>
+            <span className="tabular-nums">Novedades ({linkedGuardReports.length})</span>
           </button>
         </div>
       )}
@@ -175,7 +187,7 @@ export function ReporteModals({ hook, isMobile }: ReporteModalsProps) {
           className="flex-1 min-h-0"
         />
       ) : (
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain border rounded-xl bg-muted/20 p-3 space-y-2">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain border rounded-lg bg-muted/20 p-3 space-y-2">
           {linkedGuardReports.map((rep) => {
             const d = getReportDateTime(rep) || (rep.timestamp ? new Date(rep.timestamp) : null);
             const hasOverride = getReportStatisticsOverride(rep) !== null;
@@ -186,32 +198,32 @@ export function ReporteModals({ hook, isMobile }: ReporteModalsProps) {
                 key={rep.id}
                 type="button"
                 onClick={() => manejarVerNovedadHistorial(rep.id)}
-                className="w-full text-left group rounded-xl border border-border/60 bg-background hover:border-primary/40 hover:bg-muted/20 p-3 transition-colors flex items-center justify-between gap-3"
+                className="w-full text-left group rounded-lg border border-border/70 bg-background hover:border-primary/40 hover:bg-muted/20 p-3 transition-colors flex items-center justify-between gap-3"
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-xs sm:text-sm text-foreground group-hover:text-primary truncate">
+                    <span className="font-medium text-xs sm:text-sm text-foreground group-hover:text-primary truncate">
                       {rep.title}
                     </span>
                     {hasOverride && (
                       <Badge
                         variant="outline"
-                        className="text-[10px] gap-1 text-amber-700 dark:text-amber-400 border-amber-500/30 bg-amber-500/10"
+                        className="text-[11px] gap-1 text-amber-700 dark:text-amber-400 border-amber-500/30 bg-amber-500/10"
                       >
                         <BarChart3 className="h-3 w-3" />
                         Est. editada
                       </Badge>
                     )}
                   </div>
-                  <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
+                  <div className="flex items-center gap-3 text-xs text-muted-foreground">
                     {d && !isNaN(d.getTime()) && (
-                      <span className="inline-flex items-center gap-1">
+                      <span className="inline-flex items-center gap-1 font-mono tabular-nums">
                         <Calendar className="h-3 w-3" />
                         {format(d, "dd/MM/yyyy '·' HH:mm", { locale: es })}
                       </span>
                     )}
                     {photoCount > 0 && (
-                      <span className="inline-flex items-center gap-1 text-primary/80 font-medium">
+                      <span className="inline-flex items-center gap-1 text-primary/80 font-mono font-medium tabular-nums">
                         <ImageIcon className="h-3 w-3" />
                         {photoCount}
                       </span>
@@ -227,13 +239,88 @@ export function ReporteModals({ hook, isMobile }: ReporteModalsProps) {
     </div>
   );
 
+  const renderGeneratedActions = (CloseWrapper: typeof SheetClose | typeof DialogClose) => (
+    <>
+      <Button
+        onClick={() => setEsDialogOpenConfirmarGuardar(true)}
+        disabled={isFinalizing}
+        className={cn(
+          'font-medium rounded-lg',
+          isMobile ? 'w-full h-10' : 'flex-1 sm:flex-none h-10 px-5'
+        )}
+      >
+        {isFinalizing ? (
+          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+        ) : (
+          <Save className="h-4 w-4 mr-2" />
+        )}
+        {isFinalizing ? 'Archivando...' : 'Finalizar y archivar'}
+      </Button>
+      <Button
+        variant="outline"
+        onClick={manejarExportarWord}
+        disabled={isFinalizing}
+        className={cn(
+          'font-medium rounded-lg',
+          isMobile ? 'w-full h-10' : 'flex-1 sm:flex-none h-10 px-5'
+        )}
+      >
+        <FileDown className="h-4 w-4 mr-2" />
+        Exportar a Word
+      </Button>
+      <CloseWrapper asChild>
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={isFinalizing}
+          className={cn('font-medium rounded-lg', isMobile ? 'w-full h-10' : 'h-10 px-5')}
+        >
+          Cerrar
+        </Button>
+      </CloseWrapper>
+    </>
+  );
+
+  const renderSavedGuardActions = (CloseWrapper: typeof SheetClose | typeof DialogClose) => (
+    <>
+      <Button
+        variant="outline"
+        onClick={manejarExportarWordHistorial}
+        className={cn('h-10 font-medium rounded-lg', isMobile ? 'flex-1' : 'px-5')}
+      >
+        <FileDown className="h-4 w-4 mr-2" />
+        Exportar a Word
+      </Button>
+      <CloseWrapper asChild>
+        <Button type="button" variant="secondary" className="h-10 px-5 font-medium rounded-lg">
+          Cerrar
+        </Button>
+      </CloseWrapper>
+    </>
+  );
+
+  const savedGuardMeta = (
+    <span className="flex items-center gap-2 mt-0.5">
+      {guardGroupLabel && (
+        <Badge variant="outline" className="font-medium border-primary/25 text-primary bg-primary/5">
+          Grupo {guardGroupLabel}
+        </Badge>
+      )}
+      {savedGuardDateLabel && (
+        <span className="text-xs font-mono tabular-nums text-muted-foreground">
+          {savedGuardDateLabel}
+        </span>
+      )}
+    </span>
+  );
+
   return (
     <>
       {isMobile ? (
         <Sheet open={esDialogOpenResultado} onOpenChange={setEsDialogOpenResultado}>
           <SheetContent side="bottom" className="h-[95vh] rounded-t-2xl p-5 flex flex-col gap-0 overflow-hidden">
             <SheetHeader className="pb-3 border-b shrink-0">
-              <SheetTitle className="text-xl font-bold">Reporte de Cierre Generado</SheetTitle>
+              <SheetTitle className="text-lg font-semibold">Reporte de cierre generado</SheetTitle>
               <SheetDescription>Previsualización del reporte consolidado de la guardia</SheetDescription>
             </SheetHeader>
 
@@ -244,48 +331,27 @@ export function ReporteModals({ hook, isMobile }: ReporteModalsProps) {
               className="flex-1 min-h-0 my-3"
             />
 
-            <SheetFooter className="pt-3 border-t flex flex-col gap-2.5 shrink-0">
-              <Button
-                onClick={() => setEsDialogOpenConfirmarGuardar(true)}
-                className="w-full h-11 font-bold shadow-2xs rounded-xl"
-              >
-                <Save className="h-4 w-4 mr-2" />
-                Finalizar y Archivar
-              </Button>
-              <Button
-                variant="outline"
-                onClick={manejarExportarWord}
-                className="w-full h-11 font-bold rounded-xl border-2"
-              >
-                <FileDown className="h-4 w-4 mr-2" />
-                Exportar a Word
-              </Button>
-              <SheetClose asChild>
-                <Button type="button" variant="secondary" className="w-full h-10 font-bold rounded-xl">
-                  Cerrar
-                </Button>
-              </SheetClose>
+            <SheetFooter className="pt-3 border-t flex flex-col gap-2 shrink-0">
+              {renderGeneratedActions(SheetClose)}
             </SheetFooter>
           </SheetContent>
         </Sheet>
       ) : (
         <Dialog open={esDialogOpenResultado} onOpenChange={setEsDialogOpenResultado}>
-          <DialogContent className="max-w-4xl h-[88vh] max-h-[90vh] flex flex-col gap-0 overflow-hidden p-0 border rounded-2xl shadow-lg">
-            <DialogHeader className="p-6 pb-4 bg-muted/30 border-b shrink-0">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-xl bg-primary text-primary-foreground shadow-2xs">
-                    <FileText className="h-6 w-6" />
-                  </div>
-                  <div>
-                    <DialogTitle className="text-2xl font-bold">Reporte de Cierre Generado</DialogTitle>
-                    <DialogDescription>Previsualización del reporte consolidado de la guardia</DialogDescription>
-                  </div>
+          <DialogContent className="max-w-4xl h-[88vh] max-h-[90vh] flex flex-col gap-0 overflow-hidden p-0 border rounded-xl shadow-lg">
+            <DialogHeader className="p-5 pb-4 bg-muted/20 border-b shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                  <FileText className="h-5 w-5" />
+                </div>
+                <div>
+                  <DialogTitle className="text-lg font-semibold">Reporte de cierre generado</DialogTitle>
+                  <DialogDescription>Previsualización del reporte consolidado de la guardia</DialogDescription>
                 </div>
               </div>
             </DialogHeader>
 
-            <div className="flex-1 min-h-0 p-4 sm:p-5 flex flex-col overflow-hidden">
+            <div className="flex-1 min-h-0 p-5 flex flex-col overflow-hidden">
               <FormattedReportContent
                 content={reporteGenerado}
                 label="Vista previa"
@@ -294,28 +360,9 @@ export function ReporteModals({ hook, isMobile }: ReporteModalsProps) {
               />
             </div>
 
-            <DialogFooter className="p-4 px-6 bg-muted/30 border-t flex items-center justify-end gap-3 shrink-0">
-              <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto justify-end">
-                <Button
-                  onClick={() => setEsDialogOpenConfirmarGuardar(true)}
-                  className="flex-1 sm:flex-none h-11 px-6 font-bold shadow-2xs rounded-xl"
-                >
-                  <Save className="h-4 w-4 mr-2" />
-                  Finalizar y Archivar
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={manejarExportarWord}
-                  className="flex-1 sm:flex-none h-11 px-6 font-bold border-2 rounded-xl"
-                >
-                  <FileDown className="h-4 w-4 mr-2" />
-                  Exportar a Word
-                </Button>
-                <DialogClose asChild>
-                  <Button type="button" variant="secondary" className="h-11 px-6 font-bold rounded-xl">
-                    Cerrar
-                  </Button>
-                </DialogClose>
+            <DialogFooter className="p-4 px-5 bg-muted/20 border-t flex items-center justify-end gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
+                {renderGeneratedActions(DialogClose)}
               </div>
             </DialogFooter>
           </DialogContent>
@@ -326,16 +373,11 @@ export function ReporteModals({ hook, isMobile }: ReporteModalsProps) {
       {isMobile ? (
         <Sheet open={esDialogOpenVista} onOpenChange={setEsDialogOpenVista}>
           <SheetContent side="bottom" className="h-[95vh] rounded-t-2xl p-5 flex flex-col gap-0 overflow-hidden">
-            <SheetHeader className="pb-3 border-b shrink-0">
-              <SheetTitle className="text-xl font-bold line-clamp-1">{reporteGuardadoSeleccionado?.summary}</SheetTitle>
-              <SheetDescription className="flex items-center gap-2">
-                {guardGroupLabel && (
-                  <Badge variant="outline" className="font-bold">Grupo {guardGroupLabel}</Badge>
-                )}
-                <span className="text-[10px] uppercase font-bold text-muted-foreground">
-                  {reporteGuardadoSeleccionado && format(new Date(reporteGuardadoSeleccionado.date), 'dd/MM/yyyy', { locale: es })}
-                </span>
-              </SheetDescription>
+            <SheetHeader className="pb-3 border-b shrink-0 text-left">
+              <SheetTitle className="text-lg font-semibold line-clamp-1">
+                {reporteGuardadoSeleccionado?.summary}
+              </SheetTitle>
+              <SheetDescription asChild>{savedGuardMeta}</SheetDescription>
             </SheetHeader>
 
             <div className="flex-1 min-h-0 py-3 flex flex-col overflow-hidden">
@@ -343,66 +385,33 @@ export function ReporteModals({ hook, isMobile }: ReporteModalsProps) {
             </div>
 
             <SheetFooter className="pt-3 border-t flex flex-row gap-2 shrink-0">
-              <Button
-                variant="outline"
-                onClick={manejarExportarWordHistorial}
-                className="flex-1 h-11 font-bold rounded-xl border-2"
-              >
-                <FileDown className="h-4 w-4 mr-2" />
-                Exportar a Word
-              </Button>
-              <SheetClose asChild>
-                <Button type="button" variant="secondary" className="h-11 px-5 font-bold rounded-xl">
-                  Cerrar
-                </Button>
-              </SheetClose>
+              {renderSavedGuardActions(SheetClose)}
             </SheetFooter>
           </SheetContent>
         </Sheet>
       ) : (
         <Dialog open={esDialogOpenVista} onOpenChange={setEsDialogOpenVista}>
-          <DialogContent className="max-w-4xl h-[88vh] max-h-[90vh] flex flex-col gap-0 p-0 overflow-hidden rounded-2xl">
-            <DialogHeader className="p-6 pb-4 bg-muted/20 border-b shrink-0">
-              <div className="flex items-center justify-between pr-8">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-xl bg-primary/10 text-primary">
-                    <History className="h-6 w-6" />
-                  </div>
-                  <div>
-                    <DialogTitle className="text-xl font-bold">{reporteGuardadoSeleccionado?.summary}</DialogTitle>
-                    <DialogDescription className="flex items-center gap-3 mt-0.5">
-                      {guardGroupLabel && (
-                        <Badge variant="outline" className="font-bold border-primary/20 text-primary bg-primary/5">
-                          Grupo {guardGroupLabel}
-                        </Badge>
-                      )}
-                      <span className="text-[10px] uppercase font-bold text-muted-foreground">
-                        {reporteGuardadoSeleccionado && format(new Date(reporteGuardadoSeleccionado.date), 'dd/MM/yyyy', { locale: es })}
-                      </span>
-                    </DialogDescription>
-                  </div>
+          <DialogContent className="max-w-4xl h-[88vh] max-h-[90vh] flex flex-col gap-0 p-0 overflow-hidden rounded-xl">
+            <DialogHeader className="p-5 pb-4 bg-muted/20 border-b shrink-0">
+              <div className="flex items-center gap-3 pr-8">
+                <div className="h-10 w-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                  <History className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <DialogTitle className="text-lg font-semibold truncate">
+                    {reporteGuardadoSeleccionado?.summary}
+                  </DialogTitle>
+                  <DialogDescription asChild>{savedGuardMeta}</DialogDescription>
                 </div>
               </div>
             </DialogHeader>
 
-            <div className="flex-1 min-h-0 px-6 py-4 flex flex-col overflow-hidden">
+            <div className="flex-1 min-h-0 px-5 py-4 flex flex-col overflow-hidden">
               {renderGuardModalBody()}
             </div>
 
-            <DialogFooter className="p-4 px-6 bg-muted/20 border-t flex items-center justify-end gap-2 shrink-0">
-              <Button
-                variant="outline"
-                onClick={manejarExportarWordHistorial}
-                className="h-10 px-5 font-bold border-2 rounded-xl"
-              >
-                <FileDown className="h-4 w-4 mr-2" />
-                Exportar a Word
-              </Button>
-              <DialogClose asChild>
-                <Button type="button" variant="secondary" className="h-10 px-5 font-bold rounded-xl">
-                  Cerrar
-                </Button>
-              </DialogClose>
+            <DialogFooter className="p-4 px-5 bg-muted/20 border-t flex items-center justify-end gap-2 shrink-0">
+              {renderSavedGuardActions(DialogClose)}
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -426,8 +435,8 @@ export function ReporteModals({ hook, isMobile }: ReporteModalsProps) {
       <ConfirmDialog
         open={esDialogOpenConfirmarGuardar}
         onOpenChange={setEsDialogOpenConfirmarGuardar}
-        onConfirm={manejarFinalizarYGuardar}
-        title="¿Finalizar y Archivar Guardia?"
+        onConfirm={() => void manejarFinalizarYGuardar()}
+        title="¿Finalizar y archivar guardia?"
         message="Al cerrar la guardia, el reporte de cierre y todas las novedades finalizadas quedarán respaldadas en el historial en la nube. La lista activa de novedades quedará limpia para la siguiente guardia."
         confirmText="Sí, finalizar y archivar"
         variant="default"
@@ -436,8 +445,8 @@ export function ReporteModals({ hook, isMobile }: ReporteModalsProps) {
       <ConfirmDialog
         open={esDialogOpenConfirmarEliminar}
         onOpenChange={setEsDialogOpenConfirmarEliminar}
-        onConfirm={manejarConfirmarEliminacionHistorial}
-        title="¿Eliminar Cierre de Guardia?"
+        onConfirm={() => void manejarConfirmarEliminacionHistorial()}
+        title="¿Eliminar cierre de guardia?"
         message="Se eliminará el resumen de cierre de guardia del historial. Las novedades individuales respaldadas y sus estadísticas se conservarán intactas."
         confirmText="Sí, eliminar cierre"
         variant="destructive"

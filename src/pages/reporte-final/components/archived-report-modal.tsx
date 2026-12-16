@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -200,6 +200,9 @@ export function ArchivedReportModal({
     try {
       await onSaveStatisticsOverride(report.id, countsToCategories(draftCounts));
       setIsEditingStats(false);
+    } catch (error) {
+      console.error('Error guardando categorías estadísticas:', error);
+      toast.error('No se pudieron guardar las categorías estadísticas.');
     } finally {
       setIsSavingStats(false);
     }
@@ -212,6 +215,9 @@ export function ArchivedReportModal({
       await onSaveStatisticsOverride(report.id, null);
       setDraftCounts(categoriesToCounts(automaticCategories));
       setIsEditingStats(false);
+    } catch (error) {
+      console.error('Error restaurando categorías automáticas:', error);
+      toast.error('No se pudieron restaurar las categorías automáticas.');
     } finally {
       setIsSavingStats(false);
     }
@@ -219,12 +225,17 @@ export function ArchivedReportModal({
 
   const handleExportWord = async () => {
     if (!report?.content) return;
-    const { exportReportToWord } = await import('@/lib/export-word');
-    const d = getReportDateTime(report) || (report.timestamp ? new Date(report.timestamp) : new Date());
-    const dateStr = isNaN(d.getTime()) ? '' : ` - ${format(d, 'dd.MM.yyyy')}`;
-    const safeTitle = (report.title || 'Novedad').replace(/[\\/:*?"<>|]/g, '').trim();
-    await exportReportToWord(report.content, `${safeTitle}${dateStr}`);
-    toast.success('Novedad exportada a Word');
+    try {
+      const { exportReportToWord } = await import('@/lib/export-word');
+      const d = getReportDateTime(report) || (report.timestamp ? new Date(report.timestamp) : new Date());
+      const dateStr = isNaN(d.getTime()) ? '' : ` - ${format(d, 'dd.MM.yyyy')}`;
+      const safeTitle = (report.title || 'Novedad').replace(/[\\/:*?"<>|]/g, '').trim();
+      await exportReportToWord(report.content, `${safeTitle}${dateStr}`);
+      toast.success('Novedad exportada a Word');
+    } catch (error) {
+      console.error('Error exportando novedad a Word:', error);
+      toast.error('No se pudo exportar la novedad a Word.');
+    }
   };
 
   if (!report) return null;
@@ -235,19 +246,19 @@ export function ArchivedReportModal({
     <div className="space-y-4">
       {/* Estadísticas del reporte (solo administradores) */}
       {isAdmin && (
-      <div className="rounded-xl border border-border/70 bg-muted/20 p-4 space-y-3">
+      <div className="rounded-lg border border-border/70 bg-muted/20 p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <BarChart3 className="h-4 w-4 text-primary" />
-            <span className="text-xs font-bold uppercase text-foreground">
-              Categorías en Estadísticas
+            <span className="text-xs font-semibold text-foreground">
+              Categorías en estadísticas
             </span>
             {hasManualOverride ? (
-              <Badge variant="secondary" className="text-[10px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30">
+              <Badge variant="secondary" className="text-[11px] font-medium bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30">
                 Editado manualmente
               </Badge>
             ) : (
-              <Badge variant="outline" className="text-[10px] font-medium text-muted-foreground">
+              <Badge variant="outline" className="text-[11px] font-medium text-muted-foreground">
                 Automático
               </Badge>
             )}
@@ -259,7 +270,7 @@ export function ArchivedReportModal({
               variant="outline"
               size="sm"
               onClick={handleStartEditStats}
-              className="h-7 px-2.5 text-xs font-semibold rounded-lg"
+              className="h-7 px-2.5 text-xs font-medium rounded-lg"
             >
               Editar estadísticas
             </Button>
@@ -293,7 +304,7 @@ export function ArchivedReportModal({
                 size="sm"
                 disabled={isSavingStats}
                 onClick={handleSaveStats}
-                className="h-7 px-3 text-xs font-semibold rounded-lg"
+                className="h-7 px-3 text-xs font-medium rounded-lg"
               >
                 <Save className="h-3.5 w-3.5 mr-1" />
                 Guardar
@@ -309,17 +320,17 @@ export function ArchivedReportModal({
                 <Badge
                   key={category}
                   variant="secondary"
-                  className="text-[11px] font-medium py-1 px-2.5 bg-background border border-border/60"
+                  className="text-xs font-medium py-1 px-2.5 bg-background border border-border/60"
                 >
                   {category}
                   {count > 1 && (
-                    <span className="ml-1.5 font-bold text-primary">×{count}</span>
+                    <span className="ml-1.5 font-mono font-semibold tabular-nums text-primary">×{count}</span>
                   )}
                 </Badge>
               ))}
             </div>
           ) : (
-            <p className="text-xs text-muted-foreground italic">
+            <p className="text-xs text-muted-foreground">
               Este reporte no suma categorías en las estadísticas mensuales.
             </p>
           )
@@ -349,7 +360,7 @@ export function ArchivedReportModal({
                       >
                         <Minus className="h-3 w-3" />
                       </Button>
-                      <span className="w-6 text-center font-bold tabular-nums">{count}</span>
+                      <span className="w-6 text-center font-mono font-semibold tabular-nums">{count}</span>
                       <Button
                         type="button"
                         variant="ghost"
@@ -388,7 +399,7 @@ export function ArchivedReportModal({
                   placeholder="Buscar categoría por código o nombre (ej: 2.1, traslado, incendio)..."
                   value={categorySearch}
                   onChange={(e) => setCategorySearch(e.target.value)}
-                  className="pl-8 h-8 text-xs rounded-[8px] bg-background"
+                  className="pl-8 h-8 text-xs rounded-lg bg-background"
                 />
               </div>
 
@@ -396,7 +407,7 @@ export function ArchivedReportModal({
                 {filteredSections.length > 0 ? (
                   filteredSections.map((section) => (
                     <div key={section.title} className="p-2 space-y-1">
-                      <div className="text-[10px] font-bold uppercase text-muted-foreground px-1">
+                      <div className="text-[11px] font-medium text-muted-foreground px-1">
                         {section.title}
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
@@ -407,10 +418,10 @@ export function ArchivedReportModal({
                               key={full}
                               type="button"
                               onClick={() => handleAddCategory(full)}
-                              className="flex items-center justify-between gap-2 text-left px-2 py-1.5 rounded-md text-[11px] hover:bg-primary/10 hover:text-primary transition-colors"
+                              className="flex items-center justify-between gap-2 text-left px-2 py-1.5 rounded-md text-xs hover:bg-primary/10 hover:text-primary transition-colors"
                             >
                               <span className="truncate">
-                                <span className="font-bold mr-1">{item.code}</span>
+                                <span className="font-mono font-semibold mr-1.5">{item.code}</span>
                                 {item.label}
                               </span>
                               <Plus className="h-3 w-3 shrink-0 opacity-60" />
@@ -438,7 +449,7 @@ export function ArchivedReportModal({
         emptyMessage="Sin contenido de texto."
         label="Contenido de la novedad"
         extraMeta={
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
             <Lock className="h-3 w-3" />
             Solo lectura
           </span>
@@ -447,11 +458,11 @@ export function ArchivedReportModal({
 
       {/* Evidencia fotográfica (si existe) */}
       {photos.length > 0 && (
-        <div className="rounded-xl border border-border/70 bg-background p-4 space-y-3">
+        <div className="rounded-lg border border-border/70 bg-background p-4 space-y-3">
           <div className="flex items-center gap-2">
             <ImageIcon className="h-4 w-4 text-primary" />
-            <span className="text-xs font-bold uppercase text-foreground">
-              Evidencia Fotográfica ({photos.length})
+            <span className="text-xs font-semibold text-foreground tabular-nums">
+              Evidencia fotográfica ({photos.length})
             </span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
@@ -479,28 +490,46 @@ export function ArchivedReportModal({
   const headerMeta = (
     <div className="flex flex-wrap items-center gap-2 mt-1">
       {archived ? (
-        <Badge variant="secondary" className="text-[10px] font-semibold gap-1">
+        <Badge variant="secondary" className="text-[11px] font-medium gap-1">
           <Lock className="h-3 w-3" />
           Archivado
         </Badge>
       ) : (
-        <Badge variant="outline" className="text-[10px] font-semibold text-emerald-600 border-emerald-500/30 bg-emerald-500/5">
+        <Badge variant="outline" className="text-[11px] font-medium text-emerald-600 border-emerald-500/30 bg-emerald-500/5">
           Guardia actual
         </Badge>
       )}
       {archiveMeta?.guard_group && (
-        <Badge variant="outline" className="text-[10px] font-bold border-primary/20 text-primary bg-primary/5 gap-1">
+        <Badge variant="outline" className="text-[11px] font-medium border-primary/25 text-primary bg-primary/5 gap-1">
           <Users className="h-3 w-3" />
           {archiveMeta.guard_group}
         </Badge>
       )}
       {reportDateLabel && (
-        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+        <span className="inline-flex items-center gap-1 text-xs font-mono tabular-nums text-muted-foreground">
           <Calendar className="h-3 w-3" />
           {reportDateLabel}
         </span>
       )}
     </div>
+  );
+
+  const renderFooterActions = (CloseWrapper: typeof SheetClose | typeof DialogClose) => (
+    <>
+      <Button
+        variant="outline"
+        onClick={() => void handleExportWord()}
+        className={isMobile ? 'flex-1 h-10 font-medium rounded-lg' : 'h-10 px-5 font-medium rounded-lg'}
+      >
+        <FileDown className="h-4 w-4 mr-2" />
+        Exportar a Word
+      </Button>
+      <CloseWrapper asChild>
+        <Button variant="secondary" className="h-10 px-5 font-medium rounded-lg">
+          Cerrar
+        </Button>
+      </CloseWrapper>
+    </>
   );
 
   return (
@@ -509,7 +538,7 @@ export function ArchivedReportModal({
         <Sheet open={open} onOpenChange={onOpenChange}>
           <SheetContent side="bottom" className="h-[94vh] rounded-t-2xl p-5 flex flex-col gap-0 overflow-hidden">
             <SheetHeader className="pb-3 border-b text-left shrink-0">
-              <SheetTitle className="text-lg font-bold line-clamp-2 pr-6">
+              <SheetTitle className="text-lg font-semibold line-clamp-2 pr-6">
                 {report.title}
               </SheetTitle>
               <SheetDescription asChild>{headerMeta}</SheetDescription>
@@ -518,48 +547,24 @@ export function ArchivedReportModal({
             <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain py-4 pr-1">{bodyContent}</div>
 
             <SheetFooter className="pt-3 border-t flex flex-row gap-2 shrink-0">
-              <Button
-                variant="outline"
-                onClick={handleExportWord}
-                className="flex-1 h-11 font-bold rounded-xl border-2"
-              >
-                <FileDown className="h-4 w-4 mr-2" />
-                Exportar a Word
-              </Button>
-              <SheetClose asChild>
-                <Button variant="secondary" className="h-11 px-5 font-bold rounded-xl">
-                  Cerrar
-                </Button>
-              </SheetClose>
+              {renderFooterActions(SheetClose)}
             </SheetFooter>
           </SheetContent>
         </Sheet>
       ) : (
         <Dialog open={open} onOpenChange={onOpenChange}>
-          <DialogContent className="max-w-4xl h-[90vh] max-h-[90vh] flex flex-col gap-0 p-0 overflow-hidden rounded-2xl">
-            <DialogHeader className="p-6 pb-4 bg-muted/20 border-b shrink-0">
-              <DialogTitle className="text-xl font-bold pr-8">{report.title}</DialogTitle>
+          <DialogContent className="max-w-4xl h-[90vh] max-h-[90vh] flex flex-col gap-0 p-0 overflow-hidden rounded-xl">
+            <DialogHeader className="p-5 pb-4 bg-muted/20 border-b shrink-0">
+              <DialogTitle className="text-lg font-semibold pr-8">{report.title}</DialogTitle>
               <DialogDescription asChild>{headerMeta}</DialogDescription>
             </DialogHeader>
 
-            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-6">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5">
               {bodyContent}
             </div>
 
-            <DialogFooter className="p-4 px-6 bg-muted/20 border-t flex items-center justify-end gap-2 shrink-0">
-              <Button
-                variant="outline"
-                onClick={handleExportWord}
-                className="h-10 px-5 font-bold rounded-xl border-2"
-              >
-                <FileDown className="h-4 w-4 mr-2" />
-                Exportar a Word
-              </Button>
-              <DialogClose asChild>
-                <Button variant="secondary" className="h-10 px-5 font-bold rounded-xl">
-                  Cerrar
-                </Button>
-              </DialogClose>
+            <DialogFooter className="p-4 px-5 bg-muted/20 border-t flex items-center justify-end gap-2 shrink-0">
+              {renderFooterActions(DialogClose)}
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -569,12 +574,17 @@ export function ArchivedReportModal({
       {lightboxUrl && (
         <Dialog open={!!lightboxUrl} onOpenChange={(o) => !o && setLightboxUrl(null)}>
           <DialogContent className="max-w-4xl p-2 bg-black/95 border-none">
+            <DialogHeader className="sr-only">
+              <DialogTitle>Vista ampliada de evidencia fotográfica</DialogTitle>
+              <DialogDescription>Imagen adjunta a la novedad archivada</DialogDescription>
+            </DialogHeader>
             <div className="relative flex items-center justify-center max-h-[85vh]">
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
                 onClick={() => setLightboxUrl(null)}
+                aria-label="Cerrar vista ampliada"
                 className="absolute top-2 right-2 text-white hover:bg-white/20 z-10"
               >
                 <X className="h-5 w-5" />

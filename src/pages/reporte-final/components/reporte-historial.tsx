@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
@@ -252,20 +252,20 @@ export function ReporteHistorial({ hook }: ReporteHistorialProps) {
     <div className="space-y-4 flex-1 flex flex-col md:min-h-0 md:overflow-hidden">
       {/* Barra superior: Selector de sub-vista + buscador rápido */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
-        <div className="inline-flex items-center p-1 rounded-xl bg-muted/60 border border-border/50 w-full sm:w-auto">
+        <div className="inline-flex items-center p-1 rounded-lg bg-muted/60 border border-border/50 w-full sm:w-auto">
           <button
             type="button"
             onClick={() => setSubTab('guards')}
             className={cn(
-              'flex-1 sm:flex-none flex items-center justify-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors',
+              'flex-1 sm:flex-none flex items-center justify-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition-colors',
               subTab === 'guards'
-                ? 'bg-background text-foreground shadow-xs'
+                ? 'bg-background text-foreground shadow-2xs'
                 : 'text-muted-foreground hover:text-foreground'
             )}
           >
             <History className="h-3.5 w-3.5" />
-            <span>Cierres de Guardia</span>
-            <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-muted text-muted-foreground font-bold tabular-nums">
+            <span>Cierres de guardia</span>
+            <span className="px-1.5 py-0.5 rounded-full text-[11px] bg-muted text-muted-foreground font-mono font-medium tabular-nums">
               {reportesGuardadosOrdenados.length}
             </span>
           </button>
@@ -274,15 +274,15 @@ export function ReporteHistorial({ hook }: ReporteHistorialProps) {
             type="button"
             onClick={() => setSubTab('reports')}
             className={cn(
-              'flex-1 sm:flex-none flex items-center justify-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors',
+              'flex-1 sm:flex-none flex items-center justify-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition-colors',
               subTab === 'reports'
-                ? 'bg-background text-foreground shadow-xs'
+                ? 'bg-background text-foreground shadow-2xs'
                 : 'text-muted-foreground hover:text-foreground'
             )}
           >
             <Archive className="h-3.5 w-3.5" />
-            <span>Todas las Novedades</span>
-            <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-muted text-muted-foreground font-bold tabular-nums">
+            <span>Todas las novedades</span>
+            <span className="px-1.5 py-0.5 rounded-full text-[11px] bg-muted text-muted-foreground font-mono font-medium tabular-nums">
               {allReports.length}
             </span>
           </button>
@@ -295,7 +295,7 @@ export function ReporteHistorial({ hook }: ReporteHistorialProps) {
               placeholder="Buscar cierre de guardia..."
               value={busquedaGuardias}
               onChange={(e) => setBusquedaGuardias(e.target.value)}
-              className="pl-8 h-9 text-xs rounded-[8px] bg-background"
+              className="pl-8 h-9 text-xs rounded-lg bg-background"
             />
           </div>
         )}
@@ -346,14 +346,14 @@ export function ReporteHistorial({ hook }: ReporteHistorialProps) {
                       <div className="p-4 flex items-start gap-3.5">
                         {/* Calendario compacto */}
                         <div className="w-12 shrink-0 rounded-lg border border-border/80 bg-muted/30 flex flex-col items-center justify-center py-1.5 text-center">
-                          <span className="text-[10px] font-semibold uppercase text-primary leading-none">
-                            {monthShort}
+                          <span className="text-[11px] font-medium text-primary leading-none">
+                            {capitalizeFirst(monthShort)}
                           </span>
-                          <span className="text-xl font-semibold text-foreground tabular-nums leading-tight mt-0.5">
+                          <span className="text-xl font-semibold font-mono text-foreground tabular-nums leading-tight mt-0.5">
                             {dayNumber}
                           </span>
                           {yearLabel && (
-                            <span className="text-[9px] font-mono text-muted-foreground tabular-nums leading-none">
+                            <span className="text-[10px] font-mono text-muted-foreground tabular-nums leading-none">
                               {yearLabel}
                             </span>
                           )}
@@ -368,7 +368,7 @@ export function ReporteHistorial({ hook }: ReporteHistorialProps) {
                             {durationHours && (
                               <Badge
                                 variant="secondary"
-                                className="h-5 px-1.5 text-[10px] font-mono font-semibold tabular-nums rounded-md"
+                                className="h-5 px-1.5 text-[11px] font-mono font-medium tabular-nums rounded-md"
                               >
                                 {durationHours}h
                               </Badge>
@@ -383,7 +383,7 @@ export function ReporteHistorial({ hook }: ReporteHistorialProps) {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="absolute top-2.5 right-2.5 h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
+                          className="absolute top-2.5 right-2.5 h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
                           onClick={(e) => manejarEliminarReporteGuardado(report.id, e)}
                           title="Eliminar cierre de guardia"
                           aria-label="Eliminar cierre de guardia"
@@ -446,12 +446,12 @@ export function ReporteHistorial({ hook }: ReporteHistorialProps) {
                 placeholder="Buscar por título, contenido, guardia..."
                 value={busquedaNovedades}
                 onChange={(e) => setBusquedaNovedades(e.target.value)}
-                className="pl-8 h-9 text-xs rounded-[8px] bg-background"
+                className="pl-8 h-9 text-xs rounded-lg bg-background"
               />
             </div>
 
             <Select value={filtroMes} onValueChange={setFiltroMes}>
-              <SelectTrigger className="w-[130px] h-9 text-xs rounded-[8px]">
+              <SelectTrigger className="w-[130px] h-9 text-xs rounded-lg">
                 <SelectValue placeholder="Mes" />
               </SelectTrigger>
               <SelectContent>
@@ -465,7 +465,7 @@ export function ReporteHistorial({ hook }: ReporteHistorialProps) {
             </Select>
 
             <Select value={filtroAnio} onValueChange={setFiltroAnio}>
-              <SelectTrigger className="w-[105px] h-9 text-xs rounded-[8px]">
+              <SelectTrigger className="w-[105px] h-9 text-xs rounded-lg">
                 <SelectValue placeholder="Año" />
               </SelectTrigger>
               <SelectContent>
@@ -479,7 +479,7 @@ export function ReporteHistorial({ hook }: ReporteHistorialProps) {
             </Select>
 
             <Select value={filtroPlantilla} onValueChange={setFiltroPlantilla}>
-              <SelectTrigger className="w-[165px] h-9 text-xs rounded-[8px]">
+              <SelectTrigger className="w-[165px] h-9 text-xs rounded-lg">
                 <SelectValue placeholder="Plantilla" />
               </SelectTrigger>
               <SelectContent>
@@ -496,7 +496,7 @@ export function ReporteHistorial({ hook }: ReporteHistorialProps) {
               value={filtroEstadoArchivo}
               onValueChange={(v) => setFiltroEstadoArchivo(v as 'all' | 'archived' | 'active')}
             >
-              <SelectTrigger className="w-[135px] h-9 text-xs rounded-[8px]">
+              <SelectTrigger className="w-[135px] h-9 text-xs rounded-lg">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -576,7 +576,7 @@ export function ReporteHistorial({ hook }: ReporteHistorialProps) {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                          <span className="inline-flex items-center gap-1">
+                          <span className="inline-flex items-center gap-1 font-mono tabular-nums">
                             <Calendar className="h-3 w-3" />
                             {date.getTime() > 0
                               ? format(date, "dd/MM/yyyy '·' HH:mm", { locale: es })
@@ -592,7 +592,7 @@ export function ReporteHistorial({ hook }: ReporteHistorialProps) {
                             <span className="truncate max-w-[200px]">{templateName}</span>
                           )}
                           {photoCount > 0 && (
-                            <span className="inline-flex items-center gap-1 text-primary/80 font-medium">
+                            <span className="inline-flex items-center gap-1 text-primary/80 font-mono font-medium tabular-nums">
                               <ImageIcon className="h-3 w-3" />
                               {photoCount}
                             </span>

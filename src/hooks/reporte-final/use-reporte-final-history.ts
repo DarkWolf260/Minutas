@@ -27,16 +27,21 @@ export function useReporteFinalHistory() {
     setEsDialogOpenConfirmarEliminar(true);
   };
 
-  const manejarConfirmarEliminacionHistorial = () => {
-    if (idParaEliminarHistorial) {
-      deleteGuardReport(idParaEliminarHistorial);
-      if (idReporteSeleccionado === idParaEliminarHistorial) {
+  const manejarConfirmarEliminacionHistorial = async () => {
+    if (!idParaEliminarHistorial) return;
+    const targetId = idParaEliminarHistorial;
+    try {
+      await deleteGuardReport(targetId);
+      if (idReporteSeleccionado === targetId) {
         setEsDialogOpenVista(false);
         setIdReporteSeleccionado(null);
       }
       setIdParaEliminarHistorial(null);
       setEsDialogOpenConfirmarEliminar(false);
       toast.success('Reporte eliminado del historial.');
+    } catch (error) {
+      console.error('Error eliminando reporte del historial:', error);
+      toast.error('No se pudo eliminar el reporte del historial.');
     }
   };
 
@@ -88,20 +93,30 @@ export function useReporteFinalHistory() {
     reportesGuardados.find((r) => r.id === idReporteSeleccionado),
   [reportesGuardados, idReporteSeleccionado]);
 
-  const manejarCopiarReporte = useCallback(() => {
-    if (reporteGuardadoSeleccionado?.content) {
-      navigator.clipboard.writeText(reporteGuardadoSeleccionado.content);
+  const manejarCopiarReporte = useCallback(async () => {
+    if (!reporteGuardadoSeleccionado?.content) return;
+    try {
+      await navigator.clipboard.writeText(reporteGuardadoSeleccionado.content);
       toast.success('Reporte copiado al portapapeles');
+    } catch (error) {
+      console.error('Error copiando reporte del historial:', error);
+      toast.error('No se pudo copiar el reporte al portapapeles.');
     }
   }, [reporteGuardadoSeleccionado]);
 
   const manejarExportarWordHistorial = useCallback(async () => {
     if (!reporteGuardadoSeleccionado?.content) return;
-    const { exportReportToWord } = await import('@/lib/export-word');
-    const dateStr = format(new Date(reporteGuardadoSeleccionado.date), 'dd.MM.yyyy');
-    const filename = `Reporte de Cierre - ${dateStr}`;
-    await exportReportToWord(reporteGuardadoSeleccionado.content, filename);
-    toast.success('Reporte exportado a Word con éxito');
+    try {
+      const { exportReportToWord } = await import('@/lib/export-word');
+      const parsedDate = new Date(reporteGuardadoSeleccionado.date);
+      const dateStr = !isNaN(parsedDate.getTime()) ? format(parsedDate, 'dd.MM.yyyy') : 'sin-fecha';
+      const filename = `Reporte de Cierre - ${dateStr}`;
+      await exportReportToWord(reporteGuardadoSeleccionado.content, filename);
+      toast.success('Reporte exportado a Word con éxito');
+    } catch (error) {
+      console.error('Error exportando reporte del historial a Word:', error);
+      toast.error('No se pudo exportar el reporte a Word.');
+    }
   }, [reporteGuardadoSeleccionado]);
 
   return {

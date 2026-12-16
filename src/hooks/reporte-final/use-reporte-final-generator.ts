@@ -1,11 +1,11 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { generateId } from '@/lib/utils/id';
 import { findValueInform_data } from '@/lib/report-sorter';
 import { renderFinalReport } from '@/lib/template-parser';
 import { LEADER_ROLES } from '@/lib/constants/roles';
-import { calcularEstadisticasDia, calcularEstadisticasPeriodo } from '@/lib/estadisticas-utils';
+import { calcularEstadisticasPeriodo } from '@/lib/estadisticas-utils';
 import { formatStaffMemberForDisplay, getPeriodDurationHours } from '@/lib/formatters';
 import {
   resolveActiveGuardContext,
@@ -65,6 +65,15 @@ export function useReporteFinalGenerator({
   const [esDialogOpenResultado, setEsDialogOpenResultado] = useState(false);
   const [esDialogOpenConfirmarGuardar, setEsDialogOpenConfirmarGuardar] = useState(false);
   const [textoBotonCopiar, setTextoBotonCopiar] = useState('Copiar');
+  const [isFinalizing, setIsFinalizing] = useState(false);
+  const finalizingRef = useRef(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   const manejarGenerarReporte = useCallback(() => {
     if (reportesFinalizados.length === 0 && !estadisticasLocal.trim() && novedadesManuales.length === 0) {
@@ -282,27 +291,42 @@ export function useReporteFinalGenerator({
     isModuleDisabled
   ]);
 
-  const manejarCopiarAlPortapapeles = useCallback(() => {
-    navigator.clipboard.writeText(reporteGenerado);
-    setTextoBotonCopiar('Copiado');
-    setTimeout(() => setTextoBotonCopiar('Copiar'), 2000);
+  const manejarCopiarAlPortapapeles = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(reporteGenerado);
+      setTextoBotonCopiar('Copiado');
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setTextoBotonCopiar('Copiar'), 2000);
+    } catch (error) {
+      console.error('Error copiando reporte:', error);
+      toast.error('No se pudo copiar al portapapeles.');
+    }
   }, [reporteGenerado]);
 
   const manejarExportarWord = useCallback(async () => {
     if (!reporteGenerado) return;
-    const { exportReportToWord } = await import('@/lib/export-word');
-    const fechaParaNombre = parseGuardPeriodStartDate(settings.guard_period);
-    const filename = `Reporte de Cierre - ${format(fechaParaNombre, 'dd.MM.yyyy')}`;
-    await exportReportToWord(reporteGenerado, filename);
-    toast.success('Reporte exportado a Word con éxito');
-  }, [reporteGenerado, activeGuard, settings.guard_period]);
+    try {
+      const { exportReportToWord } = await import('@/lib/export-word');
+      const fechaParaNombre = parseGuardPeriodStartDate(settings.guard_period);
+      const fechaValida = !isNaN(fechaParaNombre.getTime()) ? fechaParaNombre : new Date();
+      const filename = `Reporte de Cierre - ${format(fechaValida, 'dd.MM.yyyy')}`;
+      await exportReportToWord(reporteGenerado, filename);
+      toast.success('Reporte exportado a Word con éxito');
+    } catch (error) {
+      console.error('Error exportando reporte a Word:', error);
+      toast.error('No se pudo exportar el reporte a Word.');
+    }
+  }, [reporteGenerado, settings.guard_period]);
 
   const manejarFinalizarYGuardar = async () => {
+    if (finalizingRef.current) return;
     if (!reporteGenerado || !activeGuard) {
       toast.error('No hay contenido de reporte o guardia activa para finalizar.');
       return;
     }
 
+    finalizingRef.current = true;
+    setIsFinalizing(true);
     try {
       const reportId = generateId();
       const now = new Date();
@@ -367,6 +391,9 @@ export function useReporteFinalGenerator({
     } catch (error) {
       console.error('Error al finalizar y guardar', error);
       toast.error('Error al finalizar la guardia.');
+    } finally {
+      finalizingRef.current = false;
+      setIsFinalizing(false);
     }
   };
 
@@ -377,6 +404,7 @@ export function useReporteFinalGenerator({
     esDialogOpenConfirmarGuardar,
     setEsDialogOpenConfirmarGuardar,
     textoBotonCopiar,
+    isFinalizing,
     manejarGenerarReporte,
     manejarCopiarAlPortapapeles,
     manejarExportarWord,

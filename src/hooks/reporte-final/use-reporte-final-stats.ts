@@ -26,19 +26,13 @@ export function useReporteFinalStats({
 }: UseReporteFinalStatsProps) {
   const [estadisticasLocal, setEstadisticasLocal] = useState('');
   const ultimaEstadisticaGuardada = useRef<string | undefined>(undefined);
-  const [puedeAutoGuardar, setPuedeAutoGuardar] = useState(false);
+  const hasHydratedRef = useRef(false);
 
-  // Security timer for initialization
+  // Sync from settings on initial load or external update
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setPuedeAutoGuardar(true);
-    }, 5000);
-    return () => clearTimeout(timer);
-  }, []);
-
-  // Sync from settings on initial load
-  useEffect(() => {
-    if (settingsLoaded && settings.final_report_statistics !== ultimaEstadisticaGuardada.current) {
+    if (!settingsLoaded) return;
+    hasHydratedRef.current = true;
+    if (settings.final_report_statistics !== ultimaEstadisticaGuardada.current) {
       setEstadisticasLocal(settings.final_report_statistics || '');
       ultimaEstadisticaGuardada.current = settings.final_report_statistics;
     }
@@ -46,12 +40,20 @@ export function useReporteFinalStats({
 
   const guardarEstadisticasDebounced = useMemo(
     () => debounce((value: string) => {
-      if (!puedeAutoGuardar) return;
-      saveSettings({ final_report_statistics: value });
+      if (!hasHydratedRef.current) return;
       ultimaEstadisticaGuardada.current = value;
+      void saveSettings({ final_report_statistics: value }).catch((err) => {
+        console.error('Error guardando estadísticas:', err);
+        toast.error('No se pudieron guardar los cambios en estadísticas.');
+      });
     }, 500),
-    [saveSettings, puedeAutoGuardar]
+    [saveSettings]
   );
+
+  const manejarCambiarEstadisticas = (value: string) => {
+    setEstadisticasLocal(value);
+    guardarEstadisticasDebounced(value);
+  };
 
   const manejarCalcularEstadisticas = () => {
     if (reportesFinalizados.length === 0) {
@@ -68,13 +70,17 @@ export function useReporteFinalStats({
       settings.guard_shift_duration
     );
     const formateado = formatearEstadisticasPeriodo(result);
-    
+
     if (formateado) {
       setEstadisticasLocal(formateado);
-      guardarEstadisticasDebounced(formateado);
+      ultimaEstadisticaGuardada.current = formateado;
+      void saveSettings({ final_report_statistics: formateado }).catch((err) => {
+        console.error('Error guardando estadísticas calculadas:', err);
+        toast.error('Se calcularon las estadísticas, pero no se pudieron guardar.');
+      });
       toast.success(
         result.isMultiDay
-          ? `Estadísticas calculadas y separadas por día (${result.durationHours} Horas).`
+          ? `Estadísticas calculadas y separadas por día (${result.durationHours} horas).`
           : 'Estadísticas calculadas correctamente.'
       );
     } else {
@@ -105,6 +111,7 @@ export function useReporteFinalStats({
   return {
     estadisticasLocal,
     setEstadisticasLocal,
+    manejarCambiarEstadisticas,
     guardarEstadisticasDebounced,
     manejarCalcularEstadisticas,
     periodoStats
