@@ -21,11 +21,18 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { parseTemplate } from '@/lib/template-parser';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { STATISTICS_SECTIONS } from '@/lib/constants/statistics';
+import { useFieldDefinitions } from '@/hooks/configuracion';
+import {
+  findVenezuelaState,
+  formatMunicipalityOption,
+  getMunicipalitiesForState,
+  isLongMunicipioField,
+  isMunicipiosField,
+} from '@/lib/constants/venezuela';
 import {
   BarChart3,
   Settings2,
@@ -174,7 +181,7 @@ const SearchableCategorySelector = React.memo(
               </Button>
             )}
           </div>
-          <ScrollArea className="h-[280px]">
+          <div className="max-h-[300px] overflow-y-auto overscroll-contain">
             <div className="p-1.5 space-y-2">
               {allowNone && (
                 <button
@@ -239,7 +246,7 @@ const SearchableCategorySelector = React.memo(
                 ))
               )}
             </div>
-          </ScrollArea>
+          </div>
         </PopoverContent>
       </Popover>
     );
@@ -313,7 +320,7 @@ const SearchableFieldSelector = React.memo(
               </Button>
             )}
           </div>
-          <ScrollArea className="max-h-[240px]">
+          <div className="max-h-[260px] overflow-y-auto overscroll-contain">
             <div className="p-1.5 space-y-0.5">
               {filteredFields.length === 0 ? (
                 <div className="py-5 text-center text-xs text-muted-foreground">
@@ -346,7 +353,7 @@ const SearchableFieldSelector = React.memo(
                 })
               )}
             </div>
-          </ScrollArea>
+          </div>
         </PopoverContent>
       </Popover>
     );
@@ -364,6 +371,7 @@ const RuleEditorCard = React.memo(
     onToggleExpand,
     availableFields,
     localConfig,
+    selectedState,
     isReadOnly,
     onUpdate,
     onDuplicate,
@@ -376,6 +384,7 @@ const RuleEditorCard = React.memo(
     onToggleExpand: (id: string) => void;
     availableFields: string[];
     localConfig: TemplateConfig;
+    selectedState: string;
     isReadOnly: boolean;
     onUpdate: (id: string, updatedFields: Partial<StatisticRule>) => void;
     onDuplicate: (id: string) => void;
@@ -394,9 +403,30 @@ const RuleEditorCard = React.memo(
       onRemove?: () => void
     ) => {
       const showValue = operatorNeedsValue(cond.operator);
-      const fieldConfig = cond.field_id ? localConfig.fields[cond.field_id] : undefined;
+      const baseFieldId = cond.field_id ? cond.field_id.replace(/\*$|\s*\(\d+\)$/, '') : '';
+      const fieldConfig = cond.field_id
+        ? localConfig.fields[cond.field_id] || localConfig.fields[baseFieldId]
+        : undefined;
       const isDropdown = fieldConfig?.type === 'dropdown';
-      const options = fieldConfig?.snippet_options || [];
+      const isMunicipios = isMunicipiosField(fieldConfig);
+      const dropdownOptions = fieldConfig?.snippet_options || [];
+      const municipioOptions = isMunicipios
+        ? (() => {
+            const useLong = isLongMunicipioField(fieldConfig);
+            const list = getMunicipalitiesForState(selectedState).map((m) => ({
+              id: m.id,
+              label: formatMunicipalityOption(m.name, useLong),
+            }));
+            if (cond.condition && !list.some((o) => o.label === cond.condition)) {
+              list.unshift({ id: '__current__', label: cond.condition });
+            }
+            return list;
+          })()
+        : [];
+      const selectOptions =
+        isDropdown && dropdownOptions.length > 0
+          ? dropdownOptions.map((opt) => ({ id: opt.id, label: opt.label || '' }))
+          : municipioOptions;
 
       return (
         <div className="flex flex-col sm:flex-row sm:items-center gap-2">
@@ -450,7 +480,7 @@ const RuleEditorCard = React.memo(
 
             {showValue && (
               <div className="sm:col-span-4">
-                {isDropdown && options.length > 0 ? (
+                {selectOptions.length > 0 ? (
                   <Select
                     value={cond.condition || ''}
                     onValueChange={(val) => onChange('condition', val)}
@@ -460,11 +490,13 @@ const RuleEditorCard = React.memo(
                       className="h-8 text-xs w-full bg-background rounded-lg"
                       disabled={isReadOnly}
                     >
-                      <SelectValue placeholder="Valor..." />
+                      <SelectValue
+                        placeholder={isMunicipios ? 'Selecciona municipio...' : 'Valor...'}
+                      />
                     </SelectTrigger>
-                    <SelectContent>
-                      {options.map((opt) => (
-                        <SelectItem key={opt.id} value={opt.label || ''} className="text-xs">
+                    <SelectContent className="max-h-72">
+                      {selectOptions.map((opt) => (
+                        <SelectItem key={opt.id} value={opt.label} className="text-xs">
                           {opt.label}
                         </SelectItem>
                       ))}
@@ -815,7 +847,8 @@ const RuleEditorCard = React.memo(
       prevProps.isExpanded === nextProps.isExpanded &&
       prevProps.isReadOnly === nextProps.isReadOnly &&
       prevProps.availableFields === nextProps.availableFields &&
-      prevProps.localConfig === nextProps.localConfig
+      prevProps.localConfig === nextProps.localConfig &&
+      prevProps.selectedState === nextProps.selectedState
     );
   }
 );
@@ -837,6 +870,7 @@ export function TemplateEditor({
   onOpenVisualCreator?: () => void;
 }) {
   const handleOpenBuilder = onOpenBuilder || onOpenVisualCreator;
+  const { definitions } = useFieldDefinitions();
 
   const [localTemplate, setLocalTemplate] = useState<Template>(() => {
     const rules = template.statistics_rules || [];
@@ -880,6 +914,7 @@ export function TemplateEditor({
     const {
       fieldNames,
       fieldTypes,
+      templateOptions,
       fieldModifiers,
       fieldWidths,
       requiredFields,
@@ -890,6 +925,7 @@ export function TemplateEditor({
 
     const parsedFields: Record<string, FieldConfig> = {};
     fieldNames.forEach((name) => {
+      const parsedOptions = templateOptions.get(name);
       parsedFields[name] = {
         label: name,
         type: fieldTypes.get(name) || 'text',
@@ -898,6 +934,7 @@ export function TemplateEditor({
         value: predefinedValues.get(name),
         modifiers: (fieldModifiers.get(name) || []) as TextModifier[],
         is_full_width: fieldWidths.get(name) || false,
+        ...(parsedOptions ? { snippet_options: parsedOptions } : {}),
       };
     });
 
@@ -1084,6 +1121,22 @@ export function TemplateEditor({
     }
     handleOpenBuilder();
   };
+
+  const selectedState = useMemo(() => {
+    const templateCandidates = [
+      localConfig.fields['Estado']?.value,
+      localConfig.fields['estado']?.value,
+      localConfig.fields['ZOEDAN']?.value,
+      definitions?.Estado?.value,
+      definitions?.ZOEDAN?.value,
+    ];
+    for (const candidate of templateCandidates) {
+      if (typeof candidate === 'string' && candidate.trim() && findVenezuelaState(candidate)) {
+        return candidate.trim();
+      }
+    }
+    return 'Anzoátegui';
+  }, [localConfig.fields, definitions]);
 
   const availableFields = useMemo(() => {
     const fields = Object.keys(localConfig.fields);
@@ -1488,6 +1541,7 @@ export function TemplateEditor({
                         onToggleExpand={handleToggleRuleExpand}
                         availableFields={availableFields}
                         localConfig={localConfig}
+                        selectedState={selectedState}
                         isReadOnly={isReadOnly}
                         onUpdate={handleUpdateRule}
                         onDuplicate={handleDuplicateRule}
