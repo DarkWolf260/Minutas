@@ -59,6 +59,7 @@ export default defineConfig(({ mode }) => {
     }),
     VitePWA({
       registerType: 'autoUpdate',
+      useCredentials: true,
       includeAssets: ['icons/icon-192x192.png', 'icons/icon-512x512.png', 'screenshots/desktop.png', 'screenshots/mobile.png'],
       manifestFilename: 'manifest.json',
       manifest: {

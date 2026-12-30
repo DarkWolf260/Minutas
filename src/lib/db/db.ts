@@ -8,7 +8,6 @@ import { getRxStorageDexie } from 'rxdb/plugins/storage-dexie';
 export { getRxStorageDexie };
 import { RxDBQueryBuilderPlugin } from 'rxdb/plugins/query-builder';
 import { RxDBMigrationSchemaPlugin } from 'rxdb/plugins/migration-schema';
-import { wrappedValidateAjvStorage } from 'rxdb/plugins/validate-ajv';
 
 const DB_NAME = 'minutas';
 
@@ -147,14 +146,19 @@ const getInternalState = (): RxDBInternalState => {
   return _global.__rxdb_singleton;
 };
 
-const getStorage = () => {
+const getStorage = async () => {
   const state = getInternalState();
   if (!state.storage) {
     // IMPORTANT: For ignoreDuplicate: true to work, we MUST use the exact same storage instance
     // on subsequent calls. Reference: https://rxdb.info/rx-database.html#ignoreduplicate
-    state.storage = wrappedValidateAjvStorage({
-      storage: getRxStorageDexie()
-    });
+    const baseStorage = getRxStorageDexie();
+    if (import.meta.env.DEV) {
+      // AJV compiles schemas via new Function(), which strict CSP (script-src 'self') blocks in production.
+      const { wrappedValidateAjvStorage } = await import('rxdb/plugins/validate-ajv');
+      state.storage = wrappedValidateAjvStorage({ storage: baseStorage });
+    } else {
+      state.storage = baseStorage;
+    }
   }
   return state.storage;
 };
@@ -350,7 +354,7 @@ const createDatabase = async (): Promise<MinutasDatabase> => {
 
     database = await createRxDatabase<MinutasDatabaseCollections>({
       name: name,
-      storage: getStorage(),
+      storage: await getStorage(),
       ignoreDuplicate: import.meta.env.DEV,
       multiInstance: canUseMultiInstance,
     });
