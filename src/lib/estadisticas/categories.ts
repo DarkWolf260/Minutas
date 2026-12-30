@@ -1,4 +1,7 @@
 import type { Report, Template, TemplateConfig, Address } from '@/lib/types';
+import { getReportStatisticsOverride } from '@/lib/reports/archive';
+import { getReportTemplateSnapshot, snapshotToTemplate } from '@/lib/reports/template-snapshot';
+import { buildTemplateConfigFromContent } from '@/lib/template/build-config';
 import { normalizarParaComp, normalizarCategoria, resolverClavesInterpolacion, buscarValores } from './utils';
 import { evaluarCondicion } from './evaluator';
 import { resolverCategoriaTraslado } from './transfer-type-resolver';
@@ -96,16 +99,35 @@ function findPointsWithTypes(
 }
 
 /**
- * Resuelve las categorías estadísticas para un reporte basándose en las reglas de su plantilla.
+ * Resuelve las categorías estadísticas para un reporte.
+ * Si el reporte posee una corrección manual (_statistics_override), utiliza esas categorías;
+ * de lo contrario, las calcula automáticamente según las reglas de su plantilla.
  */
 export function obtenerCategoriasReporte(
   report: Report,
   template?: Template,
   config?: TemplateConfig,
   predefinedValues: Record<string, string> = {},
-  addresses: Address[] = []
+  addresses: Address[] = [],
+  options?: { ignoreOverride?: boolean }
 ): string[] {
-  if (!template) return [];
+  if (!options?.ignoreOverride) {
+    const manualOverride = getReportStatisticsOverride(report);
+    if (manualOverride !== null) {
+      return manualOverride.map((cat) => normalizarCategoria(cat)).filter(Boolean);
+    }
+  }
+
+  let resolvedTemplate = template;
+  let resolvedConfig = config;
+  if (!resolvedTemplate) {
+    const snapshot = getReportTemplateSnapshot(report);
+    if (!snapshot) return [];
+    resolvedTemplate = snapshotToTemplate(snapshot, report.workspace_id);
+    resolvedConfig = resolvedConfig || buildTemplateConfigFromContent(snapshot.content);
+  }
+  template = resolvedTemplate;
+  config = resolvedConfig;
 
   // Extract meta-options if stored in statistics_rules
   const rules = template.statistics_rules || [];

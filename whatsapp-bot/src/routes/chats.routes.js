@@ -50,22 +50,32 @@ router.get('/:chatId/messages', async (req, res) => {
 
 router.get('/:chatId/avatar.jpg', async (req, res) => {
   const { chatId } = req.params;
-  const decodedId = decodeURIComponent(chatId);
+  let decodedId;
+  try {
+    decodedId = decodeURIComponent(chatId);
+  } catch {
+    return res.status(400).send('Invalid chatId');
+  }
 
   const { status, contentType, data } = await getChatAvatarBinary(decodedId);
   if (status === 404) {
-    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('Cache-Control', 'private, max-age=300');
     return res.status(404).send('Avatar not found');
   }
-  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.setHeader('Cache-Control', 'private, max-age=300');
   res.setHeader('Content-Type', contentType || 'image/jpeg');
   return res.send(data);
 });
 
 router.get('/:chatId/avatar', async (req, res) => {
-  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.setHeader('Cache-Control', 'private, max-age=300');
   const { chatId } = req.params;
-  const decodedId = decodeURIComponent(chatId);
+  let decodedId;
+  try {
+    decodedId = decodeURIComponent(chatId);
+  } catch {
+    return res.status(400).json({ avatarUrl: null });
+  }
 
   try {
     const picUrl = await resolveChatAvatarUrl(decodedId);

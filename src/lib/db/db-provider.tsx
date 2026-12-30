@@ -1,11 +1,20 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { MinutasDatabase, getDatabase, closeDatabase, removeRxDatabase, getRxStorageDexie } from './db';
+import { toast } from 'sonner';
+import { MinutasDatabase, getDatabase, closeDatabase } from './db';
 import { startWorkspaceReplication, triggerCloudSync } from './replication';
+import { OfflinePhotosDB } from '../offline-photos';
+import { clearActivityImageUrlCache } from '../storage-photos';
 import { logger } from '../logger';
 import { DatabaseContext } from './db-context';
+import {
+  DEFAULT_LOCAL_WORKSPACE,
+  getVisibleWorkspaces,
+  isWorkspaceSwitchAllowed,
+  resolveAssignedCloudWorkspace,
+} from './workspace-access';
 import { cn } from '@/lib/utils';
 
 import { LoadingScreen } from '@/components/common/loading-screen';
@@ -20,119 +29,225 @@ interface DatabaseProviderProps {
 
 const STORAGE_KEY_ACTIVE = 'active-workspace';
 const STORAGE_KEY_LIST = 'workspaces-list';
-const DEFAULT_WORKSPACE = 'minutasdb';
+const STORAGE_KEY_CLOUD_IDS = 'cloud-workspaces-ids';
+const DEFAULT_WORKSPACE = DEFAULT_LOCAL_WORKSPACE;
 
-function wipeWorkspaceLocalData(workspaceId: string): Promise<void> {
+function readSavedCloudIds(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_CLOUD_IDS);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+async function purgeWorkspaceFromIndexedDB(dbName: string, workspaceId: string): Promise<void> {
   return new Promise((resolve) => {
     try {
-      const request = indexedDB.open('minutas');
+      const request = indexedDB.open(dbName);
 
-      request.onerror = (event) => {
-        logger.error(`Error opening IndexedDB to wipe workspace ${workspaceId}:`, event);
-        resolve();
-      };
+      request.onerror = () => resolve();
 
       request.onsuccess = (event: any) => {
-        const db = event.target.result;
-        
-        if (db.objectStoreNames.length === 0) {
-          db.close();
+        const idb = event.target.result as IDBDatabase;
+        if (idb.objectStoreNames.length === 0) {
+          idb.close();
           resolve();
           return;
         }
 
-        const transaction = db.transaction(db.objectStoreNames, 'readwrite');
+        const storeNames = Array.from(idb.objectStoreNames);
+        const transaction = idb.transaction(storeNames, 'readwrite');
 
-        transaction.onerror = (tEvent: any) => {
-          logger.error(`IndexedDB transaction error for workspace ${workspaceId}:`, tEvent);
+        transaction.onerror = () => {
+          idb.close();
           resolve();
         };
 
         transaction.oncomplete = () => {
-          logger.info(`Successfully physically purged IndexedDB records for workspace: ${workspaceId}`);
-          db.close();
+          idb.close();
           resolve();
         };
 
-        Array.from(db.objectStoreNames).forEach((storeName: any) => {
+        storeNames.forEach((storeName) => {
           const store = transaction.objectStore(storeName);
-          
           const cursorRequest = store.openCursor();
           cursorRequest.onsuccess = (cEvent: any) => {
-            const cursor = cEvent.target.result;
-            if (cursor) {
-              const doc = cursor.value;
-              if (doc && doc.workspace_id === workspaceId) {
-                cursor.delete();
-              }
-              cursor.continue();
+            const cursor = cEvent.target.result as IDBCursorWithValue | null;
+            if (!cursor) return;
+            const doc = cursor.value;
+            const docWs = doc?.workspace_id ?? doc?.data?.workspace_id;
+            const keyStr = typeof cursor.key === 'string' ? cursor.key : '';
+            if (docWs === workspaceId || (keyStr && keyStr.includes(`-${workspaceId}`))) {
+              cursor.delete();
             }
+            cursor.continue();
           };
         });
       };
-    } catch (err) {
-      logger.error(`Failed to physically wipe IndexedDB cache for workspace ${workspaceId}:`, err);
+    } catch {
       resolve();
     }
   });
 }
 
+export async function wipeWorkspaceLocalData(workspaceId: string): Promise<void> {
+  if (typeof window === 'undefined' || !window.indexedDB) return;
+  try {
+    const targetDbNames = new Set<string>(['minutas']);
+    if (typeof window.indexedDB.databases === 'function') {
+      const dbs = await window.indexedDB.databases();
+      for (const info of dbs) {
+        if (info.name && (info.name === 'minutas' || info.name.startsWith('rxdb-dexie-minutas'))) {
+          targetDbNames.add(info.name);
+        }
+      }
+    } else {
+      // Fallback for browsers without indexedDB.databases() (e.g. older Firefox)
+      const known = [
+        'rxdb-dexie-minutas--0--personnel',
+        'rxdb-dexie-minutas--4--reports',
+        'rxdb-dexie-minutas--4--templates',
+        'rxdb-dexie-minutas--0--lookups',
+        'rxdb-dexie-minutas--0--configs',
+        'rxdb-dexie-minutas--0--history',
+        'rxdb-dexie-minutas--0--notifications',
+      ];
+      known.forEach((name) => targetDbNames.add(name));
+    }
+
+    await Promise.all(
+      Array.from(targetDbNames).map((name) => purgeWorkspaceFromIndexedDB(name, workspaceId))
+    );
+    logger.info(`Purged local IndexedDB records for workspace: ${workspaceId}`, {
+      databases: targetDbNames.size,
+    });
+  } catch (err) {
+    logger.error(`Failed to wipe IndexedDB cache for workspace ${workspaceId}:`, err);
+  }
+}
+
 export function DatabaseProvider({ children, setupMode = false }: DatabaseProviderProps) {
   const [db, setDb] = useState<MinutasDatabase | null>(null);
-  const [currentWorkspace, setCurrentWorkspace] = useState<string>(DEFAULT_WORKSPACE);
+  const [currentWorkspace, setCurrentWorkspace] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem(STORAGE_KEY_ACTIVE) || DEFAULT_WORKSPACE;
+    }
+    return DEFAULT_WORKSPACE;
+  });
   const [workspaces, setWorkspaces] = useState<string[]>([DEFAULT_WORKSPACE]);
   const [cloudWorkspaces, setCloudWorkspaces] = useState<any[]>([]);
+  const [cloudWorkspacesLoaded, setCloudWorkspacesLoaded] = useState(false);
+  const [cachedCloudIds, setCachedCloudIds] = useState<string[]>(() => readSavedCloudIds());
   const [error, setError] = useState<Error | null>(null);
   const [isSwitching, setIsSwitching] = useState(false);
   const replicationRef = React.useRef<any>(null);
 
-  const { user, isAuthenticated, loading } = useAuth();
+  const { user, isAuthenticated, loading, isSessionTimedOut, lastAuthEvent } = useAuth();
   const { fetchCloudWorkspaces } = useCloudWorkspaces();
-  
-  const isCloud = cloudWorkspaces.some(ws => ws.id === currentWorkspace);
 
-  // Load initial workspace list and active choice
+  const allowedCloudIds = useMemo(() => {
+    if (cloudWorkspaces.length > 0) {
+      return cloudWorkspaces.map((ws) => ws.id);
+    }
+    if (isAuthenticated && cachedCloudIds.length > 0) {
+      return cachedCloudIds;
+    }
+    return [];
+  }, [cloudWorkspaces, isAuthenticated, cachedCloudIds]);
+
+  const isCloud = allowedCloudIds.includes(currentWorkspace);
+
+  const visibleWorkspaces = useMemo(
+    () => getVisibleWorkspaces(isAuthenticated, workspaces, allowedCloudIds),
+    [isAuthenticated, workspaces, allowedCloudIds]
+  );
+
+  // Load initial local workspace list
   useEffect(() => {
-    const savedActive = localStorage.getItem(STORAGE_KEY_ACTIVE);
     const savedList = localStorage.getItem(STORAGE_KEY_LIST);
-    
-    if (savedActive) setCurrentWorkspace(savedActive);
     if (savedList) {
       try {
         const localList = JSON.parse(savedList);
-        setWorkspaces(localList);
+        if (Array.isArray(localList) && localList.length > 0) {
+          setWorkspaces(localList);
+        }
       } catch (e) {
         console.error('Failed to parse workspaces list', e);
       }
     }
   }, []);
 
-  // Fetch and sync cloud workspaces
+  // Fetch assigned cloud workspaces and immediately enter the user's assigned workspace
   useEffect(() => {
+    let cancelled = false;
+
     async function syncCloud() {
+      if (loading) return;
+
       if (!isAuthenticated || !user) {
         setCloudWorkspaces([]);
+        setCloudWorkspacesLoaded(false);
         return;
       }
-      
+
+      setCloudWorkspacesLoaded(false);
+
       const cloudList = await fetchCloudWorkspaces();
-      setCloudWorkspaces(cloudList);
-      
-      // Add cloud IDs to the overall list if not present
-      const cloudIds = cloudList.map(ws => ws.id);
-      
-      // Persist cloud workspace IDs for session expiration offline cleanup
-      localStorage.setItem('cloud-workspaces-ids', JSON.stringify(cloudIds));
-      
-      setWorkspaces(prev => {
-        const combined = Array.from(new Set([...prev, ...cloudIds]));
-        localStorage.setItem(STORAGE_KEY_LIST, JSON.stringify(combined));
-        return combined;
-      });
+      if (cancelled) return;
+
+      if (cloudList.length > 0) {
+        setCloudWorkspaces(cloudList);
+        const cloudIds = cloudList.map((ws) => ws.id);
+        setCachedCloudIds(cloudIds);
+        localStorage.setItem(STORAGE_KEY_CLOUD_IDS, JSON.stringify(cloudIds));
+
+        const savedActive = localStorage.getItem(STORAGE_KEY_ACTIVE) || currentWorkspace;
+        const assignedTarget = resolveAssignedCloudWorkspace(savedActive, cloudIds);
+        if (assignedTarget) {
+          setCurrentWorkspace(assignedTarget);
+          localStorage.setItem(STORAGE_KEY_ACTIVE, assignedTarget);
+        }
+      } else {
+        // Offline reload fallback: keep cached assigned cloud workspace if still authenticated
+        const savedCloudIds = readSavedCloudIds();
+        if (savedCloudIds.length > 0 && !navigator.onLine) {
+          setCachedCloudIds(savedCloudIds);
+          const savedActive = localStorage.getItem(STORAGE_KEY_ACTIVE) || currentWorkspace;
+          const assignedTarget = resolveAssignedCloudWorkspace(savedActive, savedCloudIds);
+          if (assignedTarget) {
+            setCurrentWorkspace(assignedTarget);
+            localStorage.setItem(STORAGE_KEY_ACTIVE, assignedTarget);
+          }
+        } else {
+          setCloudWorkspaces([]);
+          setCachedCloudIds([]);
+          localStorage.removeItem(STORAGE_KEY_CLOUD_IDS);
+        }
+      }
+
+      setCloudWorkspacesLoaded(true);
     }
-    
+
     syncCloud();
-  }, [isAuthenticated, user, fetchCloudWorkspaces]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, user?.id, loading, fetchCloudWorkspaces]);
+
+  // Safety guard: while authenticated with assigned cloud workspaces, never stay in an offline workspace
+  useEffect(() => {
+    if (!isAuthenticated || allowedCloudIds.length === 0) return;
+    const assigned = resolveAssignedCloudWorkspace(currentWorkspace, allowedCloudIds);
+    if (assigned && assigned !== currentWorkspace) {
+      setCurrentWorkspace(assigned);
+      localStorage.setItem(STORAGE_KEY_ACTIVE, assigned);
+    }
+  }, [isAuthenticated, allowedCloudIds, currentWorkspace]);
 
   // Keep track of the last known cloud workspaces
   const cloudWorkspacesRef = React.useRef<any[]>([]);
@@ -145,6 +260,8 @@ export function DatabaseProvider({ children, setupMode = false }: DatabaseProvid
   // Clean up only cloud workspaces from IndexedDB when logging out, keeping offline workspaces completely intact
   useEffect(() => {
     if (loading) return; // Wait until authentication state is loaded to prevent false positive wipes on app start
+    // Do NOT wipe cloud workspaces on offline/slow boot session timeouts
+    if (isSessionTimedOut && lastAuthEvent !== 'SIGNED_OUT') return;
     if (!isAuthenticated) {
       // Retrieve cloud workspaces from both memory Ref and localStorage (handles expired sessions on app load)
       let cloudIds: string[] = [];
@@ -165,18 +282,57 @@ export function DatabaseProvider({ children, setupMode = false }: DatabaseProvid
 
       if (cloudIds.length === 0) return;
 
-      logger.info('Authentication state is inactive. Wiping cloud workspaces data locally to prevent sync ghosting...');
+      logger.info('Authentication state is inactive. Wiping cloud workspaces data locally to prevent data exposure...');
       
       const wipeAll = async () => {
+        // 1. Cancel any active replication BEFORE wiping so local deletes never push to Supabase
+        if (replicationRef.current) {
+          try {
+            await replicationRef.current.cancel();
+          } catch {
+            // ignore
+          }
+          replicationRef.current = null;
+        }
+
+        // 2. Close active RxDB instance so in-memory caches and locks release cleanly
+        try {
+          await closeDatabase();
+        } catch {
+          // ignore
+        }
+
+        // 3. Physically purge cloud workspace docs across all rxdb-dexie-minutas* stores
         for (const workspaceId of cloudIds) {
           await wipeWorkspaceLocalData(workspaceId);
         }
-        logger.info('Successfully cleared all local cloud workspace data from PC.');
+
+        // 4. Clear cached offline photo blobs, signed URL cache and Cache API image cache
+        clearActivityImageUrlCache();
+        await OfflinePhotosDB.clearAll();
+        if (typeof window !== 'undefined' && 'caches' in window) {
+          try {
+            await window.caches.delete('supabase-storage-cache');
+          } catch {
+            // ignore
+          }
+        }
+
+        // 5. Reopen a clean RxDB instance for offline mode
+        try {
+          const freshDb = await getDatabase();
+          setDb(freshDb);
+        } catch (reopenErr) {
+          logger.error('Failed to reopen RxDB after cloud logout wipe:', reopenErr);
+        }
+
+        logger.info('Successfully cleared all local cloud workspace data and media caches from PC.');
         cloudWorkspacesRef.current = [];
-        localStorage.removeItem('cloud-workspaces-ids');
+        setCachedCloudIds([]);
+        localStorage.removeItem(STORAGE_KEY_CLOUD_IDS);
       };
       
-      wipeAll();
+      void wipeAll();
 
       // Switch workspace if the current one was cloud-based
       if (cloudIds.includes(currentWorkspace)) {
@@ -194,7 +350,7 @@ export function DatabaseProvider({ children, setupMode = false }: DatabaseProvid
         return filtered;
       });
     }
-  }, [isAuthenticated, currentWorkspace]);
+  }, [isAuthenticated, currentWorkspace, loading, isSessionTimedOut, lastAuthEvent]);
 
   useEffect(() => {
     let mounted = true;
@@ -285,31 +441,41 @@ export function DatabaseProvider({ children, setupMode = false }: DatabaseProvid
 
   const switchWorkspace = async (name: string) => {
     if (name === currentWorkspace) return;
-    
+
+    if (!isWorkspaceSwitchAllowed(name, isAuthenticated, allowedCloudIds)) {
+      logger.warn(`Blocked switch to unauthorized/offline workspace "${name}" while authenticated.`);
+      toast.error('Cierra sesión si deseas acceder al área local (offline).');
+      return;
+    }
+
     setIsSwitching(true);
-    
+
     // Aesthetic delay for the transition
     await new Promise(resolve => setTimeout(resolve, 600));
-    
+
     setCurrentWorkspace(name);
     localStorage.setItem(STORAGE_KEY_ACTIVE, name);
-    
-    // Ensure name is in list
-    if (!workspaces.includes(name)) {
+
+    // Ensure local workspaces list only tracks offline workspaces
+    if (!isAuthenticated && !workspaces.includes(name)) {
       const newList = [...workspaces, name];
       setWorkspaces(newList);
       localStorage.setItem(STORAGE_KEY_LIST, JSON.stringify(newList));
     }
-    
+
     // Keep overlay a bit longer to hide re-rendering
     await new Promise(resolve => setTimeout(resolve, 400));
     setIsSwitching(false);
   };
 
   const createWorkspace = async (name: string) => {
+    if (isAuthenticated) {
+      toast.error('Cierra sesión para crear un área de trabajo local (offline).');
+      return;
+    }
     const sanitized = name.trim().toLowerCase().replace(/[^a-z0-9]/g, '-');
     if (!sanitized || workspaces.includes(sanitized)) return;
-    
+
     const newList = [...workspaces, sanitized];
     setWorkspaces(newList);
     localStorage.setItem(STORAGE_KEY_LIST, JSON.stringify(newList));
@@ -387,6 +553,10 @@ export function DatabaseProvider({ children, setupMode = false }: DatabaseProvid
 
   const importWorkspace = async (file: File) => {
     if (!db) return;
+    if (isAuthenticated) {
+      toast.error('Cierra sesión para importar un área de trabajo local (offline).');
+      return;
+    }
     setIsSwitching(true);
     try {
       const text = await file.text();
@@ -497,7 +667,7 @@ export function DatabaseProvider({ children, setupMode = false }: DatabaseProvid
         <div className="p-8 max-w-md bg-card border border-destructive/30 rounded-2xl text-center shadow-2xl overflow-hidden relative group">
           <div className="absolute top-0 left-0 w-full h-1 bg-destructive/50" />
           
-          <div className="w-16 h-16 bg-destructive/10 rounded-full flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-transform duration-500">
+          <div className="w-16 h-16 bg-destructive/10 rounded-full flex items-center justify-center mx-auto mb-6 transition-transform duration-500">
             <svg className="w-8 h-8 text-destructive" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
             </svg>
@@ -535,12 +705,12 @@ export function DatabaseProvider({ children, setupMode = false }: DatabaseProvid
               variant="outline"
               size="lg"
               onClick={handleHardReset} 
-              className="w-full border-destructive/20 text-destructive hover:bg-destructive/10 hover:border-destructive/30 transition-all duration-300"
+              className="w-full border-destructive/20 text-destructive hover:bg-destructive/10 hover:border-destructive/30 transition-colors duration-300"
             >
               Limpiar Todo (Hard Reset)
             </Button>
             
-            <p className="text-[10px] text-muted-foreground mt-4 uppercase tracking-widest opacity-50">
+            <p className="text-[10px] text-muted-foreground mt-4 uppercase opacity-50">
               Usa el "Hard Reset" solo si el reintento no funciona.
             </p>
           </div>
@@ -549,15 +719,29 @@ export function DatabaseProvider({ children, setupMode = false }: DatabaseProvid
     );
   }
 
-  if (!db && !setupMode) {
-    return <LoadingScreen message={`Iniciando área de trabajo: ${currentWorkspace}...`} />;
+  const isResolvingAssignedWorkspace =
+    !setupMode &&
+    isAuthenticated &&
+    !cloudWorkspacesLoaded &&
+    currentWorkspace === DEFAULT_WORKSPACE;
+
+  if ((!db && !setupMode) || isResolvingAssignedWorkspace) {
+    return (
+      <LoadingScreen
+        message={
+          isResolvingAssignedWorkspace
+            ? 'Ingresando a tu área de trabajo asignada...'
+            : `Iniciando área de trabajo: ${currentWorkspace}...`
+        }
+      />
+    );
   }
 
   return (
     <DatabaseContext.Provider value={{ 
       db, 
       currentWorkspace, 
-      workspaces, 
+      workspaces: visibleWorkspaces, 
       cloudWorkspaces,
       isCloud,
       switchWorkspace, 

@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useDatabase, useWorkspaceManager } from '@/lib/db/db-context';
-import { DbKeys } from '@/lib/repositories/keys';
 import { logger } from '@/lib/logger';
 import { OfflinePhotosDB } from '@/lib/offline-photos';
+import { resolveActivityImageUrl, extractActivityImagePath } from '@/lib/storage-photos';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { safeBotFetch } from '../services/safe-fetch';
 
@@ -12,7 +12,8 @@ import type {
   QuotedWhatsAppMessage,
   WhatsAppMessage,
   WhatsAppStatus,
-  BotState
+  BotState,
+  NativeScheduledMessage
 } from '../types';
 
 let globalIsOffline = false;
@@ -169,7 +170,13 @@ async function convertPhotoToBase64(photoId: string, url: string, localBlobId?: 
     }
   }
 
-  // 3. Keep http public URLs as is so the bot can download them
+  // 3. Resolve private Supabase Storage URIs/URLs into short-lived signed HTTPS URLs for the bot
+  if (url && extractActivityImagePath(url)) {
+    const signedUrl = await resolveActivityImageUrl(url, 900);
+    if (signedUrl) return signedUrl;
+  }
+
+  // 4. Keep http public URLs as is so the bot can download them
   return url;
 }
 
@@ -337,13 +344,32 @@ export function useWhatsAppBot(customUrl?: string) {
       if (data.isAvailable === false || data.offline === true) {
         throw new Error('Bot offline');
       }
-      const isMatch = data.isWorkspaceMatch !== false;
+      let isMatch = data.isWorkspaceMatch !== false;
 
       // Success! Reset backoff variables
       globalIsOffline = false;
       lastCheckTime = Date.now();
       consecutiveFailures = 0;
       currentPollingInterval = data.isReady ? 5000 : 1500;
+
+      // Si el bot local quedó enlazado al área por defecto "minutasdb" (p. ej. antes de iniciar sesión)
+      // o el usuario volvió a "minutasdb" tras cerrar sesión, reasignarlo automáticamente sin requerir reinicio.
+      if (!isMatch && currentWorkspace && (data.activeWorkspace === 'minutasdb' || currentWorkspace === 'minutasdb')) {
+        try {
+          const claimRes = await safeBotFetch(`${apiUrl}/api/whatsapp/workspace`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ workspace: currentWorkspace }),
+          });
+          if (claimRes.ok) {
+            data.activeWorkspace = currentWorkspace;
+            data.isWorkspaceMatch = true;
+            isMatch = true;
+          }
+        } catch {
+          // Mantener flujo normal de mismatch si falla la reasignación
+        }
+      }
 
       // Si el bot local está activo pero asignado a otra área de trabajo
       if (!isMatch) {
@@ -376,13 +402,17 @@ export function useWhatsAppBot(customUrl?: string) {
         chats: data.isReady ? botState.chats : []
       });
 
-      // Report active status to the database (heartbeat)
+      // Report active status to the database (heartbeat), deduplicated to avoid configs replication storms
       if (db && currentWorkspace && isCloud) {
         const statusId = `whatsapp_bot_status:${currentWorkspace}`;
         const chatsId = `whatsapp_chats:${currentWorkspace}`;
-        const shouldWrite = force || isReadyChanged || Boolean(data.needsAuth) || (data.isReady && Date.now() - lastHeartbeatTime > 25000);
+        const signature = `${data.isReady}|${Boolean(data.needsAuth)}|${data.qr || ''}|${data.statusMessage || ''}`;
+        const signatureChanged = (botState as any)._lastPublishedSignature !== signature;
+        const heartbeatDue = data.isReady && Date.now() - lastHeartbeatTime > 30000;
+        const shouldWrite = force || isReadyChanged || signatureChanged || heartbeatDue;
         
         if (shouldWrite) {
+          (botState as any)._lastPublishedSignature = signature;
           if (data.isReady) {
             lastHeartbeatTime = Date.now();
           }
@@ -400,7 +430,7 @@ export function useWhatsAppBot(customUrl?: string) {
           }).catch(err => logger.error('Error writing bot heartbeat:', err));
 
           // Si el bot local ya NO está listo, limpiar los chats en la base de datos INMEDIATAMENTE
-          if (!data.isReady) {
+          if (!data.isReady && (isReadyChanged || force)) {
             db.configs.upsert({
               id: chatsId,
               workspace_id: currentWorkspace,
@@ -530,7 +560,7 @@ export function useWhatsAppBot(customUrl?: string) {
           // If we are a remote client, load from the database
           try {
             const chatsId = `whatsapp_chats:${currentWorkspace}`;
-            let doc = await db.configs.findOne(chatsId).exec();
+            const doc = await db.configs.findOne(chatsId).exec();
 
             // Si aún no ha replicado en RxDB local, consultar directamente a Supabase
             if (!doc && isSupabaseConfigured) {
@@ -592,6 +622,9 @@ export function useWhatsAppBot(customUrl?: string) {
   }, [apiUrl, state.isAvailable, state.isWorkspaceMatch, state.status.isReady, isCloud, db, currentWorkspace]);
 
   const sendMessage = useCallback(async (chatId: string, message: string, media?: { id?: string; local_blob_id?: string; url: string; name?: string; description?: string }[]) => {
+    if (!botState.isAvailable && botState.isCloudActive) {
+      throw new Error('El envío directo requiere usar la PC donde corre el bot local de WhatsApp.');
+    }
     try {
       // Convert any local blob: URLs to base64 before sending to the bot
       const processedMedia = media
@@ -629,43 +662,107 @@ export function useWhatsAppBot(customUrl?: string) {
       
       return await response.json();
     } catch (error) {
-      // FALLBACK: Si falla el envío directo pero estamos en la nube,
-      // lo programamos para "ya mismo" (dentro de la base de datos).
-      if (isCloud && db && currentWorkspace) {
-        logger.info('Direct send failed/unreachable. Scheduling immediately via Cloud fallback...');
-        const id = DbKeys.scheduledMessage(currentWorkspace, crypto.randomUUID());
-        
-        // Ensure processedMedia is prepared (in case conversion failed, or wasn't run)
-        const finalMedia = media
-          ? await Promise.all(
-              media.map(async (item) => {
-                try {
-                  const base64Url = await convertPhotoToBase64(item.id || '', item.url, item.local_blob_id);
-                  return { ...item, url: base64Url };
-                } catch (err) {
-                  return item;
-                }
-              })
-            )
-          : [];
-
-        await db.scheduled_messages.upsert({
-          id,
-          workspace_id: currentWorkspace,
-          chatId,
-          message,
-          title: 'Envío Instantáneo (Nube)',
-          scheduledTime: new Date().toISOString(),
-          status: 'pending',
-          media: finalMedia,
-        });
-        return { success: true, viaCloud: true };
-      }
-      
       console.error('Error in sendMessage:', error);
       throw error;
     }
-  }, [localUrl, isCloud, db, currentWorkspace]);
+  }, [apiUrl, currentWorkspace]);
+
+  const scheduleMessage = useCallback(async (
+    chatId: string,
+    message: string,
+    scheduledTime: Date,
+    media?: { id?: string; local_blob_id?: string; url: string; name?: string; description?: string }[]
+  ) => {
+    if (!botState.isAvailable && botState.isCloudActive) {
+      throw new Error('La programación de mensajes requiere usar la PC donde corre el bot local de WhatsApp.');
+    }
+    const processedMedia = media
+      ? await Promise.all(
+          media.map(async (item) => {
+            try {
+              const base64Url = await convertPhotoToBase64(item.id || '', item.url, item.local_blob_id);
+              return { ...item, url: base64Url };
+            } catch {
+              return item;
+            }
+          })
+        )
+      : undefined;
+
+    const response = await safeBotFetch(`${apiUrl}/api/whatsapp/schedule`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(currentWorkspace ? { 'x-workspace-id': currentWorkspace } : {})
+      },
+      body: JSON.stringify({
+        chatId,
+        message,
+        media: processedMedia,
+        scheduledTime: scheduledTime.toISOString(),
+        workspaceId: currentWorkspace
+      })
+    });
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.error || 'No se pudo programar el mensaje en WhatsApp');
+    }
+    return data as {
+      success: boolean;
+      messageIds?: string[];
+      scheduledTimestampS: number;
+      scheduledTime: string;
+      mediaScheduledCount?: number;
+      mediaSkipped?: boolean;
+    };
+  }, [apiUrl, currentWorkspace]);
+
+  const getScheduledMessages = useCallback(async (chatId?: string): Promise<NativeScheduledMessage[]> => {
+    const params = new URLSearchParams();
+    if (chatId) params.set('chatId', chatId);
+    if (currentWorkspace) params.set('workspace', currentWorkspace);
+    const qs = params.toString() ? `?${params.toString()}` : '';
+
+    const response = await safeBotFetch(`${apiUrl}/api/whatsapp/scheduled${qs}`, {
+      method: 'GET',
+      cache: 'no-store',
+      headers: {
+        ...(currentWorkspace ? { 'x-workspace-id': currentWorkspace } : {})
+      }
+    });
+
+    if (!response.ok) {
+      const errData = await response.json().catch(() => ({}));
+      throw new Error(errData.error || 'No se pudieron consultar los mensajes programados');
+    }
+
+    const data = await response.json();
+    return Array.isArray(data) ? data : [];
+  }, [apiUrl, currentWorkspace]);
+
+  const cancelScheduledMessage = useCallback(async (chatId: string, messageId: string): Promise<void> => {
+    const params = new URLSearchParams();
+    if (chatId) params.set('chatId', chatId);
+    if (currentWorkspace) params.set('workspace', currentWorkspace);
+    const qs = params.toString() ? `?${params.toString()}` : '';
+
+    const response = await safeBotFetch(
+      `${apiUrl}/api/whatsapp/schedule/${encodeURIComponent(messageId)}${qs}`,
+      {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(currentWorkspace ? { 'x-workspace-id': currentWorkspace } : {})
+        }
+      }
+    );
+
+    if (!response.ok) {
+      const errData = await response.json().catch(() => ({}));
+      throw new Error(errData.error || 'No se pudo cancelar el mensaje programado');
+    }
+  }, [apiUrl, currentWorkspace]);
 
   // Polling for status with dynamic interval
   useEffect(() => {
@@ -722,7 +819,7 @@ export function useWhatsAppBot(customUrl?: string) {
             updateBotState({ 
               isCloudActive: active,
               conflictBotUrl: null,
-              ...(!botState.isAvailable && isCloud ? {
+              ...(!botState.isAvailable && botState.isWorkspaceMatch && isCloud ? {
                 status: {
                   isReady: active,
                   needsAuth,
@@ -749,7 +846,7 @@ export function useWhatsAppBot(customUrl?: string) {
         updateBotState({ 
           isCloudActive: active,
           conflictBotUrl: null,
-          ...(!botState.isAvailable && isCloud ? {
+          ...(!botState.isAvailable && botState.isWorkspaceMatch && isCloud ? {
             status: {
               isReady: active,
               needsAuth,
@@ -783,7 +880,7 @@ export function useWhatsAppBot(customUrl?: string) {
         updateBotState({ 
           isCloudActive: active,
           conflictBotUrl: null,
-          ...(!botState.isAvailable && isCloud ? {
+          ...(!botState.isAvailable && botState.isWorkspaceMatch && isCloud ? {
             status: {
               isReady: active,
               needsAuth,
@@ -850,8 +947,8 @@ export function useWhatsAppBot(customUrl?: string) {
 
       logger.info(`[WhatsApp] Cambio de área de trabajo: de "${prev}" a "${currentWorkspace}"`);
 
-      // Si este cliente tenía el bot local activo:
-      if (botState.isAvailable) {
+      // Si este cliente tenía el bot local activo o enlazado al área anterior:
+      if (botState.isAvailable || botState.activeWorkspace === prev) {
         // 1. Limpiar heartbeat y chats del área de trabajo anterior en DB
         if (db && isCloud) {
           const oldStatusId = `whatsapp_bot_status:${prev}`;
@@ -987,27 +1084,6 @@ export function useWhatsAppBot(customUrl?: string) {
         ]);
       }
 
-      // Descartar mensajes programados vencidos localmente
-      if (db && currentWorkspace) {
-        try {
-          const now = new Date();
-          const pendingDocs = await db.scheduled_messages.find({
-            selector: {
-              workspace_id: currentWorkspace,
-              status: 'pending'
-            }
-          }).exec();
-          for (const doc of pendingDocs) {
-            if (new Date(doc.scheduledTime) <= now) {
-              await doc.incrementalPatch({
-                status: 'failed',
-                error: 'Descartado: Mensaje vencido al cerrar sesión'
-              });
-            }
-          }
-        } catch (_) {}
-      }
-
       await safeBotFetch(`${apiUrl}/api/whatsapp/logout`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' }
@@ -1108,7 +1184,7 @@ export function useWhatsAppBot(customUrl?: string) {
         }).catch(() => {});
 
         // Consultar en RxDB local
-        let doc = await db.configs.findOne(msgDocId).exec();
+        const doc = await db.configs.findOne(msgDocId).exec();
 
         // Si aún no ha replicado en RxDB local, consultar directamente a Supabase
         if (!doc && isSupabaseConfigured) {
@@ -1175,16 +1251,18 @@ export function useWhatsAppBot(customUrl?: string) {
   const finalAvailable = (state.isAvailable && state.isWorkspaceMatch) || (state.isCloudActive && isCloud) || (state.status.needsAuth && isCloud);
   const finalStatus = (state.isAvailable && state.isWorkspaceMatch)
     ? state.status
-    : isCloud
-      ? {
-          isReady: state.isCloudActive,
-          needsAuth: state.status.needsAuth,
-          qr: state.status.qr,
-          statusMessage: state.status.statusMessage || (state.isCloudActive ? 'Disponible en la Nube' : 'Servidor no disponible'),
-          activeWorkspace: currentWorkspace,
-          isWorkspaceMatch: true
-        }
-      : state.status;
+    : !state.isWorkspaceMatch
+      ? state.status
+      : isCloud
+        ? {
+            isReady: state.isCloudActive,
+            needsAuth: state.status.needsAuth,
+            qr: state.status.qr,
+            statusMessage: state.status.statusMessage || (state.isCloudActive ? 'Disponible en la Nube' : 'Servidor no disponible'),
+            activeWorkspace: currentWorkspace,
+            isWorkspaceMatch: true
+          }
+        : state.status;
 
   return useMemo(() => ({
     isAvailable: finalAvailable,
@@ -1195,6 +1273,9 @@ export function useWhatsAppBot(customUrl?: string) {
     loadChats,
     fetchChatMessages,
     sendMessage,
+    scheduleMessage,
+    getScheduledMessages,
+    cancelScheduledMessage,
     logout,
     restartBot,
     claimWorkspace,
@@ -1212,6 +1293,9 @@ export function useWhatsAppBot(customUrl?: string) {
     loadChats,
     fetchChatMessages,
     sendMessage,
+    scheduleMessage,
+    getScheduledMessages,
+    cancelScheduledMessage,
     logout,
     restartBot,
     claimWorkspace,

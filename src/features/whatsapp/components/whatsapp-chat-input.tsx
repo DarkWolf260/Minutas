@@ -45,7 +45,7 @@ export function WhatsAppChatInput({
 
       <div className="flex items-end gap-1.5 sm:gap-2">
         {/* Text Input Area */}
-        <div className="flex-1 relative bg-muted/60 focus-within:bg-background border rounded-2xl transition-all">
+        <div className="flex-1 relative bg-muted/60 focus-within:bg-background border rounded-2xl transition-colors">
           <textarea
             ref={textareaRef}
             rows={1}
@@ -65,7 +65,7 @@ export function WhatsAppChatInput({
           disabled={!messageText.trim() || isSending || isRealChatWithoutBot}
           size="icon"
           className={cn(
-            'h-9 w-9 rounded-full shrink-0 shadow-sm transition-all',
+            'h-9 w-9 rounded-full shrink-0 shadow-sm transition-colors',
             'bg-emerald-600 hover:bg-emerald-700 text-white',
             (!messageText.trim() || isSending || isRealChatWithoutBot) && 'opacity-50 cursor-not-allowed'
           )}

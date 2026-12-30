@@ -23,6 +23,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { StaffRole, Department } from '@/lib/types';
+import { matchesDepartmentId } from '@/lib/constants/departments';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -67,7 +68,7 @@ const SortableRoleItem = React.memo(({
       ref={setNodeRef}
       style={style}
       className={cn(
-        "flex items-center gap-3 p-3 rounded-lg border bg-card transition-all active:scale-[0.98] active:shadow-lg",
+        "flex items-center gap-3 p-3 rounded-lg border bg-card transition-colors active:scale-[0.98] active:shadow-lg",
         isDragging ? "opacity-30 border-primary/50 shadow-2xl z-50" : "hover:border-primary/30 hover:shadow-sm"
       )}
     >
@@ -81,14 +82,14 @@ const SortableRoleItem = React.memo(({
       
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium leading-none truncate">{role.name}</p>
-        <p className="text-[10px] text-muted-foreground mt-1 uppercase tracking-wider font-semibold">
+        <p className="text-[10px] text-muted-foreground mt-1 uppercase font-semibold">
            {role.department_scope && role.department_scope.length > 0 ? "Asignado" : "Global"}
         </p>
       </div>
 
       {role.is_status && (
         <Badge variant="outline" className={cn(
-          "text-[9px] h-4 font-bold uppercase tracking-widest",
+          "text-[9px] h-4 font-bold uppercase ",
           role.name.toLowerCase() === 'apoyo' 
             ? "bg-indigo-500/10 text-indigo-600 border-indigo-500/20" 
             : "bg-amber-500/10 text-amber-600 border-amber-500/20"
@@ -156,8 +157,6 @@ export function RoleSorter({ roles, departments, onReorder, onUpdate, onRemove, 
     }
   }, [roles]);
 
-  const deptIds = useMemo(() => new Set(departments.map(d => d.id)), [departments]);
-
   const reachableRoles = useMemo(() => {
     return localRoles.filter(role => {
       // 1. Personnel statuses are handled separately in some views, but here we want to see them if they are in the hierarchy
@@ -168,10 +167,12 @@ export function RoleSorter({ roles, departments, onReorder, onUpdate, onRemove, 
       // 3. Status roles are also generally considered reachable if they don't have a scope
       if (role.is_status && scope.length === 0) return true;
 
-      // 4. Role is reachable if at least one of its departments exists
-      return scope.some(deptId => deptIds.has(deptId));
+      // 4. Role is reachable if at least one of its departments exists (including legacy aliases)
+      return scope.some(deptId =>
+        departments.some(d => matchesDepartmentId(deptId, d.id, departments))
+      );
     });
-  }, [roles, deptIds]);
+  }, [localRoles, departments]);
 
   const sortedRoles = useMemo(() => {
     return [...reachableRoles]
@@ -273,7 +274,7 @@ export function RoleSorter({ roles, departments, onReorder, onUpdate, onRemove, 
               items={sortedRoles.map((r: StaffRole) => r.name)}
               strategy={verticalListSortingStrategy}
             >
-              <div className="space-y-2 pb-4 transition-all duration-300">
+              <div className="space-y-2 pb-4 transition-colors duration-300">
                 {sortedRoles.map((role: StaffRole) => (
                   <SortableRoleItem 
                     key={role.name} 
@@ -299,7 +300,7 @@ export function RoleSorter({ roles, departments, onReorder, onUpdate, onRemove, 
               <div className="mt-8 pt-6 border-t border-muted/50">
                 <div className="flex items-center gap-2 mb-4 px-1">
                    <EyeOff className="h-3.5 w-3.5 text-muted-foreground" />
-                   <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Cargos fuera del reporte</h3>
+                   <h3 className="text-xs font-bold uppercase text-muted-foreground">Cargos fuera del reporte</h3>
                 </div>
                 <div className="space-y-2">
                   {hiddenRoles.map((role: StaffRole) => (

@@ -3,6 +3,11 @@ import {
   MUNICIPIOS_NOMBRES_LARGOS,
   obtenerNombreLargoSugerido,
   getMunicipalitiesByState,
+  findVenezuelaState,
+  getMunicipalitiesForState,
+  isMunicipiosField,
+  isLongMunicipioField,
+  formatMunicipalityOption,
 } from '../venezuela';
 
 describe('Venezuela Constants - Long Municipality Names', () => {
@@ -39,5 +44,32 @@ describe('Venezuela Constants - Long Municipality Names', () => {
     const anz = getMunicipalitiesByState('ANZ');
     expect(anz.length).toBeGreaterThan(0);
     expect(anz.some(m => m.name === 'Diego Bautista Urbaneja')).toBe(true);
+  });
+
+  it('should resolve state by name (case/accent-insensitive) or id and list its municipalities', () => {
+    expect(findVenezuelaState('Anzoátegui')?.id).toBe('ANZ');
+    expect(findVenezuelaState('anzoategui')?.id).toBe('ANZ');
+    expect(findVenezuelaState('Estado Nueva Esparta')?.id).toBe('NVE');
+    expect(findVenezuelaState('NVE')?.name).toBe('Nueva Esparta');
+
+    const nve = getMunicipalitiesForState('Nueva Esparta');
+    expect(nve.some(m => m.name === 'Maneiro')).toBe(true);
+    expect(nve.some(m => m.name === 'Guanta')).toBe(false);
+  });
+
+  it('should detect :municipios and :largo modifiers and format options accordingly', () => {
+    expect(isMunicipiosField({ modifiers: ['municipios'] })).toBe(true);
+    expect(isMunicipiosField({ modifiers: ['municipios', 'largo'] })).toBe(true);
+    expect(isMunicipiosField({ modifiers: ['upper'] })).toBe(false);
+
+    expect(isLongMunicipioField({ modifiers: ['municipios'] })).toBe(false);
+    expect(isLongMunicipioField({ modifiers: ['municipios', 'largo'] })).toBe(true);
+    expect(isLongMunicipioField({ modifiers: ['municipios', 'long'] })).toBe(true);
+
+    expect(formatMunicipalityOption('Guanta', false)).toBe('Guanta');
+    expect(formatMunicipalityOption('Guanta', true)).toBe('Municipio Autónomo Guanta');
+    expect(formatMunicipalityOption('Diego Bautista Urbaneja', true)).toBe(
+      'Municipio Turístico "El Morro" Licenciado Diego Bautista Urbaneja'
+    );
   });
 });

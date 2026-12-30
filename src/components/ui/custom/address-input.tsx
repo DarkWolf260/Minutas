@@ -438,7 +438,7 @@ export const AddressInput = forwardRef<HTMLInputElement | HTMLTextAreaElement, A
             <span>{cardTitle}</span>
             {required && <span className="text-destructive ml-0.5">*</span>}
             {cardBadge && (
-              <Badge variant="secondary" className="text-[10px] h-4.5 px-1.5 font-bold tracking-wider bg-primary/10 text-primary border-primary/25 shrink-0">
+              <Badge variant="secondary" className="text-[10px] h-4.5 px-1.5 font-bold bg-primary/10 text-primary border-primary/25 shrink-0">
                 {cardBadge}
               </Badge>
             )}
@@ -507,7 +507,7 @@ export const AddressInput = forwardRef<HTMLInputElement | HTMLTextAreaElement, A
                           key={address.id}
                           type="button"
                           onClick={() => handleSelectDirectoryAddress(address)}
-                          className="w-full text-left p-2 rounded-lg hover:bg-primary/5 hover:border-primary/20 border border-transparent transition-all group flex flex-col gap-0.5"
+                          className="w-full text-left p-2 rounded-lg hover:bg-primary/5 hover:border-primary/20 border border-transparent transition-colors group flex flex-col gap-0.5"
                         >
                           <div className="flex items-center justify-between gap-1.5">
                             <span className="text-xs font-bold text-foreground group-hover:text-primary transition-colors line-clamp-1">
@@ -557,14 +557,14 @@ export const AddressInput = forwardRef<HTMLInputElement | HTMLTextAreaElement, A
         </div>
 
         {/* Abajo: Tarjeta con los campos */}
-        <div className="border border-border/80 border-l-4 border-l-primary/70 bg-card rounded-xl p-3 sm:p-3.5 shadow-2xs transition-all duration-200 w-full min-w-0 box-border">
+        <div className="border border-border/80 border-l-4 border-l-primary/70 bg-card rounded-xl p-3 sm:p-3.5 shadow-2xs transition-colors duration-200 w-full min-w-0 box-border">
           {mode === 'menus' ? (
             /* Menus Grid */
             <div className="space-y-2.5 w-full min-w-0">
               {/* Row 1: Municipio & Parroquia */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full min-w-0">
                 <div className="space-y-1 min-w-0">
-                  <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+                  <label className="text-[10px] font-semibold text-muted-foreground uppercase flex items-center gap-1">
                     <Building className="h-3 w-3" /> Municipio
                   </label>
                   <Select value={municipio} onValueChange={handleMunicipioChange} disabled={disabled}>
@@ -582,7 +582,7 @@ export const AddressInput = forwardRef<HTMLInputElement | HTMLTextAreaElement, A
                 </div>
 
                 <div className="space-y-1 min-w-0">
-                  <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+                  <label className="text-[10px] font-semibold text-muted-foreground uppercase flex items-center gap-1">
                     <Layers className="h-3 w-3" /> Parroquia
                   </label>
                   <Select value={parroquia} onValueChange={handleParroquiaChange} disabled={disabled || parroquiasList.length === 0}>
@@ -604,7 +604,7 @@ export const AddressInput = forwardRef<HTMLInputElement | HTMLTextAreaElement, A
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full min-w-0">
                 {/* Sector */}
                 <div className="space-y-1 min-w-0">
-                  <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center justify-between min-w-0 gap-1">
+                  <label className="text-[10px] font-semibold text-muted-foreground uppercase flex items-center justify-between min-w-0 gap-1">
                     <span className="flex items-center gap-1 truncate">
                       <Home className="h-3 w-3 shrink-0" /> <span className="truncate">Sector</span>
                     </span>
@@ -657,7 +657,7 @@ export const AddressInput = forwardRef<HTMLInputElement | HTMLTextAreaElement, A
 
                 {/* Circuito Comunal */}
                 <div className="space-y-1 min-w-0">
-                  <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center justify-between min-w-0 gap-1">
+                  <label className="text-[10px] font-semibold text-muted-foreground uppercase flex items-center justify-between min-w-0 gap-1">
                     <span className="flex items-center gap-1 min-w-0 truncate">
                       <Shield className="h-3 w-3 text-primary shrink-0" />
                       <span className="truncate">Circuito Comunal</span>
@@ -718,7 +718,7 @@ export const AddressInput = forwardRef<HTMLInputElement | HTMLTextAreaElement, A
               {/* Row 3: Calle y Ubicación/Lugar específico */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full min-w-0">
                 <div className="space-y-1 min-w-0">
-                  <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+                  <label className="text-[10px] font-semibold text-muted-foreground uppercase ">
                     Calle / Avenida (opcional)
                   </label>
                   <Input
@@ -736,7 +736,7 @@ export const AddressInput = forwardRef<HTMLInputElement | HTMLTextAreaElement, A
                 </div>
 
                 <div className="space-y-1 min-w-0">
-                  <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+                  <label className="text-[10px] font-semibold text-muted-foreground uppercase ">
                     Ubicación / Lugar específico
                   </label>
                   <Input
@@ -757,7 +757,7 @@ export const AddressInput = forwardRef<HTMLInputElement | HTMLTextAreaElement, A
           ) : (
             /* Manual Free Text Mode */
             <div className="space-y-2 w-full min-w-0">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <label className="text-[10px] font-semibold text-muted-foreground uppercase ">
                 Edición de Texto Libre:
               </label>
               {isTextarea ? (
@@ -808,7 +808,7 @@ export const AddressInput = forwardRef<HTMLInputElement | HTMLTextAreaElement, A
         {resolvedType && LOCATION_TYPE_BADGE[resolvedType] && (
           <span
             className={cn(
-              'inline-flex self-start items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase transition-all duration-200',
+              'inline-flex self-start items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase transition-colors duration-200',
               LOCATION_TYPE_BADGE[resolvedType]
             )}
           >

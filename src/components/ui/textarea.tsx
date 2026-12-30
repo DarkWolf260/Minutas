@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
+import { FIELD_SURFACE, FIELD_FOCUS, FIELD_FOCUS_WITHIN } from '@/lib/ui/field-styles';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
 export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
@@ -30,7 +31,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     const textareaStyles = cn(
       'flex w-full bg-transparent text-sm placeholder:text-muted-foreground focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
       autoSize ? 'resize-none overflow-hidden' : 'resize-none overflow-hidden min-h-full',
-      autoSize && 'rounded-md border border-input px-3 py-2 ring-offset-background focus-visible:ring-1 focus-visible:ring-primary focus-visible:ring-offset-0 transition-all duration-200 bg-background'
+      autoSize && cn('px-3 py-2', FIELD_SURFACE, FIELD_FOCUS)
     );
 
     if (autoSize) {
@@ -49,7 +50,9 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     return (
       <ScrollArea
         className={cn(
-          'flex w-full rounded-md border border-input bg-background ring-offset-background focus-within:ring-1 focus-within:ring-primary focus-within:ring-offset-0 transition-all duration-200',
+          'flex w-full',
+          FIELD_SURFACE,
+          FIELD_FOCUS_WITHIN,
           className
         )}
         onClick={() => internalRef.current?.focus()}

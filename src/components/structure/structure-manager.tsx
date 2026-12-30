@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import { generateUniqueDepartmentId } from '@/lib/constants/departments';
+import { generateUniqueDepartmentId, matchesDepartmentId } from '@/lib/constants/departments';
 import { Department, StaffRole, StaffMember } from '@/lib/types';
 import { StructureTree } from '@/components/structure/structure-tree';
 
@@ -79,12 +79,29 @@ export function StructureManager({
       if (!r.department_scope) return r;
       return {
         ...r,
-        department_scope: r.department_scope.filter((scopeId: string) => scopeId !== id),
+        department_scope: r.department_scope.filter(
+          (scopeId: string) => !matchesDepartmentId(scopeId, id, departments)
+        ),
       };
     });
     onRolesChange(updatedRoles);
+
+    // Clear deleted department from assigned personnel so orphaned IDs aren't left behind
+    if (onUpdatePersonnel && personnel.length > 0) {
+      const hasAffected = personnel.some((p) => matchesDepartmentId(p.department, id, departments));
+      if (hasAffected) {
+        onUpdatePersonnel(
+          personnel.map((p) =>
+            matchesDepartmentId(p.department, id, departments)
+              ? { ...p, department: undefined }
+              : p
+          )
+        );
+      }
+    }
+
     toast.success('Departamento eliminado');
-  }, [departments, roles, onDepartmentsChange, onRolesChange]);
+  }, [departments, roles, personnel, onDepartmentsChange, onRolesChange, onUpdatePersonnel]);
 
   const handleAddRole = React.useCallback((name: string, deptId?: string) => {
     if (roles.some((r) => r.name.toLowerCase() === name.toLowerCase())) {
@@ -154,8 +171,8 @@ export function StructureManager({
           <div className="flex flex-col lg:hidden">
             <Tabs defaultValue={initialTab || "departments"} className="w-full bg-transparent">
               <TabsList className="grid w-full grid-cols-2 mb-2 shrink-0 bg-muted/80 dark:bg-muted/60 p-1 rounded-xl border border-border shadow-xs">
-                <TabsTrigger value="departments" className="text-xs font-bold uppercase transition-all rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-xs">Organigrama</TabsTrigger>
-                <TabsTrigger value="roles" className="text-xs font-bold uppercase transition-all rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-xs">Jerarquía</TabsTrigger>
+                <TabsTrigger value="departments" className="text-xs font-bold uppercase transition-colors rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-xs">Organigrama</TabsTrigger>
+                <TabsTrigger value="roles" className="text-xs font-bold uppercase transition-colors rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-xs">Jerarquía</TabsTrigger>
               </TabsList>
               
               <TabsContent 

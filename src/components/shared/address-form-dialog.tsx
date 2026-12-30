@@ -166,7 +166,7 @@ export function AddressFormDialog({
                 </div>
                 <div>
                   <h3 className="text-sm font-bold tracking-tight">Identificación del Lugar</h3>
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold">Datos principales</p>
+                  <p className="text-[10px] text-muted-foreground uppercase font-semibold">Datos principales</p>
                 </div>
               </div>
               <FormField
@@ -178,7 +178,7 @@ export function AddressFormDialog({
                     <FormControl>
                       <Input
                         placeholder="Ej: Liceo Manuel Farías Luces"
-                        className="bg-background border-2 border-muted/50 focus:border-primary/50 transition-all h-10 rounded-xl px-4"
+                        className="bg-background border-2 border-muted/50 focus:border-primary/50 transition-colors h-10 rounded-xl px-4"
                         {...field}
                       />
                     </FormControl>
@@ -194,7 +194,7 @@ export function AddressFormDialog({
                     <FormLabel className="text-xs font-semibold">Tipo de Ubicación</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger className="bg-background border-2 border-muted/50 focus:border-primary/50 transition-all h-10 rounded-xl px-4">
+                        <SelectTrigger className="bg-background border-2 border-muted/50 focus:border-primary/50 transition-colors h-10 rounded-xl px-4">
                           <SelectValue placeholder="Seleccione el tipo de ubicación" />
                         </SelectTrigger>
                       </FormControl>
@@ -220,7 +220,7 @@ export function AddressFormDialog({
                 </div>
                 <div>
                   <h3 className="text-sm font-bold tracking-tight">Dirección Física</h3>
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold">Vialidad y residencia</p>
+                  <p className="text-[10px] text-muted-foreground uppercase font-semibold">Vialidad y residencia</p>
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -261,7 +261,7 @@ export function AddressFormDialog({
                 </div>
                 <div>
                   <h3 className="text-sm font-bold tracking-tight">División Política</h3>
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold">Administración territorial</p>
+                  <p className="text-[10px] text-muted-foreground uppercase font-semibold">Administración territorial</p>
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -400,7 +400,7 @@ export function AddressFormDialog({
                 </div>
                 <div>
                   <h3 className="text-sm font-bold tracking-tight text-emerald-600 dark:text-emerald-400">Geoposicionamiento</h3>
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold">Coordenadas exactas</p>
+                  <p className="text-[10px] text-muted-foreground uppercase font-semibold">Coordenadas exactas</p>
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -441,7 +441,7 @@ export function AddressFormDialog({
                 </div>
                 <div>
                   <h3 className="text-sm font-bold tracking-tight">Observaciones</h3>
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold">Detalles adicionales</p>
+                  <p className="text-[10px] text-muted-foreground uppercase font-semibold">Detalles adicionales</p>
                 </div>
               </div>
               <FormField
@@ -452,7 +452,7 @@ export function AddressFormDialog({
                     <FormControl>
                       <Textarea
                         placeholder="Ej: Portón negro, frente a la plaza Bolívar, punto de referencia..."
-                        className="bg-background border-2 border-muted/50 focus:bg-background focus:border-primary/50 transition-all min-h-[100px] rounded-xl px-4 resize-none"
+                        className="bg-background border-2 border-muted/50 focus:bg-background focus:border-primary/50 transition-colors min-h-[100px] rounded-xl px-4 resize-none"
                         {...field}
                       />
                     </FormControl>
@@ -497,7 +497,7 @@ export function AddressFormDialog({
   if (isMobile) {
     return (
       <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
-        <SheetContent side="bottom" className="h-[92vh] p-0 rounded-t-[2.5rem] overflow-hidden border-none shadow-2xl">
+        <SheetContent side="bottom" className="h-[92vh] p-0 rounded-t-2xl overflow-hidden border-none shadow-2xl">
           <div className="w-12 h-1.5 bg-muted/30 rounded-full mx-auto mt-3 mb-1" />
           <SheetHeader className="px-6 py-4 text-left border-b border-muted/10">
             <div className="flex justify-between items-start">

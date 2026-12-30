@@ -236,41 +236,5 @@ export const notificationsSchema = {
 
 
 
-/**
- * Collection for WhatsApp scheduled messages.
- */
-export const scheduledMessagesSchema = {
-    title: 'scheduled messages schema',
-    version: 0,
-    primaryKey: 'id',
-    type: 'object',
-    properties: {
-        id: { type: 'string', maxLength: 150 },
-        workspace_id: { type: 'string', maxLength: 50 },
-        chatId: { type: 'string', maxLength: 100 },
-        message: { type: ['string', 'null'] },
-        title: { type: 'string' },
-        scheduledTime: { type: 'string', maxLength: 50 },
-        status: { type: 'string', enum: ['pending', 'sent', 'failed'], maxLength: 50 },
-        error: { type: ['string', 'null'] },
-        media: {
-            type: 'array',
-            items: {
-                type: 'object',
-                properties: {
-                    url: { type: 'string' },
-                    name: { type: ['string', 'null'] },
-                    description: { type: ['string', 'null'] }
-                }
-            }
-        },
-        modified: { type: ['string', 'null'] },
-        _deleted: { type: 'boolean' }
-    },
-    required: ['id', 'workspace_id', 'chatId', 'title', 'scheduledTime', 'status'],
-    indexes: ['workspace_id', 'status', 'scheduledTime']
-};
-
-
 
 

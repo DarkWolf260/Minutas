@@ -46,7 +46,7 @@ export default function AboutTemplatesPage() {
                     key={idx}
                     className="flex items-center gap-4 p-3.5 rounded-xl border bg-muted/5 hover:bg-muted/10 transition-colors group"
                   >
-                    <div className={cn('p-2 rounded-lg bg-background shadow-xs border group-hover:scale-105 transition-transform', template.color)}>
+                    <div className={cn('p-2 rounded-lg bg-background shadow-xs border transition-transform', template.color)}>
                       <template.icon className="h-5 w-5" />
                     </div>
                     <span className="font-medium text-sm">{template.name}</span>
@@ -55,7 +55,7 @@ export default function AboutTemplatesPage() {
               </div>
 
               <div className="p-4 rounded-xl border border-border/60 text-center space-y-1 bg-muted/20">
-                <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">Próximamente</p>
+                <p className="text-xs text-muted-foreground font-semibold uppercase ">Próximamente</p>
                 <p className="text-xs sm:text-sm text-muted-foreground text-balance">Continuamos trabajando en la digitalización de más formatos operativos.</p>
               </div>
             </CardContent>

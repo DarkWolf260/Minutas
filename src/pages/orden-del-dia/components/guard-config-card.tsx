@@ -1,4 +1,3 @@
-import React from 'react';
 import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/custom/date-picker';
@@ -11,7 +10,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { Lock, Shield, Play } from 'lucide-react';
+import { Lock, Shield, Play, Calendar } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface GuardConfigCardProps {
@@ -34,85 +33,107 @@ export const GuardConfigCard = ({
   periodo,
   setPeriodo,
   duracion,
-  setDuracion,
   manejarAbrirGuardia,
 }: GuardConfigCardProps) => {
-  const duracionActual = duracion || (periodo ? getPeriodDurationHours(periodo) : 24);
-
-  const manejarCambioDuracion = (nuevaDuracion: number) => {
-    setDuracion?.(nuevaDuracion);
-    const startDate = new Date(parsePeriodToDate(periodo) + 'T12:00:00');
-    setPeriodo(formatDateToPeriod(startDate, nuevaDuracion === 48 ? 2 : 1));
-  };
+  // When a guard is active, derive duration directly from the actual period so badge always matches dates
+  const duracionActual = guardiaAbierta && periodo
+    ? getPeriodDurationHours(periodo)
+    : (duracion || (periodo ? getPeriodDurationHours(periodo) : 24));
 
   const manejarCambioFecha = (newDateStr: string) => {
     const date = new Date(newDateStr + 'T12:00:00');
     setPeriodo(formatDateToPeriod(date, duracionActual === 48 ? 2 : 1));
   };
 
-  return (
-    <Card className="w-full border shadow-xs bg-card/90 backdrop-blur-xs rounded-2xl overflow-hidden">
-      <div className="p-3.5 sm:p-4 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
-        {/* Left: Indicator & Status */}
-        <div className="flex items-center gap-3 shrink-0">
-          <div
-            className={cn(
-              'flex h-9 w-9 items-center justify-center rounded-xl transition-colors shrink-0',
-              guardiaAbierta
-                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                : 'bg-primary/10 text-primary'
-            )}
-          >
-            {guardiaAbierta ? <Lock className="h-4 w-4" /> : <Shield className="h-4 w-4" />}
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
-                Configuración de Guardia
-              </h3>
-              {guardiaAbierta && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Activa ({duracionActual}h)
-                </span>
-              )}
-              {!guardiaAbierta && !idGuardiaSeleccionada && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                  Sin seleccionar
-                </span>
-              )}
+  // Compact single-row status strip when guard is already active & locked
+  if (guardiaAbierta) {
+    return (
+      <Card className="w-full border border-border/80 shadow-none bg-card rounded-xl overflow-hidden">
+        <div className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
+              <Lock className="h-3.5 w-3.5" />
             </div>
-            <p className="text-[11px] text-muted-foreground line-clamp-1">
-              {guardiaAbierta
-                ? `Guardia operativa de ${duracionActual} horas (${periodo}) protegida`
-                : idGuardiaSeleccionada
-                ? `Guardia de ${duracionActual}h: ${periodo}`
-                : `Selecciona la guardia de servicio (${duracionActual}h: ${periodo})`}
-            </p>
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
+              <span className="text-sm font-medium text-foreground">
+                Guardia &quot;{idGuardiaSeleccionada}&quot;
+              </span>
+              <span className="inline-flex items-center gap-1 text-xs font-mono tabular-nums text-muted-foreground">
+                <Calendar className="h-3 w-3 shrink-0" />
+                {periodo}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span className="text-[11px] font-mono tabular-nums font-medium px-2 py-0.5 rounded-md bg-muted text-muted-foreground">
+              {duracionActual}h
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              Activa
+            </span>
           </div>
         </div>
+      </Card>
+    );
+  }
 
-        {/* Right: Selectors & Open Action */}
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Guardia Select */}
-          <div className="flex flex-col gap-1 min-w-[140px] flex-1 sm:flex-none">
-            <Label htmlFor="guard-select" className="text-[10px] uppercase font-bold text-muted-foreground ml-1">
-              Guardia de Turno
+  return (
+    <Card className="w-full border border-border/80 shadow-none bg-card rounded-xl overflow-hidden">
+      <div className="p-3.5 space-y-3">
+        {/* Top Row: Title, Fixed Duration Info & Open Action */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
+              <Shield className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-xs font-medium text-foreground">
+                  Configuración de guardia
+                </h3>
+                <span className="text-[11px] font-mono tabular-nums px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground">
+                  Turno {duracionActual}h
+                </span>
+                {!idGuardiaSeleccionada && (
+                  <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                    Sin seleccionar
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground font-mono tabular-nums truncate">
+                {periodo}
+              </p>
+            </div>
+          </div>
+
+          <Button
+            onClick={manejarAbrirGuardia}
+            disabled={!idGuardiaSeleccionada}
+            size="sm"
+            className="h-8 px-3.5 rounded-lg gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs shrink-0"
+          >
+            <Play className="h-3 w-3 fill-current" />
+            Abrir guardia
+          </Button>
+        </div>
+
+        {/* Bottom Row: 2 Columns (Guard + Start Date, fixed duration from Settings) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="guard-select" className="text-xs font-medium text-muted-foreground">
+              Guardia de turno
             </Label>
             <Select
               value={idGuardiaSeleccionada}
               onValueChange={setIdGuardiaSeleccionada}
-              disabled={guardiaAbierta}
             >
               <SelectTrigger
                 id="guard-select"
                 className={cn(
-                  'h-9 rounded-xl text-xs font-semibold shadow-2xs transition-all',
-                  guardiaAbierta
-                    ? 'bg-muted opacity-80'
-                    : !idGuardiaSeleccionada
-                    ? 'bg-background border-primary/40 ring-1 ring-primary/20'
-                    : 'bg-background'
+                  'h-9 rounded-lg font-medium',
+                  !idGuardiaSeleccionada && 'border-primary/50 ring-1 ring-primary/20'
                 )}
               >
                 <SelectValue placeholder="Selecciona guardia..." />
@@ -127,67 +148,17 @@ export const GuardConfigCard = ({
             </Select>
           </div>
 
-          {/* Duración Select */}
-          <div className="flex flex-col gap-1 min-w-[115px] flex-1 sm:flex-none">
-            <Label htmlFor="duracion-select" className="text-[10px] uppercase font-bold text-muted-foreground ml-1">
-              Duración
-            </Label>
-            <Select
-              value={String(duracionActual)}
-              onValueChange={(val) => manejarCambioDuracion(parseInt(val, 10))}
-              disabled={guardiaAbierta}
-            >
-              <SelectTrigger
-                id="duracion-select"
-                className={cn(
-                  'h-9 rounded-xl text-xs font-semibold shadow-2xs',
-                  guardiaAbierta ? 'bg-muted opacity-80' : 'bg-background'
-                )}
-              >
-                <SelectValue placeholder="Duración..." />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="24" className="text-xs font-medium cursor-pointer">
-                  24 Horas
-                </SelectItem>
-                <SelectItem value="48" className="text-xs font-medium cursor-pointer">
-                  48 Horas
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Periodo DatePicker */}
-          <div className="flex flex-col gap-1 min-w-[140px] flex-1 sm:flex-none">
-            <Label htmlFor="periodo" className="text-[10px] uppercase font-bold text-muted-foreground ml-1">
-              Fecha Inicio
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="periodo" className="text-xs font-medium text-muted-foreground">
+              Fecha inicio
             </Label>
             <DatePicker
               id="periodo"
               value={parsePeriodToDate(periodo)}
               onChange={manejarCambioFecha}
-              disabled={guardiaAbierta}
-              className={cn(
-                'h-9 rounded-xl text-xs shadow-2xs',
-                guardiaAbierta ? 'bg-muted opacity-80' : 'bg-background'
-              )}
+              className="h-9 rounded-lg"
             />
           </div>
-
-          {/* Abrir Guardia Button */}
-          {!guardiaAbierta && (
-            <div className="flex flex-col justify-end mt-auto pt-4 sm:pt-0">
-              <Button
-                onClick={manejarAbrirGuardia}
-                disabled={!idGuardiaSeleccionada}
-                size="sm"
-                className="h-9 px-4 rounded-xl gap-2 bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs font-bold text-xs cursor-pointer transition-all active:scale-95"
-              >
-                <Play className="h-3.5 w-3.5 fill-current" />
-                Abrir Guardia
-              </Button>
-            </div>
-          )}
         </div>
       </div>
     </Card>

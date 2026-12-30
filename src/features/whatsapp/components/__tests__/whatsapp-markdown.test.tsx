@@ -45,10 +45,11 @@ describe('WhatsAppMarkdown', () => {
     expect(html).toContain('Segunda línea');
   });
 
-  it('renders bullet lists and numbered lists', () => {
-    const markdown = '- Elemento 1\n* Elemento 2\n1. Primer paso';
+  it('renders bullet lists and numbered lists including indented bullets', () => {
+    const markdown = '- Elemento 1\n - *14:30* - *Incidente*\n* Elemento 2\n1. Primer paso';
     const html = renderToStaticMarkup(<WhatsAppMarkdown text={markdown} />);
     expect(html).toContain('Elemento 1');
+    expect(html).toContain('<strong class="font-bold text-foreground">14:30</strong>');
     expect(html).toContain('Elemento 2');
     expect(html).toContain('Primer paso');
     expect(html).toContain('•');

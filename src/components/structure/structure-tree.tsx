@@ -69,6 +69,7 @@ import {
 import { useIsMobile } from '@/hooks/ui';
 import { cn } from '@/lib/utils';
 import { Department, StaffRole, StaffMember } from '@/lib/types';
+import { matchesDepartmentId } from '@/lib/constants/departments';
 import { ConfirmDialog } from '@/components/ui/custom/confirm-dialog';
 
 interface StructureTreeProps {
@@ -211,7 +212,7 @@ const RoleRow = React.memo(({
             variant="ghost"
             size="icon-sm"
             onClick={() => onRemove(role.name)}
-            className="flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all rounded-lg opacity-0 group-hover:opacity-100"
+            className="flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors rounded-lg opacity-0 group-hover:opacity-100"
             aria-label="Eliminar cargo"
           >
             <Trash2 className="h-4 w-4" />
@@ -301,7 +302,7 @@ const SortableRoleRow = React.memo(({
             variant="ghost"
             size="icon-sm"
             onClick={() => onRemove(role.name)}
-            className="flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all rounded-lg opacity-0 group-hover:opacity-100"
+            className="flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors rounded-lg opacity-0 group-hover:opacity-100"
             aria-label="Eliminar cargo"
           >
             <Trash2 className="h-4 w-4" />
@@ -398,7 +399,7 @@ const SortableDeptItem = React.memo(({
                 e.stopPropagation();
                 onAddRole(e);
               }}
-              className="flex items-center justify-center bg-primary/10 text-primary hover:bg-primary/20 transition-all rounded-lg"
+              className="flex items-center justify-center bg-primary/10 text-primary hover:bg-primary/20 transition-colors rounded-lg"
               title="Añadir Cargo"
               aria-label="Añadir cargo"
             >
@@ -411,7 +412,7 @@ const SortableDeptItem = React.memo(({
                 e.stopPropagation();
                 onRemoveDept(e);
               }}
-              className="flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all rounded-lg opacity-0 group-hover:opacity-100"
+              className="flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors rounded-lg opacity-0 group-hover:opacity-100"
               title="Eliminar Departamento"
               aria-label="Eliminar departamento"
             >
@@ -526,12 +527,12 @@ function StructureTreeComponent({
 
   // Group roles by department, filtering out personnel statuses (Vacations, etc.) from the tree
   // A role is "Global" if it has no department_scope OR if its scoped department is missing from localDepts
-  const deptIds = new Set(localDepts.map(d => d.id));
-  
   const globalRoles = localRoles
     .filter(r => {
       const scope = r.department_scope ?? [];
-      const isOrphaned = scope.length > 0 && !scope.some(id => deptIds.has(id));
+      const isOrphaned =
+        scope.length > 0 &&
+        !scope.some(id => localDepts.some(d => matchesDepartmentId(id, d.id, localDepts)));
       return (scope.length === 0 || isOrphaned) && !r.is_status;
     })
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
@@ -541,11 +542,17 @@ function StructureTreeComponent({
     .map(d => ({
       ...d,
       roles: localRoles
-        .filter(r => (r.department_scope ?? []).includes(d.id) && !r.is_status)
+        .filter(
+          r =>
+            (r.department_scope ?? []).some(scopeId => matchesDepartmentId(scopeId, d.id, localDepts)) &&
+            !r.is_status
+        )
         .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
         .map(r => ({
           ...r,
-          members: personnel.filter(p => p.department === d.id && p.role_id === r.name)
+          members: personnel.filter(
+            p => matchesDepartmentId(p.department, d.id, localDepts) && p.role_id === r.name
+          )
         }))
     }));
 
@@ -736,7 +743,7 @@ function StructureTreeComponent({
             variant="outline"
             size="sm"
             onClick={() => setIsAddDeptOpen(true)}
-            className="h-8 text-[10px] uppercase font-bold tracking-tight bg-background shadow-sm hover:bg-primary/5 hover:text-primary transition-all rounded-lg"
+            className="h-8 text-[10px] uppercase font-bold tracking-tight bg-background shadow-sm hover:bg-primary/5 hover:text-primary transition-colors rounded-lg"
           >
             <Plus className="h-3 w-3 mr-1.5" /> Nuevo Dept.
           </Button>
@@ -767,7 +774,7 @@ function StructureTreeComponent({
                     variant="ghost"
                     size="icon"
                     onClick={() => openAddRole()}
-                    className="h-9 w-9 flex items-center justify-center bg-primary/10 text-primary hover:bg-primary/20 transition-all rounded-full"
+                    className="h-9 w-9 flex items-center justify-center bg-primary/10 text-primary hover:bg-primary/20 transition-colors rounded-full"
                     title="Añadir Cargo"
                   >
                     <Plus className="h-5 w-5" />

@@ -26,7 +26,9 @@ import { Input } from '@/components/ui/input';
 import { 
   useWhatsAppBot, 
   getLocalWhatsAppBotUrl, 
-  setLocalWhatsAppBotUrl, 
+  setLocalWhatsAppBotUrl,
+  getLocalWhatsAppBotToken,
+  setLocalWhatsAppBotToken,
   type WhatsAppChat, 
   getCleanAvatarUrl, 
   useSafeMediaSrc 
@@ -74,6 +76,7 @@ export function SyncWhatsApp() {
   const { currentWorkspace } = useWorkspaceManager();
   const { settings, saveSettings } = useSettings();
   const [localUrl, setLocalUrl] = useState<string>(getLocalWhatsAppBotUrl);
+  const [localBotToken, setLocalBotToken] = useState<string>(getLocalWhatsAppBotToken);
   const bot = useWhatsAppBot(localUrl);
   const [searchQuery, setSearchQuery] = useState('');
   const [showLimitAlert, setShowLimitAlert] = useState(false);
@@ -197,8 +200,8 @@ export function SyncWhatsApp() {
   }, [selectedIds, bot.chats]);
 
   return (
-    <Card className="border-emerald-500/20 bg-gradient-to-b from-emerald-500/5 to-transparent rounded-2xl overflow-hidden shadow-xs">
-      <CardHeader className="pb-4 border-b border-emerald-500/10 bg-gradient-to-r from-emerald-500/10 to-transparent">
+    <Card className="border-border bg-card rounded-xl overflow-hidden shadow-xs">
+      <CardHeader className="pb-4 border-b border-border/80 bg-muted/20">
         <div className="flex items-center justify-between">
           <CardTitle className="text-sm font-bold flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
             <div className="p-1.5 bg-emerald-500/20 rounded-lg">
@@ -241,7 +244,7 @@ export function SyncWhatsApp() {
       <CardContent className="pt-5 space-y-6">
         {bot.conflictBotUrl && (
           <div className="flex items-start gap-3 p-3 bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 rounded-xl text-xs leading-relaxed animate-in fade-in slide-in-from-top-2 duration-300">
-            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 animate-pulse text-rose-500" />
+            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-rose-500" />
             <div>
               <span className="font-bold">Conflicto de Bot Detectado:</span> Otro bot de WhatsApp
               diferente está conectado y activo en esta misma área de trabajo (Servidor:{' '}
@@ -254,44 +257,64 @@ export function SyncWhatsApp() {
           </div>
         )}
 
-        {/* Configuración de URL */}
-        <div className="space-y-2 pb-4 border-b border-border/60">
-          <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-            URL del Bot de WhatsApp
-          </label>
-          <div className="flex gap-2">
-            <Input
-              placeholder="http://localhost:3001"
-              value={localUrl}
-              onChange={e => setLocalUrl(e.target.value)}
-              className="bg-background/50 focus-visible:ring-emerald-500/30 border-muted/40 h-9 text-sm"
-            />
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setLocalWhatsAppBotUrl(localUrl);
-                bot.checkStatus(true);
-                toast.success('URL del bot guardada localmente en este dispositivo');
-              }}
-              className="border-emerald-500/30 text-emerald-600 hover:bg-emerald-500/10 h-9 px-4 font-semibold"
-            >
-              Conectar
-            </Button>
+        {/* Configuración de URL y Token de Seguridad */}
+        <div className="space-y-3 pb-4 border-b border-border/60">
+          <div className="space-y-2">
+            <label className="text-xs font-medium text-muted-foreground">
+              URL del bot de WhatsApp
+            </label>
+            <div className="flex gap-2">
+              <Input
+                placeholder="http://localhost:3001"
+                value={localUrl}
+                onChange={e => setLocalUrl(e.target.value)}
+                className="bg-background/50 focus-visible:ring-emerald-500/30 border-muted/40 h-9 text-sm"
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setLocalWhatsAppBotUrl(localUrl);
+                  setLocalWhatsAppBotToken(localBotToken);
+                  bot.checkStatus(true);
+                  toast.success('Configuración del bot guardada localmente en este dispositivo');
+                }}
+                className="border-emerald-500/30 text-emerald-600 hover:bg-emerald-500/10 h-9 px-4 font-semibold"
+              >
+                Conectar
+              </Button>
+            </div>
+            <p className="text-[11px] text-muted-foreground">
+              Esta URL es exclusiva de este dispositivo (no se sincroniza en la nube). Usa <code>http://localhost:3001</code> si corre en este equipo, o la IP local de red (ej:{' '}
+              <code>http://192.168.1.50:3001</code>) si corre en otro equipo de tu red local.
+            </p>
           </div>
-          <p className="text-[11px] text-muted-foreground">
-            Esta URL es exclusiva de este dispositivo (no se sincroniza en la nube). Usa <code>http://localhost:3001</code> si corre en este equipo, o la IP local de red (ej:{' '}
-            <code>http://192.168.1.50:3001</code>) si corre en otro equipo de tu red local.
-          </p>
+
+          <div className="space-y-2">
+            <label className="text-xs font-medium text-muted-foreground">
+              Token de seguridad del bot
+            </label>
+            <Input
+              type="password"
+              autoComplete="off"
+              placeholder="Pega el token mostrado en la consola del bot (whatsapp-bot/.bot-token)"
+              value={localBotToken}
+              onChange={e => setLocalBotToken(e.target.value)}
+              className="bg-background/50 focus-visible:ring-emerald-500/30 border-muted/40 h-9 text-sm font-mono"
+            />
+            <p className="text-[11px] text-muted-foreground">
+              Requerido para autenticar las peticiones locales hacia el bot (se muestra al iniciar el bot en consola y se guarda en <code>whatsapp-bot/.bot-token</code>).
+            </p>
+          </div>
         </div>
 
         {/* Disposición del Chat en Novedades (Default: right_form) */}
         <div className="space-y-3 pb-4 border-b border-border/60">
           <div>
             <div className="flex items-center gap-2">
-              <h4 className="text-xs font-bold text-foreground flex items-center gap-1.5 uppercase tracking-wider">
+              <h4 className="text-xs font-medium text-foreground flex items-center gap-1.5">
                 <MessageSquare className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                Disposición del Chat en Novedades
+                Disposición del chat en novedades
               </h4>
             </div>
             <p className="text-xs text-muted-foreground mt-0.5">
@@ -305,7 +328,7 @@ export function SyncWhatsApp() {
               type="button"
               onClick={() => handleUpdateChatPosition('right_form')}
               className={cn(
-                'relative flex flex-col items-start p-3.5 rounded-xl border text-left transition-all group cursor-pointer',
+                'relative flex flex-col items-start p-3.5 rounded-xl border text-left transition-colors group cursor-pointer',
                 chatPosition === 'right_form'
                   ? 'border-emerald-500 bg-emerald-500/10 shadow-xs ring-1 ring-emerald-500/30'
                   : 'border-border/70 hover:border-emerald-500/40 hover:bg-muted/40'
@@ -349,7 +372,7 @@ export function SyncWhatsApp() {
               type="button"
               onClick={() => handleUpdateChatPosition('sidebar')}
               className={cn(
-                'relative flex flex-col items-start p-3.5 rounded-xl border text-left transition-all group cursor-pointer',
+                'relative flex flex-col items-start p-3.5 rounded-xl border text-left transition-colors group cursor-pointer',
                 chatPosition === 'sidebar'
                   ? 'border-emerald-500 bg-emerald-500/10 shadow-xs ring-1 ring-emerald-500/30'
                   : 'border-border/70 hover:border-emerald-500/40 hover:bg-muted/40'
@@ -399,8 +422,16 @@ export function SyncWhatsApp() {
                 El dispositivo principal tiene el bot enlazado al área <strong>"{bot.status.activeWorkspace}"</strong>.
               </p>
               <p className="text-[11px] text-muted-foreground/80 max-w-[260px]">
-                Para interactuar con el bot, debes cambiar a esa misma área de trabajo o desvincularla en el dispositivo principal.
+                Para interactuar con el bot desde aquí, cambia a esa área o vincúlalo a tu área actual.
               </p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => bot.claimWorkspace(currentWorkspace)}
+                className="mt-2 border-emerald-500/30 text-emerald-600 hover:bg-emerald-500/10"
+              >
+                Vincular a esta área
+              </Button>
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center py-8 text-sm text-muted-foreground gap-3 px-4 text-center">
@@ -479,7 +510,7 @@ export function SyncWhatsApp() {
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <div>
-                  <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                  <label className="text-xs font-bold text-muted-foreground uppercase flex items-center gap-1.5">
                     <Sparkles className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                     Destinatarios Activos ({selectedIds.length}/5)
                   </label>
@@ -532,7 +563,7 @@ export function SyncWhatsApp() {
             {/* Grupos de Envío Creados */}
             {recipientGroups.length > 0 && (
               <div className="space-y-2">
-                <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                <label className="text-xs font-bold text-muted-foreground uppercase flex items-center gap-1.5">
                   <Layers className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
                   Grupos de Envío ({recipientGroups.length})
                 </label>
@@ -540,7 +571,7 @@ export function SyncWhatsApp() {
                   {recipientGroups.map(grp => (
                     <div
                       key={grp.id}
-                      className="flex items-center justify-between p-2.5 rounded-xl border border-border/70 bg-card hover:border-emerald-500/40 transition-all text-xs"
+                      className="flex items-center justify-between p-2.5 rounded-xl border border-border/70 bg-card hover:border-emerald-500/40 transition-colors text-xs"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <div className="p-1.5 rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400 shrink-0">
@@ -578,14 +609,14 @@ export function SyncWhatsApp() {
             {/* Lista Unificada de Chats y Contactos */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                <label className="text-xs font-bold text-muted-foreground uppercase ">
                   Chats y Contactos ({filteredChats.length})
                 </label>
                 <button
                   type="button"
                   onClick={handleRefreshChats}
                   disabled={isRefreshing}
-                  className="text-[11px] text-emerald-600 hover:text-emerald-700 font-semibold uppercase tracking-wider flex items-center gap-1 transition-colors"
+                  className="text-[11px] text-emerald-600 hover:text-emerald-700 font-semibold uppercase flex items-center gap-1 transition-colors"
                 >
                   <RefreshCw className={cn('h-3 w-3', isRefreshing && 'animate-spin')} />
                   Recargar
@@ -633,7 +664,7 @@ export function SyncWhatsApp() {
                         <div
                           key={chat.id}
                           className={cn(
-                            'flex items-center justify-between p-2 rounded-xl transition-all cursor-pointer select-none group',
+                            'flex items-center justify-between p-2 rounded-xl transition-colors cursor-pointer select-none group',
                             isChecked
                               ? 'bg-emerald-500/15 border border-emerald-500/30'
                               : 'hover:bg-muted/50 border border-transparent'
@@ -657,7 +688,7 @@ export function SyncWhatsApp() {
                           </div>
                           <div
                             className={cn(
-                              'h-5 w-5 rounded-md border flex items-center justify-center transition-all shrink-0 ml-2',
+                              'h-5 w-5 rounded-md border flex items-center justify-center transition-colors shrink-0 ml-2',
                               isChecked
                                 ? 'bg-emerald-500 border-emerald-500 text-white shadow-2xs'
                                 : 'border-muted-foreground/30 group-hover:border-emerald-500/50'

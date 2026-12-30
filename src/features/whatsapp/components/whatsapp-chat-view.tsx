@@ -346,7 +346,17 @@ export function WhatsAppChatView({
           {/* Real WhatsApp Chat Feed */}
           {!isBotReady ? (
             <div className="p-4 my-6 max-w-sm mx-auto bg-card rounded-2xl border shadow-sm text-center space-y-3">
-              {bot.status.needsAuth && bot.status.qr ? (
+              {bot.isLoading ? (
+                <div className="py-6 flex flex-col items-center justify-center gap-2">
+                  <Loader2 className="h-6 w-6 animate-spin text-emerald-600" />
+                  <p className="text-xs font-semibold text-foreground">
+                    {bot.status.statusMessage || 'Conectando con WhatsApp...'}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    Comprobando estado del servicio...
+                  </p>
+                </div>
+              ) : bot.status.needsAuth && bot.status.qr ? (
                 <div className="space-y-3">
                   <div className="font-bold text-xs text-foreground">
                     Escanea para vincular WhatsApp
@@ -356,6 +366,16 @@ export function WhatsAppChatView({
                   </div>
                   <p className="text-[11px] text-muted-foreground">
                     Abre WhatsApp en tu teléfono &gt; Dispositivos vinculados &gt; Vincular dispositivo.
+                  </p>
+                </div>
+              ) : bot.status.needsAuth ? (
+                <div className="py-6 flex flex-col items-center justify-center gap-2">
+                  <Loader2 className="h-6 w-6 animate-spin text-emerald-600" />
+                  <p className="text-xs font-semibold text-foreground">
+                    Generando código QR...
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    Iniciando cliente de WhatsApp y solicitando credenciales.
                   </p>
                 </div>
               ) : (

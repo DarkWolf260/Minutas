@@ -13,7 +13,7 @@ export function LoadingScreen({ message, isOverlay = false }: LoadingScreenProps
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center z-50 transition-all duration-500",
+        "flex flex-col items-center justify-center z-50 transition-colors duration-500",
         isOverlay 
           ? "fixed inset-0 bg-background/80 backdrop-blur-md" 
           : "min-h-screen bg-background"

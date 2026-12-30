@@ -105,5 +105,50 @@ describe('Database schemas and conflict resolution', () => {
         new_setting: 'yes',
       });
     });
+
+    it('merges concurrent report photos by id and preserves cloud archive metadata in form_data', async () => {
+      const master = {
+        id: 'rep-42',
+        workspace_id: 'ws-1',
+        modified: '2026-12-12T10:05:00Z',
+        photos: [
+          { id: 'p1', url: 'https://cdn/ws-1/rep-42/p1.jpg', pending_upload: false },
+          { id: 'p2', url: 'https://cdn/ws-1/rep-42/p2.jpg', pending_upload: false },
+        ],
+        form_data: {
+          Lugar: 'Av. Bolívar',
+          _archived: true,
+          _guard_report_id: 'gr-9',
+          _statistics_override: ['Accidente de Tránsito'],
+          _template_snapshot: { id: 'tpl-1', name: 'Accidente', content: '...' },
+        },
+      };
+
+      const local = {
+        id: 'rep-42',
+        workspace_id: 'ws-1',
+        modified: '2026-12-12T10:00:00Z',
+        photos: [
+          { id: 'p1', url: '', pending_upload: true },
+          { id: 'p3', url: 'https://cdn/ws-1/rep-42/p3.jpg', pending_upload: false },
+        ],
+        form_data: {
+          Lugar: 'Av. Principal',
+        },
+      };
+
+      const resolved = await commonConflictHandler.resolve({
+        realMasterState: master,
+        newDocumentState: local,
+      });
+
+      expect(resolved.photos.map((p: any) => p.id)).toEqual(['p1', 'p2', 'p3']);
+      expect(resolved.photos.find((p: any) => p.id === 'p1')?.url).toBe('https://cdn/ws-1/rep-42/p1.jpg');
+      expect(resolved.form_data.Lugar).toBe('Av. Principal');
+      expect(resolved.form_data._archived).toBe(true);
+      expect(resolved.form_data._guard_report_id).toBe('gr-9');
+      expect(resolved.form_data._statistics_override).toEqual(['Accidente de Tránsito']);
+      expect(resolved.form_data._template_snapshot).toEqual({ id: 'tpl-1', name: 'Accidente', content: '...' });
+    });
   });
 });

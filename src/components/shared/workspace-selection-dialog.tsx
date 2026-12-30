@@ -27,6 +27,12 @@ export function WorkspaceSelectionDialog() {
   const [hasPrompted, setHasPrompted] = useState(false);
 
   useEffect(() => {
+    if (open) {
+      setSelectedWorkspace(currentWorkspace);
+    }
+  }, [open, currentWorkspace]);
+
+  useEffect(() => {
     const skip = localStorage.getItem('skip-workspace-selection') === 'true';
     const sessionPrompted = typeof window !== 'undefined' && sessionStorage.getItem('workspace-prompted-this-session') === 'true';
     
@@ -84,7 +90,7 @@ export function WorkspaceSelectionDialog() {
                 key={workspace}
                 onClick={() => setSelectedWorkspace(workspace)}
                 className={cn(
-                  "flex items-center justify-between p-4 rounded-xl border transition-all duration-300 cursor-pointer hover:bg-muted/50 group",
+                  "flex items-center justify-between p-4 rounded-xl border transition-colors duration-300 cursor-pointer hover:bg-muted/50 group",
                   isSelected 
                     ? "border-primary bg-primary/5 shadow-2xs" 
                     : "border-border/50 bg-card hover:border-border"

@@ -5,7 +5,7 @@ import { DbKeys } from './keys';
 import { getUserFriendlyErrorMessage } from '@/lib/error-handler';
 import { map } from 'rxjs';
 
-export function createTemplateRepository(db: MinutasDatabase | null, workspace_id: string, _isCloud?: boolean) {
+export function createTemplateRepository(db: MinutasDatabase | null, workspace_id: string) {
   const ws = workspace_id;
 
   if (!db) throw new Error('Database not initialized');

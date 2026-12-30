@@ -63,10 +63,16 @@ export function SectionRenderer(props: SectionRendererProps) {
         ? condition.field_id.slice(condition.field_id.indexOf('.') + 1)
         : null;
 
+    const isEstatusCondition =
+        !!baseConditionfield_id &&
+        (baseConditionfield_id.toLowerCase() === 'estatus' || baseConditionfield_id.toLowerCase() === 'status');
+
     const watchPath = condition
-        ? pathPrefix
-            ? `${pathPrefix}.${baseConditionfield_id}`
-            : (baseConditionfield_id ?? 'dummy_no_condition')
+        ? isEstatusCondition
+            ? 'Estatus'
+            : pathPrefix
+                ? `${pathPrefix}.${baseConditionfield_id}`
+                : (baseConditionfield_id ?? 'dummy_no_condition')
         : 'dummy_no_condition';
 
     // By passing the 'control' prop explicitly, we avoid potential context mismatches
@@ -101,6 +107,9 @@ export function SectionRenderer(props: SectionRendererProps) {
     // If the condition uses dot-notation (e.g. Director.sex), resolve the property
     // from the watched base value (e.g. Director[0].sex)
     let resolvedWatchValue = conditionValue !== undefined ? conditionValue : watchedFieldValue;
+    if (isEstatusCondition && (resolvedWatchValue === undefined || resolvedWatchValue === null || resolvedWatchValue === '')) {
+        resolvedWatchValue = props.predefinedValues?.Estatus ?? props.predefinedValues?.estatus ?? 'En proceso';
+    }
     if (isDottedCondition && conditionProp && resolvedWatchValue !== undefined) {
         if (Array.isArray(resolvedWatchValue) && resolvedWatchValue.length > 0) {
             const first = resolvedWatchValue[0];
@@ -202,8 +211,10 @@ export function SectionRenderer(props: SectionRendererProps) {
             );
         }
 
-        // hide mode (default): fields disappear from form when condition not met
-        if (!conditionMet && condition_mode === 'hide') {
+        // hide mode (default): fields disappear from form when condition not met.
+        // For Estatus/Status blocks (such as Finalizado-only blocks), hide them in the form
+        // whenever the status doesn't match (including while "En proceso"), even if `:show` was used.
+        if (!conditionMet && (condition_mode === 'hide' || isEstatusCondition)) {
             return null;
         }
     }

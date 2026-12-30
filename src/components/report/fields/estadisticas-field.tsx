@@ -65,7 +65,7 @@ export const EstadisticasField = ({ id, name, value, onChange, disabled, classNa
         toast.loading('Calculando estadísticas...', { id: 'calc-stats' });
 
         try {
-            const repo = createReportRepository(db, currentWorkspace, isCloud);
+            const repo = createReportRepository(db, currentWorkspace);
             const allReports = await repo.findAll();
 
             // Filter reports

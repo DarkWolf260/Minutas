@@ -1,7 +1,14 @@
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = import.meta.env.SUPABASE_URL || import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.SUPABASE_ANON_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
+declare const __SUPABASE_URL_FALLBACK__: string | undefined;
+declare const __SUPABASE_ANON_KEY_FALLBACK__: string | undefined;
+
+const supabaseUrl =
+  import.meta.env.VITE_SUPABASE_URL ||
+  (typeof __SUPABASE_URL_FALLBACK__ !== 'undefined' ? __SUPABASE_URL_FALLBACK__ : '');
+const supabaseAnonKey =
+  import.meta.env.VITE_SUPABASE_ANON_KEY ||
+  (typeof __SUPABASE_ANON_KEY_FALLBACK__ !== 'undefined' ? __SUPABASE_ANON_KEY_FALLBACK__ : '');
 
 export const isLocalSupabase = Boolean(
   supabaseUrl && (supabaseUrl.includes('127.0.0.1') || supabaseUrl.includes('localhost'))

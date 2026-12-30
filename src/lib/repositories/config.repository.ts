@@ -1,11 +1,10 @@
 import type { MinutasDatabase } from '@/lib/db/db';
-import type { AppSettings, ReportDraft, FieldConfig, Guard, TemplateConfig } from '@/lib/types';
+import type { AppSettings, ReportDraft, FieldConfig, Guard } from '@/lib/types';
 import { DbKeys } from './keys';
-import { silentWrite, safeWrite } from './base.repository';
-import { map } from 'rxjs';
+import { silentWrite } from './base.repository';
 import { stableStringify } from '@/lib/db/db';
 
-export function createConfigRepository(db: MinutasDatabase | null, workspace_id: string, _isCloud?: boolean) {
+export function createConfigRepository(db: MinutasDatabase | null, workspace_id: string) {
   const ws = workspace_id;
 
   if (!db) throw new Error('Database not initialized');
@@ -263,35 +262,8 @@ export function createConfigRepository(db: MinutasDatabase | null, workspace_id:
     return silentWrite(() => doc.remove(), { feature: 'FieldDefinitions' });
   };
 
-  const clearAllFieldDefinitions = async (
-    defaults: Record<string, FieldConfig>
-  ) =>
-    silentWrite(
-      async () => {
-        // 1. Get current to identify ones to delete
-        const allDocs = await db.configs
-          .find({ selector: { type: 'field_definition', workspace_id: ws } })
-          .exec();
-        
-        const newIds = new Set(Object.keys(defaults).map(name => DbKeys.fieldDefinition(ws, name)));
-        const toDelete = allDocs.filter(d => !newIds.has(d.primary));
-        
-        if (toDelete.length > 0) {
-          await db.configs.bulkRemove(toDelete.map(d => d.primary));
-        }
-
-        // 2. Upsert defaults
-        const entries = Object.entries(defaults).map(([name, config]) => ({
-          id: DbKeys.fieldDefinition(ws, name),
-          workspace_id: ws,
-          type: 'field_definition' as const,
-          name,
-          data: { ...config },
-        }));
-        await db.configs.bulkUpsert(entries as any);
-      },
-      { feature: 'FieldDefinitions' }
-    );
+  const clearAllFieldDefinitions = (defaults: Record<string, FieldConfig>) =>
+    saveAllFieldDefinitions(defaults);
 
   const watchGuards = () =>
     db.configs.find({
@@ -309,27 +281,93 @@ export function createConfigRepository(db: MinutasDatabase | null, workspace_id:
     return silentWrite(() => db.configs.bulkInsert(docs), { feature: 'Guards' });
   };
 
+  const upsertGuard = async (guard: Guard) =>
+    silentWrite(
+      async () => {
+        const cleanId = guard.id.trim();
+        if (!cleanId) throw new Error('ID de guardia inválido');
+        await db.configs.upsert({
+          id: DbKeys.guard(ws, cleanId),
+          workspace_id: ws,
+          type: 'guard' as const,
+          name: cleanId,
+          data: { ...guard, id: cleanId, workspace_id: ws },
+        });
+      },
+      { feature: 'Guards', rethrow: true }
+    );
+
+  const removeGuard = async (guardId: string) =>
+    silentWrite(
+      async () => {
+        const existingDocs = await db.configs
+          .find({ selector: { type: 'guard', workspace_id: ws } })
+          .exec();
+
+        const targetCanonicalKey = DbKeys.guard(ws, guardId);
+        const matches = existingDocs.filter((doc) => {
+          const json = doc.toJSON();
+          const rawData =
+            typeof json.data === 'string'
+              ? (() => {
+                  try {
+                    return JSON.parse(json.data);
+                  } catch {
+                    return {};
+                  }
+                })()
+              : json.data || {};
+          const docKeySuffix =
+            typeof doc.id === 'string' && doc.id.includes(':guard:')
+              ? doc.id.split(':guard:').slice(1).join(':guard:')
+              : doc.id;
+
+          return (
+            doc.id === guardId ||
+            doc.id === targetCanonicalKey ||
+            docKeySuffix === guardId ||
+            json.name === guardId ||
+            rawData?.id === guardId
+          );
+        });
+
+        if (matches.length > 0) {
+          await Promise.all(matches.map((doc) => doc.remove()));
+        }
+      },
+      { feature: 'Guards', rethrow: true }
+    );
+
   const saveGuards = async (guards: Guard[]) =>
     silentWrite(
       async () => {
         const existingDocs = await db.configs
           .find({ selector: { type: 'guard', workspace_id: ws } })
           .exec();
-        const newIds = new Set(guards.map((g) => DbKeys.guard(ws, g.id)));
-        const toDelete = existingDocs.filter((doc) => !newIds.has(doc.id));
-        await Promise.all(toDelete.map((doc) => doc.remove()));
-        if (guards.length > 0) {
-          const docs = guards.map((g) => ({
-            id: DbKeys.guard(ws, g.id),
+
+        // Deduplicate guards by canonical key so bulkUpsert never fails on duplicate PKs
+        const uniqueGuards = new Map<string, Guard>();
+        for (const g of guards) {
+          if (!g?.id) continue;
+          uniqueGuards.set(DbKeys.guard(ws, g.id), g);
+        }
+
+        const toDelete = existingDocs.filter((doc) => !uniqueGuards.has(doc.id));
+        if (toDelete.length > 0) {
+          await Promise.all(toDelete.map((doc) => doc.remove()));
+        }
+        if (uniqueGuards.size > 0) {
+          const docs = Array.from(uniqueGuards.entries()).map(([docId, g]) => ({
+            id: docId,
             workspace_id: ws,
             type: 'guard' as const,
             name: g.id,
-            data: { ...g },
+            data: { ...g, workspace_id: ws },
           }));
           await db.configs.bulkUpsert(docs);
         }
       },
-      { feature: 'Guards' }
+      { feature: 'Guards', rethrow: true }
     );
 
   const clearAllGuards = async (defaults: Guard[]) =>
@@ -375,6 +413,8 @@ export function createConfigRepository(db: MinutasDatabase | null, workspace_id:
     clearAllFieldDefinitions,
     watchGuards,
     bulkInitGuards,
+    upsertGuard,
+    removeGuard,
     saveGuards,
     clearAllGuards,
     getOrdenDelDia,

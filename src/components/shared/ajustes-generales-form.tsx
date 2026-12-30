@@ -98,7 +98,7 @@ export function AjustesGeneralesForm({
         
         return (
           <div key={key} className="space-y-1.5">
-            <Label htmlFor={key} className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            <Label htmlFor={key} className="text-xs font-bold uppercase text-muted-foreground">
               {config.label}
             </Label>
             

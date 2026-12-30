@@ -150,8 +150,8 @@ async function fetchChats(requestedWorkspace) {
 }
 
 async function executeFetchChats(requestedWorkspace) {
-  if (state.activeWorkspace && requestedWorkspace && requestedWorkspace !== state.activeWorkspace) {
-    const error = new Error(`El bot está asignado exclusivamente al área de trabajo "${state.activeWorkspace}". No disponible en "${requestedWorkspace}".`);
+  if (state.activeWorkspace && (!requestedWorkspace || requestedWorkspace !== state.activeWorkspace)) {
+    const error = new Error(`El bot está asignado exclusivamente al área de trabajo "${state.activeWorkspace}". No disponible en "${requestedWorkspace || 'sin especificar'}".`);
     error.status = 403;
     error.activeWorkspace = state.activeWorkspace;
     throw error;

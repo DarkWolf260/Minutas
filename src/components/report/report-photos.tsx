@@ -12,8 +12,15 @@ import {
 import type { ReportPhoto } from '@/lib/types';
 import { toast } from 'sonner';
 import { PhotoEditor } from './photo-editor';
-import { supabase } from '@/lib/supabase';
-import { OfflinePhotosDB } from '@/lib/offline-photos';
+import { OfflinePhotosDB, buildPhotoStoragePath } from '@/lib/offline-photos';
+import {
+  uploadActivityImage,
+  resolveActivityImageUrl,
+  useResolvedPhotoUrl,
+  isSafeBrowserUrl,
+  extractActivityImagePath,
+} from '@/lib/storage-photos';
+import { useWorkspaceManager } from '@/lib/db/db-context';
 
 interface ReportPhotosProps {
   photos: ReportPhoto[];
@@ -80,20 +87,7 @@ const base64ToBlob = (base64DataUrl: string): Blob => {
 };
 
 const uploadToSupabase = async (filePath: string, blob: Blob): Promise<string> => {
-  const { data, error } = await supabase.storage
-    .from('activity-images')
-    .upload(filePath, blob, {
-      cacheControl: '3600',
-      upsert: true
-    });
-
-  if (error) throw error;
-
-  const { data: { publicUrl } } = supabase.storage
-    .from('activity-images')
-    .getPublicUrl(filePath);
-
-  return publicUrl;
+  return uploadActivityImage(filePath, blob);
 };
 
 const generateReportPhotoName = (reportTitle: string, index: number, originalName: string): string => {
@@ -124,8 +118,10 @@ const generateReportPhotoName = (reportTitle: string, index: number, originalNam
 };
 
 const downloadImage = async (url: string, filename: string) => {
+  const resolvedUrl = await resolveActivityImageUrl(url);
+  const targetUrl = resolvedUrl || url;
   try {
-    const response = await fetch(url);
+    const response = await fetch(targetUrl);
     const blob = await response.blob();
     const blobUrl = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -137,8 +133,10 @@ const downloadImage = async (url: string, filename: string) => {
     URL.revokeObjectURL(blobUrl);
   } catch (err) {
     console.error('Failed to download image:', err);
-    // Fallback: open in new tab
-    window.open(url, '_blank');
+    // Fallback: open in new tab safely
+    if (isSafeBrowserUrl(targetUrl)) {
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    }
   }
 };
 
@@ -152,14 +150,20 @@ const ReportImage: React.FC<ReportImageProps> = ({ photoId, localBlobId, src, al
   const [isPendingUpload, setIsPendingUpload] = useState<boolean>(false);
 
   useEffect(() => {
-    if (src && src.startsWith('http')) {
-      setResolvedSrc(src);
-      setIsPendingUpload(false);
-      return;
-    }
-
     let active = true;
     let objectUrlToCleanup: string | null = null;
+
+    if (src && (src.startsWith('http') || extractActivityImagePath(src))) {
+      resolveActivityImageUrl(src).then((signed) => {
+        if (active) {
+          setResolvedSrc(signed || undefined);
+          setIsPendingUpload(false);
+        }
+      });
+      return () => {
+        active = false;
+      };
+    }
 
     async function loadOffline() {
       try {
@@ -247,14 +251,13 @@ const ReportImage: React.FC<ReportImageProps> = ({ photoId, localBlobId, src, al
   );
 };
 
-
-
 export const ReportPhotos: React.FC<ReportPhotosProps> = ({
   photos = [],
   onChange,
   disabled = false,
   reportTitle,
 }) => {
+  const { currentWorkspace } = useWorkspaceManager();
   const [selectedPhoto, setSelectedPhoto] = useState<ReportPhoto | null>(null);
   const [editingPhoto, setEditingPhoto] = useState<ReportPhoto | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -354,7 +357,8 @@ export const ReportPhotos: React.FC<ReportPhotosProps> = ({
 
         if (navigator.onLine) {
           try {
-            url = await uploadToSupabase(customName, blob);
+            const storagePath = buildPhotoStoragePath(currentWorkspace, 'novedad', photoId, customName);
+            url = await uploadToSupabase(storagePath, blob);
           } catch (uploadErr) {
             console.warn('Online upload failed, falling back to offline storage:', uploadErr);
             await OfflinePhotosDB.save(photoId, blob);
@@ -482,7 +486,7 @@ export const ReportPhotos: React.FC<ReportPhotosProps> = ({
               variant="outline"
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading}
-              className="w-full sm:w-auto relative overflow-hidden group shadow-sm border-primary/20 hover:border-primary/50 hover:bg-primary/5 transition-all duration-300 rounded-xl px-4 py-2 flex items-center justify-center gap-2"
+              className="w-full sm:w-auto relative overflow-hidden group shadow-sm border-primary/20 hover:border-primary/50 hover:bg-primary/5 transition-colors duration-300 rounded-xl px-4 py-2 flex items-center justify-center gap-2"
             >
               <Plus className="h-4 w-4 text-primary transition-transform group-hover:rotate-90 duration-300" />
               <span>Añadir Fotos</span>
@@ -495,7 +499,7 @@ export const ReportPhotos: React.FC<ReportPhotosProps> = ({
       {photos.length === 0 ? (
         <div {...dropZoneProps}>
           <Card
-            className={`border-2 border-dashed rounded-2xl transition-all duration-200 ${!disabled ? 'cursor-pointer' : ''}
+            className={`border-2 border-dashed rounded-2xl transition-colors duration-200 ${!disabled ? 'cursor-pointer' : ''}
               ${isDragging
                 ? 'border-primary bg-primary/5 shadow-[0_0_0_4px_hsl(var(--primary)/0.12)]'
                 : 'border-muted/40 bg-muted/5 hover:bg-muted/10 hover:border-muted/60'
@@ -505,7 +509,7 @@ export const ReportPhotos: React.FC<ReportPhotosProps> = ({
             <CardContent className="flex flex-col items-center justify-center py-12 text-center select-none">
               {isDragging ? (
                 <>
-                  <div className="h-14 w-14 rounded-2xl bg-primary/10 flex items-center justify-center mb-4 text-primary animate-bounce">
+                  <div className="h-14 w-14 rounded-2xl bg-primary/10 flex items-center justify-center mb-4 text-primary ">
                     <UploadCloud className="h-7 w-7" />
                   </div>
                   <p className="text-sm font-semibold text-primary">Suelta las imágenes aquí</p>
@@ -536,7 +540,7 @@ export const ReportPhotos: React.FC<ReportPhotosProps> = ({
             {photos.map((photo) => (
               <Card
                 key={photo.id}
-                className="group overflow-hidden border border-muted/20 bg-card rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 flex flex-col relative"
+                className="group overflow-hidden border border-muted/20 bg-card rounded-2xl shadow-sm hover:shadow-md transition-colors duration-300 flex flex-col relative"
               >
                 {/* Image Preview */}
                 <div className="relative aspect-video min-h-[160px] w-full bg-muted/30 overflow-hidden flex items-center justify-center">
@@ -545,7 +549,7 @@ export const ReportPhotos: React.FC<ReportPhotosProps> = ({
                     localBlobId={photo.local_blob_id}
                     src={photo.url}
                     alt={photo.name || 'Evidencia'}
-                    className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-500 ease-out"
+                    className="object-cover w-full h-full transition-transform duration-500 ease-out"
                   />
 
                   {/* Actions overlay */}
@@ -627,7 +631,7 @@ export const ReportPhotos: React.FC<ReportPhotosProps> = ({
             <div
               {...dropZoneProps}
               onClick={() => fileInputRef.current?.click()}
-              className={`w-full rounded-2xl border-2 border-dashed transition-all duration-200 cursor-pointer
+              className={`w-full rounded-2xl border-2 border-dashed transition-colors duration-200 cursor-pointer
                 flex items-center justify-center gap-3 py-4 px-6 select-none
                 ${isDragging
                   ? 'border-primary bg-primary/5 shadow-[0_0_0_4px_hsl(var(--primary)/0.12)] text-primary'
@@ -635,7 +639,7 @@ export const ReportPhotos: React.FC<ReportPhotosProps> = ({
                 }`}
             >
               {isDragging ? (
-                <UploadCloud className="h-5 w-5 animate-bounce shrink-0" />
+                <UploadCloud className="h-5 w-5 shrink-0" />
               ) : (
                 <Plus className="h-4 w-4 shrink-0" />
               )}
@@ -728,7 +732,7 @@ export const ReportPhotos: React.FC<ReportPhotosProps> = ({
                 type="button"
                 variant="ghost"
                 size="icon"
-                className={`h-8 w-8 rounded-full hover:bg-muted text-primary transition-all duration-200 ${scale > 1 || position.x !== 0 || position.y !== 0
+                className={`h-8 w-8 rounded-full hover:bg-muted text-primary transition-colors duration-200 ${scale > 1 || position.x !== 0 || position.y !== 0
                     ? 'opacity-100 scale-100 pointer-events-auto'
                     : 'opacity-0 scale-75 pointer-events-none'
                   }`}
@@ -753,11 +757,9 @@ export const ReportPhotos: React.FC<ReportPhotosProps> = ({
 
       {/* ── Photo Editor ─────────────────────────────────────────────────────── */}
       {editingPhoto && (
-        <PhotoEditor
-          isOpen={!!editingPhoto}
+        <PhotoEditorWrapper
+          editingPhoto={editingPhoto}
           onClose={() => setEditingPhoto(null)}
-          photoUrl={editingPhoto.url}
-          photoName={editingPhoto.name}
           onSave={async (updatedUrl) => {
             const photoId = editingPhoto.id;
             const blob = base64ToBlob(updatedUrl);
@@ -771,7 +773,13 @@ export const ReportPhotos: React.FC<ReportPhotosProps> = ({
             try {
               if (navigator.onLine) {
                 try {
-                  url = await uploadToSupabase(editingPhoto.name || `${photoId}.jpg`, blob);
+                  const storagePath = buildPhotoStoragePath(
+                    currentWorkspace,
+                    'edited',
+                    `${photoId}-${Date.now()}`,
+                    editingPhoto.name
+                  );
+                  url = await uploadToSupabase(storagePath, blob);
                 } catch (uploadErr) {
                   console.warn('Failed to upload edited photo, storing locally:', uploadErr);
                   await OfflinePhotosDB.save(photoId, blob);
@@ -802,5 +810,25 @@ export const ReportPhotos: React.FC<ReportPhotosProps> = ({
         />
       )}
     </div>
+  );
+};
+
+interface PhotoEditorWrapperProps {
+  editingPhoto: ReportPhoto;
+  onClose: () => void;
+  onSave: (updatedUrl: string) => Promise<void>;
+}
+
+const PhotoEditorWrapper: React.FC<PhotoEditorWrapperProps> = ({ editingPhoto, onClose, onSave }) => {
+  const resolvedUrl = useResolvedPhotoUrl(editingPhoto.url);
+  if (!resolvedUrl) return null;
+  return (
+    <PhotoEditor
+      isOpen
+      onClose={onClose}
+      photoUrl={resolvedUrl}
+      photoName={editingPhoto.name}
+      onSave={onSave}
+    />
   );
 };

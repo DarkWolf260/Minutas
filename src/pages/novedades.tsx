@@ -91,7 +91,7 @@ function NovedadesPageContent() {
           {/* Área Principal: Formulario / Visor */}
           <main
             className={cn(
-              'flex-1 flex flex-col min-h-0 overflow-hidden animate-in fade-in slide-in-from-right-4 duration-300',
+              'flex-1 flex flex-col min-h-0 overflow-hidden animate-in fade-in duration-150',
               !idReporteSeleccionado && !creandoReporte && !(isChatExpanded && isBotConnected) ? 'hidden sm:flex' : 'flex'
             )}
           >

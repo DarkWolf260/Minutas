@@ -24,6 +24,7 @@ const defaultSettings: AppSettings = {
   group_by_template_type: false,
   pinned_template_ids: [],
   grouped_template_ids: [],
+  hide_predefined_form_fields: false,
   whatsapp_chat_position: 'right_form',
   whatsapp_recipient_groups: [],
 };
@@ -37,7 +38,7 @@ export function useSettings() {
   useEffect(() => {
     if (!db || !currentWorkspace) return;
 
-    const repo = createConfigRepository(db, currentWorkspace, isCloud);
+    const repo = createConfigRepository(db, currentWorkspace);
 
     const sub = repo.watchSettings().subscribe(async (doc) => {
       if (doc) {
@@ -90,6 +91,7 @@ export function useSettings() {
         sanitized.group_by_template_type = d.group_by_template_type !== undefined ? d.group_by_template_type : false;
         sanitized.pinned_template_ids = d.pinned_template_ids || [];
         sanitized.grouped_template_ids = d.grouped_template_ids || [];
+        sanitized.hide_predefined_form_fields = d.hide_predefined_form_fields !== undefined ? !!d.hide_predefined_form_fields : false;
         sanitized.whatsapp_chat_position = d.whatsapp_chat_position === 'sidebar' ? 'sidebar' : 'right_form';
 
         // 4. Comparación Profunda: Solo actualizar si hay un cambio real
@@ -113,7 +115,7 @@ export function useSettings() {
   const saveSettings = useCallback(
     async (newSettings: Partial<AppSettings>) => {
       if (!db || !currentWorkspace) return;
-      const repo = createConfigRepository(db, currentWorkspace, isCloud);
+      const repo = createConfigRepository(db, currentWorkspace);
       await repo.saveSettings(settings, newSettings);
     },
     [db, currentWorkspace, settings, isCloud]
@@ -121,7 +123,7 @@ export function useSettings() {
 
   const clearAllSettings = useCallback(async () => {
     if (!db || !currentWorkspace) return;
-    const repo = createConfigRepository(db, currentWorkspace, isCloud);
+    const repo = createConfigRepository(db, currentWorkspace);
     await repo.saveSettings(defaultSettings, {});
   }, [db, currentWorkspace, isCloud]);
 

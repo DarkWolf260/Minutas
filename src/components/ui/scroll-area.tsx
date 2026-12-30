@@ -32,7 +32,7 @@ const ScrollBar = React.forwardRef<
     ref={ref}
     orientation={orientation}
     className={cn(
-      'flex touch-none select-none transition-all duration-300',
+      'flex touch-none select-none transition-colors duration-300',
       'data-[state=visible]:animate-in data-[state=visible]:fade-in data-[state=visible]:duration-300',
       'data-[state=hidden]:animate-out data-[state=hidden]:fade-out data-[state=hidden]:duration-300',
       orientation === 'vertical' && 'h-full w-2.5 border-l border-l-transparent p-[1px]',

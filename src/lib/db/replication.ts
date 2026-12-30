@@ -2,9 +2,9 @@ import { replicateRxCollection } from 'rxdb/plugins/replication';
 import { MinutasDatabase } from './db';
 import { supabase, callWithTokenRefresh } from '../supabase';
 import { logger } from '../logger';
+import { consumeCloudTemplateDeleteAuthorization } from '../template/cloud/cloud-delete-guard';
 import { stableStringify } from '../utils-pure';
-import { Subject, debounceTime, map, tap } from 'rxjs';
-import { RealtimePostgresUpdatePayload } from '@supabase/supabase-js';
+import { Subject, debounceTime, map, merge } from 'rxjs';
 
 // Global subject to trigger all replications at once
 const globalPullTrigger$ = new Subject<any>();
@@ -21,6 +21,7 @@ async function startCollectionReplication(
 ) {
   const collection = db.collections[collectionName];
   const tableName = String(collectionName);
+  const localPullTrigger$ = new Subject<string>();
 
   logger.info(`Starting CUSTOM replication for ${collectionName} [Workspace: ${workspace_id}]`);
 
@@ -74,16 +75,15 @@ async function startCollectionReplication(
 
           let rawDocs = data || [];
           
-          // 3. Robust Filtering: Only include docs NEWER than our last checkpoint
-          if (lastCheckpoint) {
+          // 3. Guard against re-processing the exact checkpoint document without
+          // re-implementing Postgres collation ordering in JS (UTF-8 vs UTF-16).
+          if (lastCheckpoint && (lastCheckpoint.modified || lastCheckpoint.id)) {
+            const lastMod = lastCheckpoint.modified || '';
             rawDocs = rawDocs.filter((d: any) => {
-              const lastMod = lastCheckpoint.modified || '';
               const docMod = d.modified || '';
-              
-              if (docMod > lastMod) return true;
-              if (docMod === lastMod && d.id > lastCheckpoint.id) return true;
-              
-              return false;
+              if (docMod === lastMod && d.id === lastCheckpoint.id) return false;
+              if (lastMod && docMod && docMod < lastMod) return false;
+              return true;
             });
           }
 
@@ -132,15 +132,13 @@ async function startCollectionReplication(
           };
         } catch (err: any) {
           logger.error(`CRITICAL Exception in pull handler for ${collectionName}:`, err);
-          return {
-            documents: [],
-            checkpoint: lastCheckpoint || { modified: null, id: '' }
-          };
+          // Rethrow so RxDB schedules retryTime backoff instead of silently stalling at the old checkpoint
+          throw err;
         }
       },
       batchSize: 100,
-      stream$: globalPullTrigger$.pipe(
-        debounceTime(100),
+      stream$: merge(localPullTrigger$, globalPullTrigger$).pipe(
+        debounceTime(150),
         map(() => 'RESYNC' as any) // Use official 'RESYNC' command to trigger pull handler
       )
     },
@@ -153,17 +151,22 @@ async function startCollectionReplication(
         const allowedColumns: Record<string, string[]> = {
           personnel: ['id', 'workspace_id', 'personnel_id', 'name', 'cedula', 'rank', 'cargo', 'titulo', 'role_id', 'status', 'department', 'sex', 'specialties', 'order', '_deleted'],
           reports: ['id', 'workspace_id', 'template_id', 'title', 'timestamp', 'content', 'is_relevant', 'status', 'form_data', 'sections', 'photos', '_deleted'],
-          templates: ['id', 'workspace_id', 'name', 'content', 'type', 'is_active', 'statistics_category', 'statistics_sub_categories', 'statistics_rules', '_deleted'],
+          templates: ['id', 'workspace_id', 'name', 'content', 'type', 'is_active', 'statistics_category', 'statistics_sub_categories', 'statistics_rules', 'disable_main_stat_on_apoyo', 'disabled_sub_categories_on_apoyo', '_deleted'],
           lookups: ['id', 'workspace_id', 'type', 'name', 'data', '_deleted'],
           configs: ['id', 'workspace_id', 'type', 'name', 'data', '_deleted'],
-          history: ['id', 'workspace_id', 'type', 'date', 'personnel_id', 'data', '_deleted'],
-          scheduled_messages: ['id', 'workspace_id', 'chatId', 'message', 'title', 'scheduledTime', 'status', 'error', 'media', '_deleted']
+          history: ['id', 'workspace_id', 'type', 'date', 'personnel_id', 'data', '_deleted']
         };
 
         const columns = allowedColumns[collectionName] || [];
         const payloads = rows
           .map(row => row.newDocumentState)
           .filter(doc => {
+            if (collectionName === 'templates' && doc._deleted === true) {
+              if (!consumeCloudTemplateDeleteAuthorization(doc.id)) {
+                logger.info('Protected cloud template from local-only deletion/purge', { id: doc.id });
+                return false;
+              }
+            }
             if (collectionName === 'templates' && doc.workspace_id === null) return true;
             return doc.workspace_id === workspace_id;
           }) // Push records for THIS workspace or global templates
@@ -281,7 +284,7 @@ async function startCollectionReplication(
       },
       (payload) => {
         logger.info(`Realtime update for ${collectionName}:`, payload.eventType);
-        globalPullTrigger$.next('RESYNC');
+        localPullTrigger$.next('RESYNC');
       }
     )
     .subscribe();
@@ -290,6 +293,7 @@ async function startCollectionReplication(
   const originalCancel = replicationState.cancel.bind(replicationState);
   replicationState.cancel = async () => {
     logger.info(`Stopping replication and realtime for ${collectionName}`);
+    localPullTrigger$.complete();
     await supabase.removeChannel(channel);
     return originalCancel();
   };
@@ -314,7 +318,7 @@ export async function startWorkspaceReplication(db: MinutasDatabase, workspace_i
 
   const collectionsToSync: (keyof typeof db.collections)[] = isLocalOnly 
     ? ['templates'] 
-    : ['personnel', 'reports', 'templates', 'lookups', 'configs', 'history', 'scheduled_messages'];
+    : ['personnel', 'reports', 'templates', 'lookups', 'configs', 'history'];
 
   if (isLocalOnly) {
     logger.info('Starting community-only replication for local workspace');

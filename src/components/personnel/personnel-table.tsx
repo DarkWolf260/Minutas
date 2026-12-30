@@ -22,14 +22,16 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Search, FileEdit, Trash2, Activity, ChevronUp, ChevronDown, ChevronsUpDown, X, Filter } from 'lucide-react';
-import { StaffMember, PersonnelStatus, Department } from '@/lib/types';
+import { StaffMember, PersonnelStatus, Department, StaffRole } from '@/lib/types';
 import { cn, normalizeString } from '@/lib/utils';
 import { ConfirmDialog } from '@/components/ui/custom/confirm-dialog';
 import { STATUS_OPTIONS } from '@/lib/constants/personnel';
+import { resolveDepartmentName, matchesDepartmentId } from '@/lib/constants/departments';
 
 interface PersonnelTableProps {
   personnel: StaffMember[];
   departments: Department[];
+  roles?: StaffRole[];
   onEdit: (member: StaffMember) => void;
   onDelete: (id: string) => void;
   onViewHistory: (member: StaffMember) => void;
@@ -46,6 +48,7 @@ interface PersonnelTableProps {
 export function PersonnelTable({
   personnel,
   departments,
+  roles,
   onEdit,
   onDelete,
   onViewHistory,
@@ -59,16 +62,11 @@ export function PersonnelTable({
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [confirmDeleteMember, setConfirmDeleteMember] = useState<StaffMember | null>(null);
 
-  // Map dept id → name for display
-  const deptNameById = useMemo(
-    () => new Map(departments.map((d) => [d.id, d.name])),
-    [departments]
-  );
-
-  const getDeptName = (deptId?: string) => {
-    if (!deptId || deptId === 'none') return null;
-    return deptNameById.get(deptId) ?? deptId;
-  };
+  const getDeptName = (member: Pick<StaffMember, 'department' | 'role_id' | 'cargo'>) =>
+    resolveDepartmentName(member.department, departments, {
+      roleName: member.role_id || member.cargo,
+      roles,
+    });
 
   // Status counts for quick filter chips
   const statusCounts = useMemo(() => {
@@ -108,7 +106,15 @@ export function PersonnelTable({
 
     // Filter by department
     if (departmentFilter !== 'all') {
-      result = result.filter((p) => (p.department || '') === departmentFilter);
+      result = result.filter((p) => {
+        if (matchesDepartmentId(p.department, departmentFilter, departments)) return true;
+        const resolvedName = resolveDepartmentName(p.department, departments, {
+          roleName: p.role_id || p.cargo,
+          roles,
+        });
+        const targetDept = departments.find((d) => d.id === departmentFilter);
+        return !!resolvedName && !!targetDept && resolvedName === targetDept.name;
+      });
     }
 
     // Filter by text search
@@ -123,14 +129,20 @@ export function PersonnelTable({
 
     const sorted = [...result];
     sorted.sort((a, b) => {
-      const aVal = String(a[sortKey] ?? '').toLowerCase();
-      const bVal = String(b[sortKey] ?? '').toLowerCase();
+      const aVal =
+        sortKey === 'department'
+          ? (getDeptName(a) ?? '').toLowerCase()
+          : String(a[sortKey] ?? '').toLowerCase();
+      const bVal =
+        sortKey === 'department'
+          ? (getDeptName(b) ?? '').toLowerCase()
+          : String(b[sortKey] ?? '').toLowerCase();
       const cmp = aVal.localeCompare(bVal, 'es', { sensitivity: 'base' });
       return sortDir === 'asc' ? cmp : -cmp;
     });
 
     return sorted;
-  }, [personnel, searchQuery, statusFilter, departmentFilter, sortKey, sortDir]);
+  }, [personnel, departments, roles, searchQuery, statusFilter, departmentFilter, sortKey, sortDir]);
 
   const isFiltered = searchQuery.trim() !== '' || statusFilter !== 'all' || departmentFilter !== 'all';
 
@@ -196,7 +208,7 @@ export function PersonnelTable({
           {departments.length > 0 && (
             <div className="w-full sm:w-[220px]">
               <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
-                <SelectTrigger className="w-full h-10">
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder="Departamento" />
                 </SelectTrigger>
                 <SelectContent>
@@ -217,7 +229,7 @@ export function PersonnelTable({
               variant="ghost"
               size="sm"
               onClick={resetFilters}
-              className="h-10 px-3 text-xs gap-1.5 text-muted-foreground hover:text-foreground shrink-0"
+              className="h-11 md:h-9 rounded-[8px] px-3 text-xs gap-1.5 text-muted-foreground hover:text-foreground shrink-0"
               title="Restablecer todos los filtros"
             >
               <X className="h-3.5 w-3.5" />
@@ -228,7 +240,7 @@ export function PersonnelTable({
 
         {/* Chips de Filtro Rápido por Estado */}
         <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-          <span className="text-[11px] font-semibold text-muted-foreground mr-1 uppercase tracking-wider flex items-center gap-1">
+          <span className="text-[11px] font-semibold text-muted-foreground mr-1 uppercase flex items-center gap-1">
             <Filter className="h-3 w-3" />
             Estado:
           </span>
@@ -236,7 +248,7 @@ export function PersonnelTable({
             type="button"
             onClick={() => setStatusFilter('all')}
             className={cn(
-              'px-2.5 py-1 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 border',
+              'px-2.5 py-1 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 border',
               statusFilter === 'all'
                 ? 'bg-primary text-primary-foreground border-primary shadow-xs font-bold'
                 : 'bg-muted/40 text-muted-foreground border-border/50 hover:bg-muted/80 hover:text-foreground'
@@ -260,7 +272,7 @@ export function PersonnelTable({
                 type="button"
                 onClick={() => setStatusFilter(isSelected ? 'all' : opt.value)}
                 className={cn(
-                  'px-2.5 py-1 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 border',
+                  'px-2.5 py-1 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 border',
                   isSelected
                     ? 'bg-foreground text-background border-foreground shadow-xs font-bold'
                     : 'bg-muted/40 text-muted-foreground border-border/50 hover:bg-muted/80 hover:text-foreground'
@@ -379,10 +391,10 @@ export function PersonnelTable({
                   </TableCell>
                   <TableCell className="hidden lg:table-cell">
                     {(() => {
-                      const deptName = getDeptName(member.department);
+                      const deptName = getDeptName(member);
                       return deptName
                         ? deptName
-                        : <span className="text-muted-foreground italic">N/A</span>;
+                        : <span className="text-muted-foreground">N/A</span>;
                     })()}
                   </TableCell>
                   <TableCell>
@@ -440,7 +452,7 @@ export function PersonnelTable({
             <div
               key={member.id}
               className={cn(
-                'flex flex-col border rounded-xl overflow-hidden transition-all duration-200 shadow-sm',
+                'flex flex-col border rounded-xl overflow-hidden transition-colors duration-200 shadow-sm',
                 selectedIds.includes(member.id) 
                   ? 'bg-primary/5 border-primary/30 ring-1 ring-primary/20' 
                   : 'bg-card border-border/60 hover:border-border'
@@ -472,7 +484,7 @@ export function PersonnelTable({
                         {member.sex && (
                           <>
                             <span className="text-muted-foreground/30">•</span>
-                            <span className="text-[11px] text-primary/70 font-bold uppercase tracking-widest">
+                            <span className="text-[11px] text-primary/70 font-bold uppercase ">
                               {member.sex === 'M' ? 'M' : 'F'}
                             </span>
                           </>
@@ -490,13 +502,13 @@ export function PersonnelTable({
 
                 <div className="grid grid-cols-2 gap-4 rounded-lg bg-muted/30 p-2.5">
                   <div className="flex flex-col">
-                    <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider mb-0.5">Jerarquía</span>
+                    <span className="text-[10px] text-muted-foreground font-bold uppercase mb-0.5">Jerarquía</span>
                     <span className="text-sm font-semibold truncate">
                       {member.rank || <span className="text-muted-foreground/50 font-normal">-</span>}
                     </span>
                   </div>
                   <div className="flex flex-col">
-                    <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider mb-0.5">Cargo</span>
+                    <span className="text-[10px] text-muted-foreground font-bold uppercase mb-0.5">Cargo</span>
                     <span className="text-sm font-semibold truncate">
                       {member.role_id && member.role_id !== 'none' ? (
                         member.role_id
@@ -511,7 +523,7 @@ export function PersonnelTable({
               </div>
 
               <div className="flex justify-between items-center bg-card border-t px-4 py-2">
-                <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest opacity-60">
+                <span className="text-[10px] text-muted-foreground font-bold uppercase opacity-60">
                   Acciones
                 </span>
                 <div className="flex gap-0.5">

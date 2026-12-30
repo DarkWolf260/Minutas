@@ -17,7 +17,7 @@ function PuntosProgreso({ actual, total }: { actual: number; total: number }) {
         <div
           key={i}
           className={cn(
-            'h-1.5 rounded-full transition-all duration-300',
+            'h-1.5 rounded-full transition-colors duration-300',
             i < actual ? 'bg-primary w-5' : i === actual ? 'bg-primary w-5' : 'bg-muted w-2.5'
           )}
         />
@@ -65,7 +65,7 @@ export default function SetupPage({ onComplete }: { onComplete: (goToTemplates?:
             <Button 
               variant="ghost" 
               size="sm" 
-              className="text-[11px] uppercase font-bold tracking-wider text-muted-foreground hover:text-foreground h-8 px-2.5 cursor-pointer"
+              className="text-[11px] uppercase font-bold text-muted-foreground hover:text-foreground h-8 px-2.5 cursor-pointer"
               onClick={() => finalizar()}
             >
               Saltar

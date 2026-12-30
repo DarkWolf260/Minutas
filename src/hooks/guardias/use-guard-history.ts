@@ -19,7 +19,7 @@ export function useGuardHistory() {
   useEffect(() => {
     if (!db || !currentWorkspace) return;
 
-    const repo = createHistoryRepository(db, currentWorkspace, isCloud);
+    const repo = createHistoryRepository(db, currentWorkspace);
     const sub = repo.watchGuardHistory().subscribe({
       next: (data) => {
         setReports(
@@ -38,7 +38,7 @@ export function useGuardHistory() {
   const saveGuardReport = useCallback(
     async (report: GuardReport) => {
       if (!db || !currentWorkspace) return;
-      const repo = createHistoryRepository(db, currentWorkspace, isCloud);
+      const repo = createHistoryRepository(db, currentWorkspace);
       await repo.saveGuardReport(report);
       logger.info('Guard report saved', {
         reportId: report.id,
@@ -51,7 +51,7 @@ export function useGuardHistory() {
   const deleteGuardReport = useCallback(
     async (id: string) => {
       if (!db || !currentWorkspace) return;
-      const repo = createHistoryRepository(db, currentWorkspace, isCloud);
+      const repo = createHistoryRepository(db, currentWorkspace);
       await repo.deleteGuardReport(id);
     },
     [db, currentWorkspace, isCloud]
@@ -64,7 +64,7 @@ export function useGuardHistory() {
 
   const clearAllGuardHistory = useCallback(async () => {
     if (!db || !currentWorkspace) return;
-    const repo = createHistoryRepository(db, currentWorkspace, isCloud);
+    const repo = createHistoryRepository(db, currentWorkspace);
     await repo.clearAllGuardHistory();
     logger.info('Guard history cleared', { workspace_id: currentWorkspace });
   }, [db, currentWorkspace, isCloud]);

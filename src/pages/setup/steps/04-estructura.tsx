@@ -94,7 +94,7 @@ export function PasoEstructura({
               aplicarPreset('base');
             }}
             className={cn(
-              'flex items-start gap-3.5 p-4 rounded-2xl border-2 transition-all text-left cursor-pointer',
+              'flex items-start gap-3.5 p-4 rounded-2xl border-2 transition-colors text-left cursor-pointer',
               presetSeleccionado === 'base'
                 ? 'border-primary bg-primary/5 shadow-sm ring-1 ring-primary/20'
                 : 'border-border/70 bg-muted/10 hover:bg-muted/30'
@@ -132,7 +132,7 @@ export function PasoEstructura({
               aplicarPreset('extendido');
             }}
             className={cn(
-              'flex items-start gap-3.5 p-4 rounded-2xl border-2 transition-all text-left cursor-pointer',
+              'flex items-start gap-3.5 p-4 rounded-2xl border-2 transition-colors text-left cursor-pointer',
               presetSeleccionado === 'extendido'
                 ? 'border-primary bg-primary/5 shadow-sm ring-1 ring-primary/20'
                 : 'border-border/70 bg-muted/10 hover:bg-muted/30'
@@ -166,7 +166,7 @@ export function PasoEstructura({
         {/* Input del nombre de sala situacional cuando se elige extendido */}
         {presetSeleccionado === 'extendido' && (
           <div className="space-y-1.5 p-4 rounded-2xl bg-muted/30 border border-border/60 animate-in fade-in slide-in-from-top-2 duration-200">
-            <Label htmlFor="monitor-room-name" className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+            <Label htmlFor="monitor-room-name" className="text-[11px] font-bold uppercase text-muted-foreground">
               Nombre de la Sala de Monitoreo / Situacional
             </Label>
             <Input

@@ -4,12 +4,14 @@ import { PlusCircle, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import { FIELD_ACTION_BUTTON } from '@/lib/ui/field-styles';
 import {
     SectionConfig,
     form_dataRecord,
 } from '@/lib/types';
 import { ReportFormField } from '../fields/report-form-field';
 import { isAddressField } from '@/lib/constants/addresses';
+import { shouldHidePredefinedField } from '@/lib/constants/predefined-fields';
 import { SectionRenderer, SectionRendererProps } from '../section-renderer';
 
 export function RepeatableSectionRenderer(props: SectionRendererProps) {
@@ -67,6 +69,7 @@ export function RepeatableSectionRenderer(props: SectionRendererProps) {
         if (!field_id) return null;
         const fieldConfig = (config.fields || {})[field_id];
         if (!fieldConfig) return null;
+        if (shouldHidePredefinedField(field_id, fieldConfig, settings, predefinedValues)) return null;
 
         const isFullWidth =
             fieldConfig.type === 'textarea' || fieldConfig.is_full_width;
@@ -78,27 +81,30 @@ export function RepeatableSectionRenderer(props: SectionRendererProps) {
                 className={cn(
                     'space-y-4',
                     !isNested && 'pt-4',
-                    isNested && isFullWidth && 'sm:col-span-2',
+                    isNested && isFullWidth && 'report-form-full',
                     props.wrapperClassName
                 )}
             >
                 {section.label &&
                     (isNested ? (
-                        <span className="text-sm font-medium leading-none text-foreground block">
+                        <span className="text-sm font-semibold leading-none text-foreground block">
                             {section.label}
                             {fieldConfig.required && (
                                 <span className="text-destructive ml-1">*</span>
                             )}
                         </span>
                     ) : (
-                        <h3 className="text-lg font-semibold">
-                            {section.label}
-                            {fieldConfig.required && (
-                                <span className="text-destructive ml-1">*</span>
-                            )}
-                        </h3>
+                        <div className="flex items-center gap-2.5 pb-2.5 mb-1 border-b border-border/70">
+                            <span className="w-1 h-4 bg-primary rounded-full shrink-0" />
+                            <h3 className="text-base md:text-sm font-bold tracking-tight text-primary">
+                                {section.label}
+                                {fieldConfig.required && (
+                                    <span className="text-destructive ml-1">*</span>
+                                )}
+                            </h3>
+                        </div>
                     ))}
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                     {fields.map((item, index) => (
                         <div key={item.id} className="flex items-start gap-2 w-full min-w-0">
                             <div className="flex-1 min-w-0">
@@ -121,7 +127,7 @@ export function RepeatableSectionRenderer(props: SectionRendererProps) {
                                     type="button"
                                     variant="ghost"
                                     size="icon"
-                                    className="h-8 w-8 text-destructive shrink-0 mt-0"
+                                    className="h-11 w-11 md:h-9 md:w-9 rounded-[8px] text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0"
                                     onClick={() => remove(index)}
                                 >
                                     <Trash2 className="h-4 w-4" />
@@ -135,8 +141,12 @@ export function RepeatableSectionRenderer(props: SectionRendererProps) {
                         type="button"
                         variant="outline"
                         onClick={() => append(defaultSingleFieldItem)}
+                        className={FIELD_ACTION_BUTTON}
                     >
-                        <PlusCircle className="mr-2 h-4 w-4" /> Añadir {fieldConfig.label}
+                        <PlusCircle className="h-4 w-4 text-primary" />
+                        <span>
+                            Añadir {fieldConfig.label === fieldConfig.label.toUpperCase() ? fieldConfig.label.toLowerCase() : fieldConfig.label}
+                        </span>
                     </Button>
                 )}
             </div>
@@ -154,14 +164,14 @@ export function RepeatableSectionRenderer(props: SectionRendererProps) {
             className={cn(
                 'space-y-4',
                 !isNested && 'pt-4',
-                isNested && isFullWidth && 'sm:col-span-2',
+                isNested && isFullWidth && 'report-form-full',
                 props.wrapperClassName
             )}
         >
             {section.label && (
-                <div className="flex items-center gap-2.5 pb-2 mb-2 border-b border-border/70">
-                    <span className="w-1 h-3.5 bg-primary rounded-full shrink-0" />
-                    <h3 className="text-sm font-bold tracking-tight text-foreground">
+                <div className="flex items-center gap-2.5 pb-2.5 mb-1 border-b border-border/70">
+                    <span className="w-1 h-4 bg-primary rounded-full shrink-0" />
+                    <h3 className="text-base md:text-sm font-bold tracking-tight text-primary">
                         {section.label}
                     </h3>
                 </div>
@@ -170,10 +180,10 @@ export function RepeatableSectionRenderer(props: SectionRendererProps) {
                 {fields.map((field, index) => (
                     <div
                         key={field.id}
-                        className="p-4 rounded-md border bg-muted/30 flex flex-col gap-4"
+                        className="p-4 rounded-[8px] border border-border/80 bg-muted/20 flex flex-col gap-3"
                     >
                         <div className="flex items-center justify-between">
-                            <h4 className="font-medium">
+                            <h4 className="text-sm font-semibold text-foreground">
                                 {section.repeatable_item_label &&
                                 section.repeatable_item_label.toLowerCase() !== (section.label || '').toLowerCase() &&
                                 section.repeatable_item_label.toLowerCase() !== (section.plural_title || '').toLowerCase()
@@ -187,14 +197,14 @@ export function RepeatableSectionRenderer(props: SectionRendererProps) {
                                     type="button"
                                     variant="ghost"
                                     size="icon"
-                                    className="h-7 w-7 text-destructive -mr-2 -mt-2"
+                                    className="h-8 w-8 rounded-[8px] text-muted-foreground hover:text-destructive hover:bg-destructive/10 -mr-1.5 -mt-1.5"
                                     onClick={() => remove(index)}
                                 >
                                     <Trash2 className="h-4 w-4" />
                                 </Button>
                             )}
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-6">
+                        <div className="report-form-grid">
                             {(section.layout && section.layout.length > 0 ? section.layout : section.field_ids).map(
                                 (field_id: string, fIdx: number) => {
                                     if (
@@ -211,7 +221,7 @@ export function RepeatableSectionRenderer(props: SectionRendererProps) {
                                         return (
                                             <div
                                                 key={`${field_id}-${fIdx}`}
-                                                className="sm:col-span-2 3xl:col-span-3"
+                                                className="report-form-full"
                                             >
                                                 <SectionRenderer
                                                     section={nestedSection}
@@ -241,6 +251,7 @@ export function RepeatableSectionRenderer(props: SectionRendererProps) {
 
                                     const fieldConfig = (config.fields || {})[field_id];
                                     if (!fieldConfig) return null;
+                                    if (shouldHidePredefinedField(field_id, fieldConfig, settings, predefinedValues)) return null;
                                     const isFullWidth =
                                         fieldConfig.type === 'textarea' || fieldConfig.is_full_width;
                                     const path = `${fieldNamePrefix}.${index}.${field_id}`;
@@ -249,8 +260,8 @@ export function RepeatableSectionRenderer(props: SectionRendererProps) {
                                         <div
                                             key={field_id}
                                             className={cn(
-                                                'space-y-2',
-                                                isFullWidth && 'sm:col-span-2'
+                                                'space-y-2 md:space-y-1.5',
+                                                isFullWidth && 'report-form-full'
                                             )}
                                         >
                                             {(() => {
@@ -292,14 +303,21 @@ export function RepeatableSectionRenderer(props: SectionRendererProps) {
                     type="button"
                     variant="outline"
                     onClick={() => append(defaultItem)}
-                    className="mt-4"
+                    className={FIELD_ACTION_BUTTON}
                 >
-                    <PlusCircle className="mr-2 h-4 w-4" /> Añadir{' '}
-                    {section.repeatable_item_label &&
-                    section.repeatable_item_label.toLowerCase() !== (section.label || '').toLowerCase() &&
-                    section.repeatable_item_label.toLowerCase() !== (section.plural_title || '').toLowerCase()
-                        ? section.repeatable_item_label
-                        : 'registro'}
+                    <PlusCircle className="h-4 w-4 text-primary" />
+                    <span>
+                        Añadir{' '}
+                        {(() => {
+                            const rawLabel =
+                                section.repeatable_item_label &&
+                                section.repeatable_item_label.toLowerCase() !== (section.label || '').toLowerCase() &&
+                                section.repeatable_item_label.toLowerCase() !== (section.plural_title || '').toLowerCase()
+                                    ? section.repeatable_item_label
+                                    : 'registro';
+                            return rawLabel === rawLabel.toUpperCase() ? rawLabel.toLowerCase() : rawLabel;
+                        })()}
+                    </span>
                 </Button>
             )}
         </div>

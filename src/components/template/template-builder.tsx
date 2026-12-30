@@ -95,7 +95,7 @@ export function TemplateBuilder({
   // Creates a temporary config for the preview
   const previewConfig = useMemo<TemplateConfig>(() => {
     const parsed = parseTemplate(debouncedContent);
-    const { sections, layout, fieldNames, fieldTypes, templateOptions, defaultValues } = parsed;
+    const { sections, layout, fieldNames, fieldTypes, templateOptions, defaultValues, fieldModifiers, fieldWidths, requiredFields } = parsed;
 
     const fields: Record<string, any> = {};
     
@@ -109,6 +109,9 @@ export function TemplateBuilder({
         label: fieldName,
         default_value: defaultValue || '',
         snippet_options: optionsFromTemplate || undefined,
+        modifiers: fieldModifiers.get(fieldName) || [],
+        is_full_width: fieldWidths.get(fieldName) || false,
+        required: requiredFields.has(fieldName),
       };
     });
 
@@ -343,7 +346,7 @@ export function TemplateBuilder({
       <div className="lg:hidden fixed bottom-24 right-6 z-50 flex flex-col gap-3 animate-in fade-in slide-in-from-bottom-4 duration-500 ease-out">
         <Button
           onClick={handlePreviewReport}
-          className="shadow-[0_8px_30px_rgb(0,0,0,0.12)] rounded-2xl h-14 w-14 bg-slate-500 hover:bg-slate-600 text-white hover:scale-105 active:scale-95 transition-all duration-300 border border-slate-400/20"
+          className="shadow-[0_8px_30px_rgb(0,0,0,0.12)] rounded-2xl h-14 w-14 bg-slate-500 hover:bg-slate-600 text-white active:scale-95 transition-colors duration-300 border border-slate-400/20"
           size="icon"
           title="Ver Vista Previa del Reporte"
         >
@@ -351,7 +354,7 @@ export function TemplateBuilder({
         </Button>
         <Button
           onClick={handleSave}
-          className="shadow-[0_8px_30px_rgb(0,0,0,0.12)] rounded-2xl h-14 w-14 bg-blue-600 hover:bg-blue-700 text-white hover:scale-105 active:scale-95 transition-all duration-300 border border-blue-500/20"
+          className="shadow-[0_8px_30px_rgb(0,0,0,0.12)] rounded-2xl h-14 w-14 bg-blue-600 hover:bg-blue-700 text-white active:scale-95 transition-colors duration-300 border border-blue-500/20"
           size="icon"
           title="Guardar Plantilla"
         >

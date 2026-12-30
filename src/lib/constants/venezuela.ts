@@ -425,6 +425,64 @@ export function getMunicipalitiesByState(stateId: string): VenezuelaMunicipality
   return VENEZUELA_MUNICIPALITIES.filter((m) => m.state_id === stateId);
 }
 
+function normalizeGeoName(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/^estado\s+/i, '')
+    .trim()
+    .toLowerCase();
+}
+
+/**
+ * Busca un estado de Venezuela por ID (ej. 'ANZ') o por nombre (ej. 'Anzoátegui', 'anzoategui').
+ */
+export function findVenezuelaState(stateQuery?: string | null): VenezuelaState | undefined {
+  if (!stateQuery) return undefined;
+  const trimmed = stateQuery.trim();
+  if (!trimmed) return undefined;
+
+  const upper = trimmed.toUpperCase();
+  const byId = VENEZUELA_STATES.find((s) => s.id === upper);
+  if (byId) return byId;
+
+  const normalized = normalizeGeoName(trimmed);
+  return VENEZUELA_STATES.find((s) => normalizeGeoName(s.name) === normalized);
+}
+
+/**
+ * Retorna la lista de municipios de un estado (por ID o nombre).
+ */
+export function getMunicipalitiesForState(stateQuery?: string | null): VenezuelaMunicipality[] {
+  const state = findVenezuelaState(stateQuery);
+  if (!state) return [];
+  return getMunicipalitiesByState(state.id);
+}
+
+/**
+ * Determina si un campo tiene el modificador :municipios (selector de municipios del estado).
+ */
+export function isMunicipiosField(fieldConfig?: { modifiers?: string[] }): boolean {
+  const mods = (fieldConfig?.modifiers || []).map((m) => m.toLowerCase());
+  return mods.includes('municipios') || mods.includes('municipio');
+}
+
+/**
+ * Determina si un campo de municipio está configurado en la plantilla para usar el nombre largo/oficial.
+ */
+export function isLongMunicipioField(fieldConfig?: { modifiers?: string[] }): boolean {
+  const mods = (fieldConfig?.modifiers || []).map((m) => m.toLowerCase());
+  return mods.includes('largo') || mods.includes('long');
+}
+
+/**
+ * Formatea un nombre de municipio en su versión larga/oficial o corta según la configuración.
+ */
+export function formatMunicipalityOption(name: string, useLong: boolean): string {
+  if (!name) return '';
+  return useLong ? obtenerNombreLargoMunicipio(name) : name.trim();
+}
+
 /**
  * Nombres oficiales o largos conocidos para municipios de Venezuela.
  * Utilizado para sugerir automáticamente el nombre protocolar completo en la configuración institucional.

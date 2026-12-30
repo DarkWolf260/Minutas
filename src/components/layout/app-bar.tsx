@@ -4,7 +4,7 @@ import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { PlusCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useActiveGuard } from '@/hooks/guardias';
+import { useSettings } from '@/hooks/configuracion';
 import { NotificationBell } from '@/components/layout/notification-bell';
 import { QuickChatSelector } from '@/components/layout/quick-chat-selector';
 import { useMobileNav } from './mobile-nav/use-mobile-nav';
@@ -39,6 +39,7 @@ const SUB_TITLES: Record<string, string> = {
   users: 'Usuarios',
   config: 'Configuración',
   workspaces: 'Áreas de Trabajo',
+  templates: 'Plantillas en la Nube',
   feedback: 'Comentarios y Feedback',
 };
 
@@ -81,7 +82,8 @@ function getBreadcrumbs(pathname: string): BreadcrumbSegment[] {
 export function AppBar() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { isGuardOpen: guardiaAbierta } = useActiveGuard();
+  const { settings } = useSettings();
+  const guardiaAbierta = settings.is_guard_open || false;
   const {
     profile,
     analyst,
@@ -110,7 +112,7 @@ export function AppBar() {
           className="flex items-center gap-2.5 group shrink-0 focus-visible:outline-none"
           title="Minutas: Inicio"
         >
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 border border-primary/20 text-primary transition-all duration-200 group-hover:bg-primary/20 shadow-2xs">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 border border-primary/20 text-primary transition-colors duration-200 group-hover:bg-primary/20 shadow-2xs">
             <img
               src="/icons/icon-192x192.png"
               alt="Logo Minutas"

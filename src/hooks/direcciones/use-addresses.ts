@@ -16,7 +16,7 @@ export function useAddresses() {
   useEffect(() => {
     if (!db || !currentWorkspace) return;
 
-    const repo = createLookupRepository(db, currentWorkspace, isCloud);
+    const repo = createLookupRepository(db, currentWorkspace);
 
     const sub = repo.watchAddresses().subscribe({
       next: (data) => {
@@ -58,7 +58,7 @@ export function useAddresses() {
   const addAddress = useCallback(
     async (newAddress: Address) => {
       if (!db || !currentWorkspace) return;
-      const repo = createLookupRepository(db, currentWorkspace, isCloud);
+      const repo = createLookupRepository(db, currentWorkspace);
       await repo.addAddress(newAddress);
     },
     [db, currentWorkspace, isCloud]
@@ -67,7 +67,7 @@ export function useAddresses() {
   const updateAddress = useCallback(
     async (updatedAddress: Address) => {
       if (!db || !currentWorkspace) return;
-      const repo = createLookupRepository(db, currentWorkspace, isCloud);
+      const repo = createLookupRepository(db, currentWorkspace);
       await repo.updateAddress(updatedAddress);
     },
     [db, currentWorkspace, isCloud]
@@ -76,7 +76,7 @@ export function useAddresses() {
   const removeAddress = useCallback(
     async (addressId: string) => {
       if (!db || !currentWorkspace) return;
-      const repo = createLookupRepository(db, currentWorkspace, isCloud);
+      const repo = createLookupRepository(db, currentWorkspace);
       await repo.removeAddress(addressId);
     },
     [db, currentWorkspace, isCloud]
@@ -84,7 +84,7 @@ export function useAddresses() {
 
   const clearAllAddresses = useCallback(async () => {
     if (!db || !currentWorkspace) return;
-    const repo = createLookupRepository(db, currentWorkspace, isCloud);
+    const repo = createLookupRepository(db, currentWorkspace);
     await repo.clearAllAddresses();
   }, [db, currentWorkspace, isCloud]);
 

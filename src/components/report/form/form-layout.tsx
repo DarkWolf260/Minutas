@@ -4,6 +4,7 @@ import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { SectionRenderer } from '../section-renderer';
 import { isAddressField } from '@/lib/constants/addresses';
+import { shouldHidePredefinedField } from '@/lib/constants/predefined-fields';
 import { FieldRenderer } from '../field-renderer';
 import type { TemplateConfig, SectionConfig } from '@/lib/types';
 
@@ -73,6 +74,7 @@ export const FormLayout = ({
         )) || systemTags.includes(id.toLowerCase());
 
         if (isControlled || id.includes('.')) return;
+        if (shouldHidePredefinedField(id, finalConfig.fields[id], settings, predefinedValues)) return;
         const isAssignedToSection = finalConfig.sections.some((s) => s.field_ids.includes(id));
         if (!isAssignedToSection) {
           if (!addedTopLevelFields.has(id)) {
@@ -98,8 +100,9 @@ export const FormLayout = ({
           (k) => k.toLowerCase() === id.toLowerCase()
         )) || systemTags.includes(id.toLowerCase());
         const isDerived = id.includes('.');
+        const isHiddenPredefined = shouldHidePredefinedField(id, finalConfig.fields[id], settings, predefinedValues);
 
-        return !allLayoutFields.has(id) && finalConfig.fields[id] && !isControlled && !isDerived;
+        return !allLayoutFields.has(id) && finalConfig.fields[id] && !isControlled && !isDerived && !isHiddenPredefined;
       }
     );
     if (orphanFields.length > 0) {
@@ -107,7 +110,7 @@ export const FormLayout = ({
     }
 
     return chunks;
-  }, [finalConfig, controlledValues]);
+  }, [finalConfig, controlledValues, settings, predefinedValues]);
 
   if (!control || !control.register) {
     return null;
@@ -122,7 +125,13 @@ export const FormLayout = ({
           }
           const section = sectionsById[chunk];
           if (!section) return null;
-          const condVal = section.condition ? allFormValues?.[section.condition.field_id] : undefined;
+          const condFieldId = section.condition?.field_id;
+          const isEstatusCond = !!condFieldId && (condFieldId.toLowerCase() === 'estatus' || condFieldId.toLowerCase() === 'status');
+          const condVal = condFieldId
+            ? isEstatusCond
+              ? (controlledValues?.Estatus ?? allFormValues?.Estatus ?? allFormValues?.[condFieldId] ?? predefinedValues?.Estatus ?? 'En proceso')
+              : allFormValues?.[condFieldId]
+            : undefined;
           const targetCondVal = section.condition?.target_field_id
             ? allFormValues?.[section.condition.target_field_id]
             : undefined;
@@ -149,7 +158,7 @@ export const FormLayout = ({
           return (
             <div
               key={`chunk-${index}`}
-              className="grid grid-cols-1 sm:grid-cols-2 3xl:grid-cols-3 gap-x-4 gap-y-6"
+              className="report-form-grid"
             >
               {chunk.map((field_id) => {
                 const fieldConfig = finalConfig.fields[field_id];
@@ -160,7 +169,7 @@ export const FormLayout = ({
                 return (
                   <div
                     key={field_id}
-                    className={cn('space-y-2', isFullWidth && 'sm:col-span-2 3xl:col-span-3')}
+                    className={cn('space-y-2 md:space-y-1.5', isFullWidth && 'report-form-full')}
                   >
                     {(() => {
                       const normalized = field_id.toLowerCase().replace(/_/g, ' ').trim();

@@ -71,7 +71,7 @@ export function CloudTemplatesDialog({ open, onOpenChange }: CloudTemplatesDialo
   }, [open, refetch]);
 
   const { templates: localTemplates } = useTemplates();
-  const { currentWorkspace } = useWorkspaceManager();
+  const { currentWorkspace, isCloud } = useWorkspaceManager();
   const [downloadingIds, setDownloadingIds] = useState<Set<string>>(new Set());
   const [isBulkDownloading, setIsBulkDownloading] = useState(false);
 
@@ -83,7 +83,7 @@ export function CloudTemplatesDialog({ open, onOpenChange }: CloudTemplatesDialo
     }
 
     try {
-      const res = await TemplateCloudService.downloadTemplate(db, currentWorkspace, cloudTemplate, localTemplates);
+      const res = await TemplateCloudService.downloadTemplate(db, currentWorkspace, cloudTemplate, localTemplates, isCloud);
       if (!silent) {
         if (res.success) {
           toast.success(
@@ -113,7 +113,7 @@ export function CloudTemplatesDialog({ open, onOpenChange }: CloudTemplatesDialo
     toast.info(`Iniciando descarga de ${cloudTemplates.length} plantillas...`);
 
     try {
-      const res = await TemplateCloudService.downloadBulk(db, currentWorkspace, cloudTemplates, localTemplates);
+      const res = await TemplateCloudService.downloadBulk(db, currentWorkspace, cloudTemplates, localTemplates, isCloud);
       if (res.success) {
         toast.success(`Se han procesado ${res.count} plantillas correctamente.`);
       } else {
@@ -129,7 +129,7 @@ export function CloudTemplatesDialog({ open, onOpenChange }: CloudTemplatesDialo
   const content = (
     <div className="flex flex-col h-full overflow-hidden">
       <div className={cn(
-        "p-6 pb-4 bg-gradient-to-br from-primary/10 via-background to-background border-b shrink-0",
+        "p-6 pb-4 bg-card border-b shrink-0",
         isMobile && "pt-8"
       )}>
         <div className="flex items-center justify-between mb-2">
@@ -160,8 +160,8 @@ export function CloudTemplatesDialog({ open, onOpenChange }: CloudTemplatesDialo
 
       <div className="flex-1 flex flex-col min-h-0 bg-muted/30">
         {cloudTemplates.length > 0 && !error && (
-          <div className="px-6 py-3 bg-background/50 border-b flex items-center justify-between backdrop-blur-sm sticky top-0 z-10">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+          <div className="px-6 py-3 bg-background/80 border-b flex items-center justify-between sticky top-0 z-10">
+            <span className="text-xs font-medium text-muted-foreground">
               Plantillas
             </span>
             <Button
@@ -221,7 +221,7 @@ export function CloudTemplatesDialog({ open, onOpenChange }: CloudTemplatesDialo
                     <div
                       key={template.id}
                       className={cn(
-                        "group relative flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-xl border bg-card transition-all duration-200 gap-4",
+                        "group relative flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-xl border bg-card transition-colors duration-150 gap-4",
                         "hover:shadow-xs hover:border-primary/30",
                         isDownloaded && "border-green-500/20 bg-green-500/[0.02]"
                       )}
@@ -238,18 +238,18 @@ export function CloudTemplatesDialog({ open, onOpenChange }: CloudTemplatesDialo
                         </div>
                         <div className="space-y-0.5 min-w-0 flex-1">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <h4 className="font-bold text-sm sm:text-base text-foreground truncate">
+                            <h4 className="font-semibold text-sm sm:text-base text-foreground truncate">
                               {template.name}
                             </h4>
                             {template.type === 'relevante' && (
-                              <Badge variant="secondary" className="bg-amber-500/10 text-amber-600 border-none text-[9px] font-black uppercase tracking-tighter h-4">
-                                PRO
+                              <Badge variant="secondary" className="bg-amber-500/10 text-amber-700 dark:text-amber-400 border-none text-[11px] font-medium h-5">
+                                Relevante
                               </Badge>
                             )}
                           </div>
                           {isDownloaded && (
-                            <div className="flex items-center gap-1 text-[10px] text-green-600 font-bold uppercase tracking-tight mt-1">
-                              <CheckCircle2 className="h-3 w-3" />
+                            <div className="flex items-center gap-1 text-xs text-green-600 font-medium mt-1">
+                              <CheckCircle2 className="h-3.5 w-3.5" />
                               Ya disponible localmente
                             </div>
                           )}
@@ -260,7 +260,7 @@ export function CloudTemplatesDialog({ open, onOpenChange }: CloudTemplatesDialo
                         variant={isDownloaded ? "outline" : "default"}
                         disabled={isDownloading || isBulkDownloading}
                         className={cn(
-                          "rounded-xl font-bold text-xs h-10 sm:h-9 px-6 sm:px-4 transition-all w-full sm:w-auto",
+                          "rounded-xl font-bold text-xs h-10 sm:h-9 px-6 sm:px-4 transition-colors w-full sm:w-auto",
                           isDownloaded ? "border-green-500/30 text-green-700 hover:bg-green-500/10" : "shadow-2xs"
                         )}
                         onClick={() => handleDownload(template)}
@@ -303,7 +303,7 @@ export function CloudTemplatesDialog({ open, onOpenChange }: CloudTemplatesDialo
   if (isMobile) {
     return (
       <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent side="bottom" className="p-0 h-[92vh] rounded-t-[2rem] overflow-hidden border-none shadow-2xl">
+        <SheetContent side="bottom" className="p-0 h-[92vh] rounded-t-2xl overflow-hidden border-none shadow-2xl">
           {content}
         </SheetContent>
       </Sheet>

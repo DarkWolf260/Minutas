@@ -171,7 +171,7 @@ export default function SettingsPage() {
             <ChevronLeft className="h-4 w-4" />
             Configuración
           </Button>
-          <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider mr-2">
+          <span className="text-xs font-bold text-muted-foreground uppercase mr-2">
             {SECTION_LABELS[activeSection] || 'Detalles'}
           </span>
         </div>

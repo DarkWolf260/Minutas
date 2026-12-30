@@ -32,12 +32,12 @@ export const StatsTotalRow = ({ hook }: StatsTotalRowProps) => {
           });
         }
         return (
-          <TableCell key={dia} className="text-center p-0 text-xs border-r">
+          <TableCell key={dia} className="text-center p-0 text-xs tabular-nums border-r">
             {totalDia > 0 ? totalDia : ''}
           </TableCell>
         );
       })}
-      <TableCell className="text-center bg-muted/40 border-l">
+      <TableCell className="text-center tabular-nums bg-muted/40 border-l">
         {totalMensual > 0 ? totalMensual : ''}
       </TableCell>
     </TableRow>

@@ -32,8 +32,10 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { toast } from 'sonner';
-import type { Template, TemplateConfig, FieldConfig, SectionConfig } from '@/lib/types';
+import type { Template, TemplateConfig } from '@/lib/types';
 import { parseTemplate } from '@/lib/template-parser';
+import { buildTemplateConfigFromContent } from '@/lib/template/build-config';
+import { createTemplateSnapshot } from '@/lib/reports/template-snapshot';
 import { useFieldDefinitions } from '@/hooks/configuracion';
 import { useSettings } from '@/hooks/configuracion';
 import { useDatabase, useWorkspaceManager } from '@/lib/db/db-context';
@@ -41,11 +43,15 @@ import { TemplateSchema } from '@/lib/validations/schemas';
 import { logger } from '@/lib/logger';
 import { stableStringify } from '@/lib/utils';
 import { supabase, isSupabaseOnline } from '@/lib/supabase';
-import { TemplateCloudService } from '@/lib/template/cloud';
+import {
+  TemplateCloudService,
+  recordTemplateAuditLog,
+  authorizeCloudTemplateDelete,
+} from '@/lib/template/cloud';
 import { generateId } from '@/lib/utils/id';
 import { createConfigRepository, createTemplateRepository, DbKeys } from '@/lib/repositories';
 import { getUserFriendlyErrorMessage } from '@/lib/error-handler';
-import { useAdmin } from '@/hooks/admin';
+import { useUser } from '@/components/providers/user-provider';
 
 
 // Global lock to prevent multiple instances from bootstrapping the same workspace
@@ -54,7 +60,7 @@ const bootstrapLocks: Record<string, boolean> = {};
 export function useTemplates() {
   const db = useDatabase();
   const { currentWorkspace, isCloud } = useWorkspaceManager();
-  const { isAdmin } = useAdmin();
+  const { isAdmin } = useUser();
   const [templates, setTemplates] = useState<Template[]>([]);
   const [isTemplatesLoaded, setIsTemplatesLoaded] = useState(false);
 
@@ -64,7 +70,7 @@ export function useTemplates() {
   useEffect(() => {
     if (!db || !currentWorkspace) return;
 
-    const templateRepo = createTemplateRepository(db, currentWorkspace, isCloud);
+    const templateRepo = createTemplateRepository(db, currentWorkspace);
     const subTemplates = templateRepo.watchAll().subscribe(data => {
       setTemplates(data);
       setIsTemplatesLoaded(true);
@@ -75,16 +81,6 @@ export function useTemplates() {
     };
   }, [db, currentWorkspace, isCloud]);
 
-  // Caché de parse para evitar re-parsing innecesario
-  const parsedTemplates = useMemo(() => {
-    const cache = new Map();
-    templates.forEach(template => {
-      const cacheKey = `${template.id}-${template.content.length}`;
-      cache.set(cacheKey, parseTemplate(template.content));
-    });
-    return cache;
-  }, [templates]);
-
   // Calcular las configuraciones de plantilla en memoria
   const configs = useMemo(() => {
     if (!isTemplatesLoaded || !definitionsLoaded || templates.length === 0) {
@@ -94,55 +90,11 @@ export function useTemplates() {
     const newConfigs: Record<string, TemplateConfig> = {};
 
     templates.forEach(template => {
-      const cacheKey = `${template.id}-${template.content.length}`;
-      const parsed = parsedTemplates.get(cacheKey);
-      if (!parsed) return;
-
-      const finalConfig: TemplateConfig = {
-        sections: parsed.sections.map((parsedSection: SectionConfig) => {
-          return {
-            ...parsedSection,
-            statistics_category: parsedSection.statistics_category
-          };
-        }),
-        layout: parsed.layout,
-        fields: {},
-      };
-
-      parsed.fieldNames.forEach((fieldName: string) => {
-        const globalDef = globalDefinitions[fieldName];
-        const typeFromTemplate = parsed.fieldTypes.get(fieldName);
-        const optionsFromTemplate = parsed.templateOptions.get(fieldName);
-
-        const baseConfig: FieldConfig = {
-          type: 'text',
-          label: fieldName,
-          ...globalDef,
-        };
-
-        if (typeFromTemplate) {
-          baseConfig.type = typeFromTemplate;
-        } else if (globalDef?.type) {
-          baseConfig.type = globalDef.type;
-        }
-
-        if (optionsFromTemplate) {
-          baseConfig.snippet_options = optionsFromTemplate;
-        }
-
-        const modifiersFromTemplate = parsed.fieldModifiers.get(fieldName);
-        if (modifiersFromTemplate) {
-          baseConfig.modifiers = modifiersFromTemplate;
-        }
-
-        finalConfig.fields[fieldName] = baseConfig;
-      });
-
-      newConfigs[template.id] = finalConfig;
+      newConfigs[template.id] = buildTemplateConfigFromContent(template.content, globalDefinitions);
     });
 
     return newConfigs;
-  }, [isTemplatesLoaded, definitionsLoaded, templates, parsedTemplates, globalDefinitions]);
+  }, [isTemplatesLoaded, definitionsLoaded, templates, globalDefinitions]);
 
   // Migrate templates with workspace_id !== null to null in cloud mode
   useEffect(() => {
@@ -248,22 +200,89 @@ export function useTemplates() {
         });
       }
 
-      const templateRepo = createTemplateRepository(db, currentWorkspace, isCloud);
-      await templateRepo.add({
+      const templateRepo = createTemplateRepository(db, currentWorkspace);
+      const savedTemplate = {
         ...validatedTemplate,
         workspace_id: validatedTemplate.workspace_id ?? null,
         is_active: errors.length === 0,
-      });
+      };
+      await templateRepo.add(savedTemplate);
+      if (isCloud) {
+        void recordTemplateAuditLog({
+          action: 'INSERT',
+          recordId: savedTemplate.id,
+          oldData: null,
+          newData: savedTemplate,
+        });
+      }
     } catch (error) {
       logger.error('Error adding template', error);
       toast.error(getUserFriendlyErrorMessage(error));
     }
   };
 
+  /**
+   * Respalda automáticamente la versión actual de una plantilla dentro de todos los reportes
+   * existentes que la usan y aún no tienen `_template_snapshot`, antes de editarla o borrarla.
+   */
+  const backupTemplateToExistingReports = useCallback(
+    async (templateToBackup: Template | undefined) => {
+      if (!db || !currentWorkspace || !templateToBackup) return;
+      try {
+        const docs = await db.reports
+          .find({
+            selector: {
+              workspace_id: currentWorkspace,
+              template_id: templateToBackup.id,
+            },
+          })
+          .exec();
+
+        const snapshot = createTemplateSnapshot(templateToBackup);
+        await Promise.all(
+          docs.map(async (doc) => {
+            const json = doc.toJSON() as any;
+            const currentFormData = (json.form_data || {}) as Record<string, unknown>;
+            if (currentFormData._template_snapshot) return;
+            await doc.patch({
+              form_data: {
+                ...currentFormData,
+                _template_snapshot: snapshot,
+              } as any,
+            });
+          })
+        );
+      } catch (err) {
+        logger.warn('Failed to back up template snapshot onto existing reports', {
+          template_id: templateToBackup.id,
+          error: err,
+        });
+      }
+    },
+    [db, currentWorkspace]
+  );
+
   const removeTemplate = async (template_id: string) => {
     if (!db || !currentWorkspace) return;
-    const repo = createTemplateRepository(db, currentWorkspace, isCloud);
+    if (isCloud && !isAdmin) {
+      toast.error('No tienes permisos para eliminar plantillas en la nube.');
+      return;
+    }
+    const existing = templates.find((t) => t.id === template_id);
+    await backupTemplateToExistingReports(existing);
+    if (isCloud && isAdmin) {
+      authorizeCloudTemplateDelete(template_id);
+    }
+    const repo = createTemplateRepository(db, currentWorkspace);
     await repo.remove(template_id);
+    if (isCloud && existing) {
+      void recordTemplateAuditLog({
+        action: 'DELETE',
+        recordId: template_id,
+        oldData: existing,
+        newData: { ...existing, _deleted: true } as any,
+      });
+    }
     logger.info('Template removed', { id: template_id });
   };
 
@@ -277,15 +296,29 @@ export function useTemplates() {
         return undefined;
       }
 
+      const existing = templates.find((t) => t.id === updatedTemplate.id);
+      if (existing && existing.content.trim() !== updatedTemplate.content.trim()) {
+        await backupTemplateToExistingReports(existing);
+      }
+
       const validatedTemplate = TemplateSchema.parse({
         ...updatedTemplate,
         workspace_id: isCloud ? null : currentWorkspace,
       });
-      const repo = createTemplateRepository(db, currentWorkspace, isCloud);
-      await repo.update({
+      const repo = createTemplateRepository(db, currentWorkspace);
+      const savedTemplate = {
         ...validatedTemplate,
         workspace_id: validatedTemplate.workspace_id ?? null,
-      });
+      };
+      await repo.update(savedTemplate);
+      if (isCloud) {
+        void recordTemplateAuditLog({
+          action: 'UPDATE',
+          recordId: savedTemplate.id,
+          oldData: existing || null,
+          newData: savedTemplate,
+        });
+      }
       logger.info('Template updated', { id: validatedTemplate.id, workspace_id: validatedTemplate.workspace_id });
       return validatedTemplate.id;
     } catch (error) {
@@ -297,15 +330,24 @@ export function useTemplates() {
 
   const toggleTemplateActive = useCallback(async (template_id: string) => {
     if (!db || !currentWorkspace) return;
-    const repo = createTemplateRepository(db, currentWorkspace, isCloud);
+    const existing = templates.find((t) => t.id === template_id);
+    const repo = createTemplateRepository(db, currentWorkspace);
     await repo.toggle(template_id);
-  }, [db, currentWorkspace, isCloud]);
+    if (isCloud && existing) {
+      void recordTemplateAuditLog({
+        action: 'UPDATE',
+        recordId: template_id,
+        oldData: existing,
+        newData: { ...existing, is_active: !existing.is_active },
+      });
+    }
+  }, [db, currentWorkspace, isCloud, templates]);
 
   const clearAllTemplates = useCallback(async () => {
     if (!db || !currentWorkspace) return;
     // Prevent auto-bootstrap from triggering immediately after manual clear
     bootstrapLocks[currentWorkspace] = true;
-    const repo = createTemplateRepository(db, currentWorkspace, isCloud);
+    const repo = createTemplateRepository(db, currentWorkspace);
     await repo.clearAll();
   }, [db, currentWorkspace, isCloud]);
 

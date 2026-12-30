@@ -46,10 +46,10 @@ export const AboutModuleList = () => {
           <Link
             key={to}
             to={to}
-            className="flex items-center justify-between p-4 rounded-xl border border-transparent hover:border-muted-foreground/10 hover:bg-muted/30 transition-all group"
+            className="flex items-center justify-between p-4 rounded-xl border border-transparent hover:border-muted-foreground/10 hover:bg-muted/30 transition-colors group"
           >
             <div className="flex items-center gap-4">
-              <div className={`h-11 w-11 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform shadow-sm ${color}`}>
+              <div className={`h-11 w-11 rounded-2xl flex items-center justify-center transition-transform shadow-sm ${color}`}>
                 <Icon className="h-5 w-5" />
               </div>
               <div>
@@ -57,7 +57,7 @@ export const AboutModuleList = () => {
                 <p className="text-[11px] text-muted-foreground leading-snug mt-0.5">{desc}</p>
               </div>
             </div>
-            <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-foreground group-hover:translate-x-0.5 transition-all" />
+            <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-foreground group-hover:translate-x-0.5 transition-colors" />
           </Link>
         ))}
       </CardContent>

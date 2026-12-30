@@ -11,6 +11,6 @@ export function useConfigRepo() {
   return useMemo(() => {
     if (!currentWorkspace) return null;
     if (!db) return null;
-    return createConfigRepository(db, currentWorkspace, isCloud);
+    return createConfigRepository(db, currentWorkspace);
   }, [db, currentWorkspace, isCloud]);
 }

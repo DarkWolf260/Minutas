@@ -1,156 +1,70 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Wifi, WifiOff, Send, Monitor, Smartphone } from 'lucide-react';
+import React from 'react';
+import { Cloud, HardDrive, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
-import { cn } from '@/lib/utils';
-import { useSyncPagina } from '@/hooks/sync';
-
-// Componentes extraídos (SOLID)
-import { SyncSetup } from './sync/components/sync-setup';
-import { SyncQRDisplay } from './sync/components/sync-qr-display';
-import { SyncInbox } from './sync/components/sync-inbox';
-import { SyncModals } from './sync/components/sync-modals';
+import { useWorkspaceManager } from '@/lib/db/db-context';
+import { triggerCloudSync } from '@/lib/db/replication';
+import { toast } from 'sonner';
 import { SyncWhatsApp } from './sync/components/sync-whatsapp';
 
 export default function SyncPage() {
-  const hook = useSyncPagina();
-  const { estaConfigurado } = hook;
+  const { isCloud, currentWorkspace } = useWorkspaceManager();
 
-  const [esQRScannerOpen, setEsQRScannerOpen] = useState(false);
+  const handleManualSync = () => {
+    triggerCloudSync();
+    toast.success('Sincronización en la nube solicitada');
+  };
 
-  // Vista de configuración cuando no está sincronizado
-  if (!estaConfigurado) {
-    return (
-      <div className="h-full w-full flex flex-col min-h-0 overflow-hidden bg-background">
-        <ScrollArea className="flex-1 min-h-0" type="always">
-          <div className="max-w-4xl mx-auto w-full p-4 sm:px-6 lg:px-8 py-6 space-y-6 pb-32">
-            <SyncSetup hook={hook} setEsQRScannerOpen={setEsQRScannerOpen} />
-            <div className="w-full">
-              <SyncWhatsApp />
-            </div>
-          </div>
-        </ScrollArea>
-
-        <SyncModals 
-          hook={hook} 
-          esQRScannerOpen={esQRScannerOpen} 
-          setEsQRScannerOpen={setEsQRScannerOpen} 
-        />
-      </div>
-    );
-  }
-
-  // Pantalla de Estado Activo
   return (
     <div className="h-full w-full flex flex-col min-h-0 overflow-hidden bg-background">
       <ScrollArea className="flex-1 min-h-0" type="always">
         <div className="max-w-4xl mx-auto w-full p-4 sm:px-6 lg:px-8 py-6 space-y-6 pb-32">
-          {/* Indicador de Estado */}
-          <Card className={cn(
-            'border shadow-2xs rounded-xl overflow-hidden relative group',
-            hook.esPrincipal ? 'border-green-500/20 bg-green-500/5' : 'border-blue-500/20 bg-blue-500/5'
-          )}>
-            <div className={cn(
-              "absolute top-0 left-0 w-1 h-full",
-              hook.esPrincipal ? "bg-green-500" : "bg-blue-500"
-            )} />
-            <CardContent className="p-5 space-y-2">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className={cn(
-                    'h-2.5 w-2.5 rounded-full animate-pulse',
-                    hook.esPrincipal ? 'bg-green-500' : 'bg-blue-500'
-                  )} />
-                  <span className="font-bold text-sm tracking-tight">
-                    {hook.esPrincipal ? 'Escuchando reportes entrantes' : 'Listo para enviar reportes'}
-                  </span>
+          <Card className="border shadow-2xs rounded-xl overflow-hidden bg-card">
+            <CardContent className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <div className="p-2.5 rounded-xl bg-primary/10 text-primary shrink-0">
+                  {isCloud ? <Cloud className="h-5 w-5" /> : <HardDrive className="h-5 w-5" />}
                 </div>
-                <Badge variant={hook.esPrincipal ? 'default' : 'secondary'} className="shrink-0 h-6 text-xs rounded-lg">
-                  {hook.esPrincipal ? (
-                    <><Monitor className="h-3 w-3 mr-1" />Principal</>
-                  ) : (
-                    <><Smartphone className="h-3 w-3 mr-1" />Secundario</>
-                  )}
-                </Badge>
-              </div>
-              <p className="text-xs text-muted-foreground font-medium">
-                {hook.esPrincipal
-                  ? `Canal: ${hook.configSync.channelCode} · Importación: ${hook.configSync.importMode === 'auto' ? 'Automática' : 'Manual'}`
-                  : `Conectado al canal: ${hook.configSync.channelCode}`}
-              </p>
-            </CardContent>
-          </Card>
-
-          {/* Sección de Vinculación (QR Directo) */}
-          {hook.esPrincipal && (
-            <SyncQRDisplay 
-              channelCode={hook.configSync.channelCode || ''} 
-              manejarCopiarCodigo={hook.manejarCopiarCodigo} 
-            />
-          )}
-
-          {/* Bandeja de Entrada */}
-          {hook.esPrincipal && <SyncInbox hook={hook} />}
-
-          {/* Guía para Secundarios */}
-          {hook.esSecundario && (
-            <Card className="border-muted/60 rounded-xl overflow-hidden bg-card shadow-xs">
-              <CardHeader className="pb-3 border-b bg-muted/5">
-                <CardTitle className="text-sm font-bold flex items-center gap-2">
-                  <Send className="h-4 w-4 text-primary" />
-                  Instrucciones de Envío
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="text-[13px] text-muted-foreground space-y-4 pt-4">
-                <p>Al guardar un reporte en <span className="font-bold text-foreground">Novedades</span> aparecerá un nuevo botón:</p>
-                <div className="bg-primary/5 rounded-xl p-3 flex items-center gap-3 font-semibold text-foreground border border-primary/20 shadow-2xs">
-                  <div className="p-2 bg-primary/10 rounded-lg text-primary">
-                    <Send className="h-4 w-4" />
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h2 className="text-sm font-bold tracking-tight">
+                      {isCloud ? 'Sincronización en la Nube Activa' : 'Modo Local (Sin Nube)'}
+                    </h2>
+                    <Badge variant={isCloud ? 'default' : 'secondary'} className="text-[10px] font-mono">
+                      {currentWorkspace}
+                    </Badge>
                   </div>
-                  Enviar al Dispositivo Principal
+                  <p className="text-xs text-muted-foreground">
+                    {isCloud
+                      ? 'Los reportes, personal, plantillas y guardias de tu área se sincronizan automáticamente en tiempo real.'
+                      : 'Inicia sesión en una cuenta aprobada para sincronizar reportes y guardias entre dispositivos.'}
+                  </p>
                 </div>
-                <p className="leading-relaxed">
-                  Al pulsarlo, el reporte se guardará en este dispositivo y se enviará instantáneamente al principal a través de la nube.
-                </p>
-              </CardContent>
-            </Card>
-          )}
+              </div>
 
-          {/* Módulo de WhatsApp */}
-          <SyncWhatsApp />
-
-          {/* Zona de Peligro */}
-          <Card className="border-destructive/30 rounded-xl overflow-hidden bg-card shadow-xs">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-bold text-destructive">Desactivar Sincronización</CardTitle>
-              <p className="text-xs text-muted-foreground">
-                Si desactivas la sincronización, este dispositivo dejará de compartir datos en tiempo real.
-              </p>
-            </CardHeader>
-            <CardContent>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => hook.setEsConfirmarReinicioOpen(true)}
-                className="w-full sm:w-auto h-10 px-5 rounded-xl border-destructive/30 text-destructive hover:bg-destructive hover:text-white transition-all font-bold gap-2"
-              >
-                <WifiOff className="h-4 w-4" />
-                {hook.esPrincipal ? 'Eliminar canal y cerrar' : 'Desconectarme de este canal'}
-              </Button>
+              {isCloud && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleManualSync}
+                  className="shrink-0 h-9 rounded-xl gap-2 font-semibold"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Sincronizar ahora
+                </Button>
+              )}
             </CardContent>
           </Card>
+
+          <div className="w-full">
+            <SyncWhatsApp />
+          </div>
         </div>
       </ScrollArea>
-
-      <SyncModals 
-        hook={hook} 
-        esQRScannerOpen={esQRScannerOpen} 
-        setEsQRScannerOpen={setEsQRScannerOpen} 
-      />
     </div>
   );
 }

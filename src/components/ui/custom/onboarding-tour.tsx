@@ -193,7 +193,7 @@ export function OnboardingTour({ onComplete }: { onComplete: () => void }) {
               <div 
                 key={i} 
                 className={cn(
-                  "h-1 rounded-full transition-all duration-300",
+                  "h-1 rounded-full transition-colors duration-300",
                   i === currentStep ? "bg-primary w-4" : "bg-muted w-1"
                 )}
               />
@@ -227,7 +227,7 @@ export function OnboardingTour({ onComplete }: { onComplete: () => void }) {
       {/* Highlight ring */}
       {targetRect && (
         <div 
-          className="absolute border-2 border-primary rounded-lg shadow-[0_0_0_4px_hsl(var(--primary)/0.2)] transition-all duration-300 animate-pulse"
+          className="absolute border-2 border-primary rounded-lg shadow-[0_0_0_4px_hsl(var(--primary)/0.2)] transition-colors duration-300 animate-pulse"
           style={{
             top: targetRect.top - 4,
             left: targetRect.left - 4,

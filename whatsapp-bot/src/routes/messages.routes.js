@@ -29,22 +29,36 @@ router.post('/send', async (req, res) => {
 });
 
 router.get('/messages/:messageId/media', async (req, res) => {
-  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.setHeader('Cache-Control', 'private, no-store');
   const { messageId } = req.params;
-  const decodedMsgId = decodeURIComponent(messageId);
+  let decodedMsgId;
+  try {
+    decodedMsgId = decodeURIComponent(messageId);
+  } catch {
+    return res.status(400).json({ error: 'messageId con formato inválido' });
+  }
 
   try {
     const { mimetype, buffer } = await getMessageMedia(decodedMsgId);
 
-    // Soporte para streaming de video y audio con HTTP Range (206)
+    // Soporte para streaming de video y audio con HTTP Range (206) con validación estricta de límites
     const range = req.headers.range;
     if (range && (mimetype.startsWith('video/') || mimetype.startsWith('audio/'))) {
       const total = buffer.length;
-      const parts = range.replace(/bytes=/, '').split('-');
-      const start = parseInt(parts[0], 10);
-      const end = parts[1] ? parseInt(parts[1], 10) : total - 1;
-      const chunksize = (end - start) + 1;
+      const match = /^bytes=(\d*)-(\d*)$/i.exec(String(range).trim());
+      if (!match) {
+        res.setHeader('Content-Range', `bytes */${total}`);
+        return res.status(416).end();
+      }
+      const start = match[1] === '' ? 0 : Number.parseInt(match[1], 10);
+      const end = match[2] === '' ? total - 1 : Math.min(Number.parseInt(match[2], 10), total - 1);
 
+      if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end < start || start >= total) {
+        res.setHeader('Content-Range', `bytes */${total}`);
+        return res.status(416).end();
+      }
+
+      const chunksize = (end - start) + 1;
       res.status(206);
       res.setHeader('Content-Range', `bytes ${start}-${end}/${total}`);
       res.setHeader('Accept-Ranges', 'bytes');

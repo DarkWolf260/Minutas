@@ -21,7 +21,11 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  const redirectTo = searchParams.get('redirect') || '/';
+  const rawRedirect = searchParams.get('redirect');
+  const redirectTo =
+    rawRedirect && /^\/(?!\/)/.test(rawRedirect) && !rawRedirect.includes('\\')
+      ? rawRedirect
+      : '/';
 
   // Si ya está autenticado, redirigir automáticamente
   useEffect(() => {
@@ -58,12 +62,6 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center relative overflow-hidden bg-background">
-      {/* Background Decorative Elements */}
-      <div className="absolute inset-0 bg-grid-white/[0.02] bg-[length:32px_32px]" />
-
-
-
-
       {/* Volver button */}
       <div className="absolute top-6 left-6 z-20">
         <Button
@@ -82,16 +80,16 @@ export default function LoginPage() {
           <div className="w-16 h-16 bg-primary/10 rounded-xl flex items-center justify-center mb-4 border border-primary/20">
             <img src="/icons/icon-192x192.png" alt="Minutas Logo" className="h-10 w-10 object-contain" />
           </div>
-          <h1 className="text-3xl font-bold tracking-tight">Minutas Sync</h1>
+          <h1 className="text-2xl font-medium tracking-tight">Minutas</h1>
           <p className="text-muted-foreground mt-2 text-sm">
-            Sincroniza tus datos y accede a la comunidad
+            Accede a las bitácoras y guardias sincronizadas de tu área
           </p>
         </div>
 
         {config.maintenance_mode && (
           <div className="mb-4 flex justify-center">
             <div className="px-3 py-1.5 bg-amber-500/10 border border-amber-500/20 rounded-lg text-xs font-semibold text-amber-600 flex items-center gap-2 animate-in fade-in duration-200">
-              <ShieldAlert className="h-3.5 w-3.5 animate-pulse" />
+              <ShieldAlert className="h-3.5 w-3.5" />
               Modo Mantenimiento Activo
             </div>
           </div>
@@ -120,8 +118,8 @@ export default function LoginPage() {
           </div>
         )}
 
-        <div className="bg-card/40 backdrop-blur-xl border border-white/10 rounded-2xl p-6 shadow-2xl">
-          <h2 className="text-xl font-bold mb-6 text-left">Iniciar Sesión</h2>
+        <div className="bg-card border border-border rounded-xl p-6 shadow-sm">
+          <h2 className="text-lg font-medium mb-6 text-left">Iniciar sesión</h2>
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email-login">Correo Electrónico</Label>
@@ -131,7 +129,7 @@ export default function LoginPage() {
                   id="email-login"
                   type="email"
                   placeholder="correo@ejemplo.com"
-                  className="pl-10 h-11 rounded-xl bg-background transition-all"
+                  className="pl-10 h-11 rounded-xl bg-background transition-colors"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   disabled={isSubmitting}
@@ -149,7 +147,7 @@ export default function LoginPage() {
                   id="password-login"
                   type="password"
                   placeholder="••••••••"
-                  className="pl-10 h-11 rounded-xl bg-background transition-all"
+                  className="pl-10 h-11 rounded-xl bg-background transition-colors"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   disabled={isSubmitting}

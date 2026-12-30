@@ -1,37 +1,29 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { useDatabase } from '@/lib/db/db-context';
-import { OfflinePhotosDB } from '@/lib/offline-photos';
-import { supabase } from '@/lib/supabase';
+import { useDatabase, useWorkspaceManager } from '@/lib/db/db-context';
+import { OfflinePhotosDB, buildPhotoStoragePath } from '@/lib/offline-photos';
+import { uploadActivityImage } from '@/lib/storage-photos';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 
-function sanitizeFilename(name: string): string {
-  return name
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '') // Remove diacritics/accents
-    .replace(/[^a-zA-Z0-9.\-_]/g, '_') // Replace non-safe URL chars with underscore
-    .replace(/__+/g, '_') // Collapse multiple underscores
-    .replace(/^_+|_+$/g, ''); // Trim leading/trailing underscores
-}
-
 /**
- * Background hook that monitors local RxDB reports.
+ * Background hook that monitors local RxDB reports for the active workspace.
  * When online, it uploads any photos marked as `pending_upload` to Supabase Storage,
  * updates the report url in the database, and clears the local offline IndexedDB cache.
  */
 export function useOfflineUpload() {
   const db = useDatabase();
+  const { currentWorkspace } = useWorkspaceManager();
   const uploadingRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
-    if (!db) return;
+    if (!db || !currentWorkspace) return;
 
     let active = true;
 
-    // Monitor reports collection for changes
-    const sub = db.reports.find().$.subscribe(async (reports) => {
+    // Monitor only reports for the current workspace
+    const sub = db.reports.find({ selector: { workspace_id: currentWorkspace } }).$.subscribe(async (reports) => {
       if (!navigator.onLine) return;
 
       for (const reportDoc of reports) {
@@ -79,27 +71,20 @@ export function useOfflineUpload() {
 
             logger.info(`Uploading photo to Supabase Storage (Self-healing/Sync): ${photoId}`);
             
-            // Upload to Supabase Storage using the custom filename (sanitized)
-            const filePath = sanitizeFilename(photo.name || `${photoId}.jpg`);
+            // Upload to Supabase Storage under collision-free workspace/report/photoId namespace
+            const filePath = buildPhotoStoragePath(
+              report.workspace_id || currentWorkspace,
+              report.id,
+              photoId,
+              photo.name
+            );
             
-            const { data, error } = await supabase.storage
-              .from('activity-images')
-              .upload(filePath, blob, {
-                cacheControl: '3600',
-                upsert: true
-              });
-
-            if (error) throw error;
-
-            // Get public URL
-            const { data: { publicUrl } } = supabase.storage
-              .from('activity-images')
-              .getPublicUrl(filePath);
+            const storedUri = await uploadActivityImage(filePath, blob);
 
             // Update photo URL and clean offline flags
             updatedPhotos = updatedPhotos.map(p => 
               p.id === photoId 
-                ? { ...p, url: publicUrl, pending_upload: false, local_blob_id: undefined } 
+                ? { ...p, url: storedUri, pending_upload: false, local_blob_id: undefined } 
                 : p
             );
             hasChanges = true;
@@ -145,5 +130,5 @@ export function useOfflineUpload() {
       sub.unsubscribe();
       window.removeEventListener('online', handleOnline);
     };
-  }, [db]);
+  }, [db, currentWorkspace]);
 }

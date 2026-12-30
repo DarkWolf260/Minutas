@@ -5,8 +5,9 @@
   "main": "server.js",
   "bin": "server.js",
   "scripts": {
+    "postinstall": "node patch-wwebjs.js",
     "start": "node server.js",
-    "bundle": "esbuild server.js --bundle --platform=node --target=node20 --external:@aws-sdk/client-s3 --outfile=dist/bundle.cjs",
+    "bundle": "node patch-wwebjs.js && esbuild server.js --bundle --platform=node --target=node20 --external:@aws-sdk/client-s3 --outfile=dist/bundle.cjs",
     "build:exe": "npm run bundle && npx @yao-pkg/pkg --sea dist/bundle.cjs -o dist/MinutasWhatsAppBot.exe && node set-icon.js"
   },
   "pkg": {
@@ -24,7 +25,7 @@
     "cors": "^2.8.5",
     "express": "^4.21.2",
     "qrcode-terminal": "^0.12.0",
-    "whatsapp-web.js": "github:wwebjs/whatsapp-web.js"
+    "whatsapp-web.js": "^1.34.8"
   },
   "overrides": {
     "basic-ftp": "^6.2.2"

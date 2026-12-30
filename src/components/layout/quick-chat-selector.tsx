@@ -113,7 +113,7 @@ export function QuickChatSelector({ className, showLabel }: QuickChatSelectorPro
       size="default"
       onClick={() => setIsOpen(true)}
       className={cn(
-        "relative w-full h-9 p-0 rounded-xl transition-all hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400 font-medium text-sm flex items-center justify-start cursor-pointer",
+        "relative w-full h-9 p-0 rounded-xl transition-colors hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400 font-medium text-sm flex items-center justify-start cursor-pointer",
         className
       )}
       title={showLabel ? undefined : "WhatsApp (Escanear QR / Conexión)"}
@@ -259,8 +259,8 @@ export function QuickChatSelector({ className, showLabel }: QuickChatSelectorPro
                   <CheckCircle2 className="h-9 w-9 stroke-[2.2]" />
                 </div>
                 <div className="space-y-1">
-                  <h3 className="text-base font-bold text-foreground">
-                    ¡WhatsApp Conectado!
+                  <h3 className="text-base font-semibold text-foreground">
+                    WhatsApp conectado
                   </h3>
                   <p className="text-xs text-muted-foreground max-w-[300px]">
                     {bot.isAvailable
@@ -313,6 +313,17 @@ export function QuickChatSelector({ className, showLabel }: QuickChatSelectorPro
                     <span>Desvincular</span>
                   </Button>
                 </div>
+              </div>
+            ) : bot.isLoading ? (
+              /* ESTADO DE CARGA INICIAL */
+              <div className="flex flex-col items-center justify-center py-10 gap-3">
+                <Loader2 className="h-8 w-8 animate-spin text-emerald-600 dark:text-emerald-400" />
+                <p className="text-xs font-semibold text-foreground">
+                  {bot.status.statusMessage || 'Conectando con WhatsApp...'}
+                </p>
+                <p className="text-[11px] text-muted-foreground text-center max-w-[260px]">
+                  Comprobando el estado del servidor de WhatsApp...
+                </p>
               </div>
             ) : (!bot.isAvailable && !bot.isCloudActive) || bot.status.statusMessage === 'Bot desconectado' ? (
               /* ESTADO 3: SERVIDOR LOCAL O EN LA NUBE DESCONECTADO */

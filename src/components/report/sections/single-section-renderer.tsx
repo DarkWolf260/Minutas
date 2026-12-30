@@ -7,6 +7,7 @@ import {
 } from '@/lib/types';
 import { ReportFormField } from '../fields/report-form-field';
 import { isAddressField } from '@/lib/constants/addresses';
+import { shouldHidePredefinedField, sectionHasVisibleFields } from '@/lib/constants/predefined-fields';
 import { SectionRenderer, SectionRendererProps } from '../section-renderer';
 
 export function SingleSectionRenderer(props: SectionRendererProps) {
@@ -39,10 +40,10 @@ export function SingleSectionRenderer(props: SectionRendererProps) {
 
     if (section.field_ids.length === 0 && section.label) {
         return (
-            <div className={cn(!isNested && 'pt-4', props.wrapperClassName)}>
-                <div className="flex items-center gap-2.5 pb-2 mb-2 border-b border-border/70">
-                    <span className="w-1 h-3.5 bg-primary rounded-full shrink-0" />
-                    <h3 className="text-sm font-bold tracking-tight text-foreground">
+            <div className={cn(!isNested && 'pt-5 md:pt-4', props.wrapperClassName)}>
+                <div className="flex items-center gap-2.5 pb-2.5 mb-2 border-b border-border/70">
+                    <span className="w-1 h-4 bg-primary rounded-full shrink-0" />
+                    <h3 className="text-base md:text-sm font-bold tracking-tight text-primary">
                         {section.label}
                     </h3>
                 </div>
@@ -52,10 +53,14 @@ export function SingleSectionRenderer(props: SectionRendererProps) {
 
     if (section.is_separator) {
         return (
-            <div className={cn("py-6 sm:col-span-2 3xl:col-span-3", props.wrapperClassName)}>
+            <div className={cn("py-4 md:py-2 report-form-full", props.wrapperClassName)}>
                 <Separator className="bg-border" />
             </div>
         );
+    }
+
+    if (!sectionHasVisibleFields(section, config, settings, predefinedValues)) {
+        return null;
     }
 
     // Transparent conditional: nested section with a condition but no label.
@@ -70,12 +75,13 @@ export function SingleSectionRenderer(props: SectionRendererProps) {
                     .map((field_id: string, fIdx: number) => {
                         const fieldConfig = (config.fields || {})[field_id];
                         if (!fieldConfig) return null;
+                        if (shouldHidePredefinedField(field_id, fieldConfig, settings, predefinedValues)) return null;
                         const isFullWidth = fieldConfig.type === 'textarea' || fieldConfig.is_full_width;
                         const path = fieldNamePrefix ? `${fieldNamePrefix}.${field_id}` : field_id;
                         return (
                             <div
                                 key={`${field_id}-${fIdx}`}
-                                className={cn('space-y-2', isFullWidth && 'sm:col-span-2 3xl:col-span-3')}
+                                className={cn('space-y-2 md:space-y-1.5', isFullWidth && 'report-form-full')}
                             >
                                 {(() => {
                                     const normalized = field_id.toLowerCase().replace(/_/g, ' ').trim();
@@ -111,16 +117,16 @@ export function SingleSectionRenderer(props: SectionRendererProps) {
     }
 
     return (
-        <div className={cn('space-y-4', !isNested && 'pt-4', props.wrapperClassName)}>
+        <div className={cn('space-y-5 md:space-y-3.5', !isNested && 'pt-5 md:pt-4', props.wrapperClassName)}>
             {section.label && (
-                <div className="flex items-center gap-2.5 pb-2 mb-2 border-b border-border/70">
-                    <span className="w-1 h-3.5 bg-primary rounded-full shrink-0" />
-                    <h3 className="text-sm font-bold tracking-tight text-foreground">
+                <div className="flex items-center gap-2.5 pb-2.5 mb-1 border-b border-border/70">
+                    <span className="w-1 h-4 bg-primary rounded-full shrink-0" />
+                    <h3 className="text-base md:text-sm font-bold tracking-tight text-primary">
                         {section.label}
                     </h3>
                 </div>
             )}
-            <div className="grid grid-cols-1 sm:grid-cols-2 3xl:grid-cols-3 gap-x-4 gap-y-6">
+            <div className="report-form-grid">
                 {(section.layout && section.layout.length > 0 ? section.layout : section.field_ids).map(
                     (field_id: string, fIdx: number) => {
                         if (
@@ -154,7 +160,7 @@ export function SingleSectionRenderer(props: SectionRendererProps) {
                                     settings={settings}
                                     isNested={true}
                                     pathPrefix={fieldNamePrefix}
-                                    wrapperClassName={isTransparentConditional ? undefined : "sm:col-span-2 3xl:col-span-3"}
+                                    wrapperClassName={isTransparentConditional ? undefined : "report-form-full"}
                                 />
                             );
                         }
@@ -169,6 +175,7 @@ export function SingleSectionRenderer(props: SectionRendererProps) {
 
                         const fieldConfig = (config.fields || {})[field_id];
                         if (!fieldConfig) return null;
+                        if (shouldHidePredefinedField(field_id, fieldConfig, settings, predefinedValues)) return null;
                         const isFullWidth =
                             fieldConfig.type === 'textarea' || fieldConfig.is_full_width;
                         const path = fieldNamePrefix ? `${fieldNamePrefix}.${field_id}` : field_id;
@@ -177,8 +184,8 @@ export function SingleSectionRenderer(props: SectionRendererProps) {
                             <div
                                 key={`${field_id}-${fIdx}`}
                                 className={cn(
-                                    'space-y-2',
-                                    isFullWidth && 'sm:col-span-2 3xl:col-span-3'
+                                    'space-y-2 md:space-y-1.5',
+                                    isFullWidth && 'report-form-full'
                                 )}
                             >
                                 {(() => {

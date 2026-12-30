@@ -23,7 +23,11 @@ export default function RegisterPage() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   
-  const redirectTo = searchParams.get('redirect') || '/';
+  const rawRedirect = searchParams.get('redirect');
+  const redirectTo =
+    rawRedirect && /^\/(?!\/)/.test(rawRedirect) && !rawRedirect.includes('\\')
+      ? rawRedirect
+      : '/';
 
   // Si ya está autenticado, redirigir automáticamente
   useEffect(() => {
@@ -55,8 +59,8 @@ export default function RegisterPage() {
       return;
     }
 
-    if (password.length < 6) {
-      toast.error('La contraseña debe tener al menos 6 caracteres');
+    if (password.length < 8 || !/[a-zA-Z]/.test(password) || !/\d/.test(password)) {
+      toast.error('La contraseña debe tener al menos 8 caracteres e incluir letras y números');
       return;
     }
 
@@ -105,12 +109,6 @@ export default function RegisterPage() {
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center relative overflow-hidden bg-background">
-      {/* Background Decorative Elements */}
-      <div className="absolute inset-0 bg-grid-white/[0.02] bg-[length:32px_32px]" />
-
-
-
-
       {/* Volver button */}
       <div className="absolute top-6 left-6 z-20">
         <Button 
@@ -129,9 +127,9 @@ export default function RegisterPage() {
           <div className="w-16 h-16 bg-primary/10 rounded-xl flex items-center justify-center mb-4 border border-primary/20">
             <img src="/icons/icon-192x192.png" alt="Minutas Logo" className="h-10 w-10 object-contain" />
           </div>
-          <h1 className="text-3xl font-bold tracking-tight">Crear Cuenta</h1>
+          <h1 className="text-2xl font-medium tracking-tight">Solicitar acceso</h1>
           <p className="text-muted-foreground mt-2 text-sm">
-            {config.allow_registration ? 'Únete a la comunidad de Minutas Sync' : 'Registros temporalmente cerrados'}
+            {config.allow_registration ? 'Crea tu cuenta operativa para sincronizar reportes' : 'Registros temporalmente cerrados'}
           </p>
         </div>
 
@@ -158,10 +156,10 @@ export default function RegisterPage() {
           </div>
         )}
 
-        <div className="bg-card/40 backdrop-blur-xl border border-white/10 rounded-2xl p-6 shadow-2xl">
+        <div className="bg-card border border-border rounded-xl p-6 shadow-sm">
           {config.allow_registration ? (
             <>
-              <h2 className="text-xl font-bold mb-6 text-left">Regístrate</h2>
+              <h2 className="text-lg font-medium mb-6 text-left">Datos de registro</h2>
               <form onSubmit={handleRegister} className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="email-register">Correo Electrónico</Label>
@@ -171,7 +169,7 @@ export default function RegisterPage() {
                       id="email-register"
                       type="email"
                       placeholder="correo@ejemplo.com"
-                      className="pl-10 h-11 rounded-xl bg-background transition-all"
+                      className="pl-10 h-11 rounded-xl bg-background transition-colors"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       disabled={isSubmitting}
@@ -187,7 +185,7 @@ export default function RegisterPage() {
                       id="cedula-register"
                       type="text"
                       placeholder="V-12345678"
-                      className="pl-10 h-11 rounded-xl bg-background transition-all"
+                      className="pl-10 h-11 rounded-xl bg-background transition-colors"
                       value={cedula}
                       onChange={(e) => setCedula(e.target.value)}
                       disabled={isSubmitting}
@@ -197,7 +195,7 @@ export default function RegisterPage() {
                 </div>
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="password-register">Contraseña (Mín. 6 caracteres)</Label>
+                    <Label htmlFor="password-register">Contraseña (Mín. 8 caracteres, letras y números)</Label>
                   </div>
                   <div className="relative group">
                     <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
@@ -205,12 +203,12 @@ export default function RegisterPage() {
                       id="password-register"
                       type="password"
                       placeholder="••••••••"
-                      className="pl-10 h-11 rounded-xl bg-background transition-all"
+                      className="pl-10 h-11 rounded-xl bg-background transition-colors"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       disabled={isSubmitting}
                       required
-                      minLength={6}
+                      minLength={8}
                     />
                   </div>
                 </div>
@@ -224,12 +222,12 @@ export default function RegisterPage() {
                       id="confirm-password-register"
                       type="password"
                       placeholder="••••••••"
-                      className="pl-10 h-11 rounded-xl bg-background transition-all"
+                      className="pl-10 h-11 rounded-xl bg-background transition-colors"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       disabled={isSubmitting}
                       required
-                      minLength={6}
+                      minLength={8}
                     />
                   </div>
                 </div>

@@ -115,6 +115,8 @@ export interface AppSettings {
   group_by_template_type?: boolean;
   pinned_template_ids?: string[];
   grouped_template_ids?: string[];
+  /** Oculta en el formulario las etiquetas institucionales predefinidas y cargos directivos */
+  hide_predefined_form_fields?: boolean;
   /** Ubicación del chat de WhatsApp en la vista de novedades ('sidebar' = integrado en lista/plantillas, 'right_form' = al lado derecho del formulario) */
   whatsapp_chat_position?: 'sidebar' | 'right_form';
 }
@@ -155,7 +157,9 @@ export interface GuardReport {
   guard_group?: string; // e.g. "Guardia A" or "Guardia B" based on active guard
   content: string; // The full text content of the report
   summary?: string; // Short summary or title, e.g. "Reporte de Cierre - [Date]"
-  statistics?: Record<string, number>; // Persisted aggregated statistics
+  statistics?: Record<string, number>; // Persisted aggregated statistics (used as fallback for legacy guards)
+  report_ids?: string[]; // IDs of archived individual reports linked to this guard closing
+  has_archived_reports?: boolean; // True when individual reports were preserved in reports instead of deleted
 }
 
 export type FieldType =
@@ -180,7 +184,11 @@ export type TextModifier =
   | 'direcciones'
   | 'direccion'
   | 'dirección'
-  | 'dir';
+  | 'dir'
+  | 'municipios'
+  | 'municipio'
+  | 'corto'
+  | 'short';
 
 export interface SnippetOption {
   id: string;

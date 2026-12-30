@@ -2,15 +2,19 @@
 process.noDeprecation = true;
 
 const express = require('express');
-const { PORT, isAllowedOrigin } = require('./src/config');
+const { PORT, ensureBotAuthToken, BOT_TOKEN_PATH } = require('./src/config');
 const { initWhatsAppClient, destroyClient } = require('./src/client');
-const { initScheduler } = require('./src/services/scheduler-service');
 const { cleanupEnvironment } = require('./src/cleanup');
+const {
+  corsMiddleware,
+  authTokenMiddleware,
+  workspaceGuardMiddleware,
+} = require('./src/middleware/security');
 
 const statusRoutes = require('./src/routes/status.routes');
 const chatsRoutes = require('./src/routes/chats.routes');
 const messagesRoutes = require('./src/routes/messages.routes');
-const schedulerRoutes = require('./src/routes/scheduler.routes');
+const scheduleRoutes = require('./src/routes/schedule.routes');
 
 const app = express();
 
@@ -22,40 +26,20 @@ process.on('uncaughtException', (err) => {
   console.error('[Server] Excepción no capturada:', err?.message || err);
 });
 
-// Middleware CORS y Private Network Access (PNA)
-app.use((req, res, next) => {
-  const origin = req.headers.origin;
-
-  if (isAllowedOrigin(origin)) {
-    res.setHeader('Access-Control-Allow-Origin', origin || '*');
-    res.setHeader('Access-Control-Allow-Credentials', 'true');
-  } else {
-    res.setHeader('Access-Control-Allow-Origin', origin || '*');
-  }
-
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-
-  const requestedHeaders = req.headers['access-control-request-headers'];
-  const defaultAllowedHeaders = 'Content-Type, Authorization, x-requested-with, x-workspace-id, cache-control, pragma, access-control-request-private-network';
-  res.setHeader('Access-Control-Allow-Headers', requestedHeaders || defaultAllowedHeaders);
-  res.setHeader('Access-Control-Expose-Headers', '*');
-  res.setHeader('Access-Control-Allow-Private-Network', 'true');
-  res.setHeader('Access-Control-Max-Age', '86400');
-
-  if (req.method === 'OPTIONS') {
-    return res.sendStatus(204);
-  }
-  next();
-});
-
+// Middleware CORS estricto, token opcional y aislamiento por área de trabajo
+app.use(corsMiddleware);
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
+app.use('/api/whatsapp', authTokenMiddleware, workspaceGuardMiddleware);
 
 // Montar rutas de la API
 app.use('/api/whatsapp/chats', chatsRoutes);
 app.use('/api/whatsapp', statusRoutes);
 app.use('/api/whatsapp', messagesRoutes);
-app.use('/api/whatsapp', schedulerRoutes);
+app.use('/api/whatsapp', scheduleRoutes);
+
+// Inicializar token obligatorio de autenticación antes de levantar el servidor HTTP
+const botAuthToken = ensureBotAuthToken();
 
 // Limpiar procesos huérfanos previos y archivos de bloqueo antes de escuchar
 cleanupEnvironment();
@@ -66,14 +50,17 @@ let servicesStarted = false;
 function startServicesOnce() {
   if (servicesStarted) return;
   servicesStarted = true;
-  initScheduler();
   initWhatsAppClient();
 }
 
+const BIND_HOST = process.env.BIND_HOST || '127.0.0.1';
+
 function listenWithRetry(attemptsLeft = 2) {
-  server = app.listen(PORT, () => {
+  server = app.listen(PORT, BIND_HOST, () => {
     console.log(`\n==================================================`);
-    console.log(`📡 Servidor WhatsApp Bot escuchando en http://localhost:${PORT}`);
+    console.log(`📡 Servidor WhatsApp Bot escuchando en http://${BIND_HOST}:${PORT}`);
+    console.log(`🔑 Token de seguridad (x-bot-token): ${botAuthToken}`);
+    console.log(`   (Guardado en: ${BOT_TOKEN_PATH})`);
     console.log(`==================================================\n`);
     startServicesOnce();
   });

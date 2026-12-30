@@ -10,6 +10,8 @@ export interface AdminUser {
   cedula_number: string;
   is_admin: boolean;
   is_approved: boolean;
+  workspace_id?: string | null;
+  allowed_workspaces?: string[] | null;
   created_at: string;
 }
 
@@ -83,20 +85,43 @@ export function useAdminUsers() {
     }
   };
 
+  const deleteSingleUser = async (userId: string) => {
+    const { error: rpcError } = await supabase.rpc('delete_user_account', {
+      target_user_id: userId,
+    });
+
+    if (!rpcError) return;
+
+    // Fallback when migration 20261212010000_security_sync_indexes.sql has not been applied yet
+    const isMissingRpc =
+      rpcError.code === 'PGRST202' ||
+      String(rpcError.message || '').toLowerCase().includes('delete_user_account');
+
+    if (!isMissingRpc) throw rpcError;
+
+    const { error: profileError } = await supabase
+      .from('profiles')
+      .delete()
+      .eq('id', userId);
+
+    if (profileError) throw profileError;
+  };
+
   const deleteUser = async (userId: string) => {
     try {
-      const { error } = await supabase
-        .from('profiles')
-        .delete()
-        .eq('id', userId);
-
-      if (error) throw error;
-      
+      await deleteSingleUser(userId);
       setUsers(prev => prev.filter(u => u.id !== userId));
-      toast.success('Perfil eliminado');
+      toast.success('Usuario eliminado');
     } catch (error: any) {
-      toast.error('Error al eliminar perfil');
+      toast.error(error?.message || 'Error al eliminar usuario');
     }
+  };
+
+  const deleteUsers = async (userIds: string[]) => {
+    for (const id of userIds) {
+      await deleteSingleUser(id);
+    }
+    setUsers(prev => prev.filter(u => !userIds.includes(u.id)));
   };
 
   return {
@@ -105,6 +130,7 @@ export function useAdminUsers() {
     toggleAdmin,
     toggleApproval,
     deleteUser,
+    deleteUsers,
     refresh: fetchUsers
   };
 }

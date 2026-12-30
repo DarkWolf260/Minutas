@@ -22,9 +22,9 @@ export default function EstadisticasPage() {
         {/* Contenedor Principal de Estadística Mensual */}
         <Card className="overflow-hidden border-2 shadow-sm">
           <CardHeader className="bg-muted/30 py-4 border-b">
-            <CardTitle className="text-lg font-bold text-center uppercase tracking-wide flex flex-col gap-1">
-              <span>Estadística Mensual - {nombresMeses[mes]} {anio}</span>
-              <span className="text-[10px] text-muted-foreground font-normal lowercase italic">
+            <CardTitle className="text-lg font-semibold text-center tracking-tight flex flex-col gap-1">
+              <span>Estadística Mensual — {nombresMeses[mes]} {anio}</span>
+              <span className="text-xs text-muted-foreground font-normal font-mono tabular-nums">
                 {modo === 'statistical' ? 'Corte operacional de 03:00 a 03:00 HLV' : 'Corte estándar de 00:00 a 23:59 HLV'}
               </span>
             </CardTitle>

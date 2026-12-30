@@ -1,6 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import type { StaffMember, PersonnelStatus, StaffRole, Department } from '@/lib/types';
 import { RANK_OPTIONS } from '@/lib/constants/personnel';
+import { filterRolesForDepartment } from '@/lib/constants/roles';
+import { resolveDepartmentId } from '@/lib/constants/departments';
 import { normalizeString } from '@/lib/utils';
 import { toast } from 'sonner';
 
@@ -17,7 +19,7 @@ export function usePersonnelForm({ member, roles, departments, onSave, open }: U
   const [cedula, setCedula] = useState('');
   const [rank, setRank] = useState('OPC');
   const [role_id, setrole_id] = useState('none');
-  const [department, setDepartment] = useState('none');
+  const [department, setDepartmentState] = useState('none');
   const [status, setStatus] = useState<PersonnelStatus>('activo');
   const [sex, setSex] = useState<'M' | 'F' | 'none'>('none');
   const [titulo, setTitulo] = useState('');
@@ -27,7 +29,7 @@ export function usePersonnelForm({ member, roles, departments, onSave, open }: U
       setName(member.name || '');
       setCedula(member.cedula || '');
       
-      const storedRank = member.rank || '';
+      const storedRank = (member.rank || '').trim().replace(/^ocpc\b/i, 'CPC');
       const matchedRank = RANK_OPTIONS.find(r => normalizeString(r.value) === normalizeString(storedRank));
       setRank(matchedRank?.value || 'OPC');
 
@@ -35,12 +37,12 @@ export function usePersonnelForm({ member, roles, departments, onSave, open }: U
       const matchedRole = roles.find(r => normalizeString(r.name) === normalizeString(storedRole));
       setrole_id(matchedRole?.name || 'none');
 
-      const storedDept = member.department || '';
-      const matchById = departments.find((d) => d.id === storedDept);
-      const matchByName = departments.find(
-        (d) => normalizeString(d.name) === normalizeString(storedDept)
-      );
-      setDepartment(matchById?.id || matchByName?.id || 'none');
+      const resolvedDept =
+        resolveDepartmentId(member.department, departments, {
+          roleName: matchedRole?.name || storedRole,
+          roles,
+        }) || 'none';
+      setDepartmentState(resolvedDept);
 
       setStatus(member.status || 'activo');
       setSex(member.sex || 'none');
@@ -50,12 +52,29 @@ export function usePersonnelForm({ member, roles, departments, onSave, open }: U
       setCedula('');
       setRank('OPC');
       setrole_id('none');
-      setDepartment('none');
+      setDepartmentState('none');
       setStatus('activo');
       setSex('none');
       setTitulo('');
     }
   }, [member, open, departments, roles]);
+
+  const availableRoles = useMemo(
+    () => filterRolesForDepartment(roles, department, departments),
+    [roles, department, departments]
+  );
+
+  const setDepartment = useCallback(
+    (newDept: string) => {
+      setDepartmentState(newDept);
+      const nextRoles = filterRolesForDepartment(roles, newDept, departments);
+      setrole_id((prevRole) => {
+        if (prevRole === 'none') return prevRole;
+        return nextRoles.some((r) => r.name === prevRole) ? prevRole : 'none';
+      });
+    },
+    [roles, departments]
+  );
 
   const handleSubmit = () => {
     if (!name.trim()) {
@@ -88,6 +107,7 @@ export function usePersonnelForm({ member, roles, departments, onSave, open }: U
     rank, setRank,
     role_id, setrole_id,
     department, setDepartment,
+    availableRoles,
     status, setStatus,
     sex, setSex,
     titulo, setTitulo,

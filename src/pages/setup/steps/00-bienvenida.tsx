@@ -168,7 +168,7 @@ export function PasoBienvenida({
               <img src="/icons/icon-192x192.png" alt="Minutas Logo" className="h-10 w-10 object-contain" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight">Bienvenido a Minutas</h1>
+              <h1 className="text-2xl font-medium tracking-tight">Configuración inicial de Minutas</h1>
               <p className="text-muted-foreground text-xs leading-relaxed max-w-[320px] mx-auto mt-1">
                 Inicia sesión para sincronizar tus áreas de trabajo y reportes en la nube.
               </p>
@@ -221,7 +221,7 @@ export function PasoBienvenida({
             </div>
           ) : (
             /* Formulario de Inicio de Sesión */
-            <div className="bg-card/50 backdrop-blur-sm border border-border/70 rounded-2xl p-5 shadow-sm space-y-4">
+            <div className="bg-card border border-border/80 rounded-xl p-5 shadow-2xs space-y-4">
               <h2 className="text-sm font-bold text-left text-foreground">
                 Iniciar Sesión
               </h2>
@@ -244,7 +244,7 @@ export function PasoBienvenida({
                       id="setup-email"
                       type="email"
                       placeholder="correo@ejemplo.com"
-                      className="pl-10 h-11 rounded-xl bg-background transition-all text-sm"
+                      className="pl-10 h-11 rounded-xl bg-background transition-colors text-sm"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       disabled={iniciandoSesion}
@@ -263,7 +263,7 @@ export function PasoBienvenida({
                       id="setup-password"
                       type={showPassword ? 'text' : 'password'}
                       placeholder="••••••••"
-                      className="pl-10 pr-10 h-11 rounded-xl bg-background transition-all text-sm"
+                      className="pl-10 pr-10 h-11 rounded-xl bg-background transition-colors text-sm"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       disabled={iniciandoSesion}
@@ -377,7 +377,7 @@ export function PasoBienvenida({
                 type="button"
                 onClick={() => setTema(value)}
                 className={cn(
-                  'flex items-center justify-center gap-2 py-2.5 rounded-xl border-2 transition-all cursor-pointer font-medium text-xs',
+                  'flex items-center justify-center gap-2 py-2.5 rounded-xl border-2 transition-colors cursor-pointer font-medium text-xs',
                   tema === value
                     ? 'border-primary bg-primary/5 text-primary shadow-sm font-semibold'
                     : 'border-border/70 hover:bg-muted/40 text-muted-foreground'

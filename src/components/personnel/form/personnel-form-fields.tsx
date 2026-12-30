@@ -36,6 +36,7 @@ export const PersonnelFormFields = ({ hook, roles, departments }: PersonnelFormF
     rank, setRank,
     role_id, setrole_id,
     department, setDepartment,
+    availableRoles,
     status, setStatus,
     sex, setSex,
     titulo, setTitulo,
@@ -46,12 +47,12 @@ export const PersonnelFormFields = ({ hook, roles, departments }: PersonnelFormF
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Jerarquía */}
         <div className="space-y-2">
-          <Label htmlFor="rank" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+          <Label htmlFor="rank" className="text-xs font-semibold uppercase text-muted-foreground flex items-center gap-2">
             <Shield className="h-3 w-3" />
             Jerarquía *
           </Label>
           <Select value={rank} onValueChange={setRank}>
-            <SelectTrigger id="rank" name="rank" className="bg-background/50 backdrop-blur-sm border-muted-foreground/20 hover:border-primary/50 transition-colors">
+            <SelectTrigger id="rank" name="rank">
               <SelectValue placeholder="Seleccionar jerarquía..." />
             </SelectTrigger>
             <SelectContent>
@@ -66,7 +67,7 @@ export const PersonnelFormFields = ({ hook, roles, departments }: PersonnelFormF
 
         {/* Nombre */}
         <div className="space-y-2">
-          <Label htmlFor="name" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+          <Label htmlFor="name" className="text-xs font-semibold uppercase text-muted-foreground flex items-center gap-2">
             <User className="h-3 w-3" />
             Nombre y Apellido *
           </Label>
@@ -77,13 +78,12 @@ export const PersonnelFormFields = ({ hook, roles, departments }: PersonnelFormF
             onChange={(e) => setName(e.target.value)}
             placeholder="Ej. Juan Pérez"
             autoComplete="name"
-            className="bg-background/50 backdrop-blur-sm border-muted-foreground/20 hover:border-primary/50 transition-colors"
           />
         </div>
 
         {/* Cédula */}
         <div className="space-y-2">
-          <Label htmlFor="cedula" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+          <Label htmlFor="cedula" className="text-xs font-semibold uppercase text-muted-foreground flex items-center gap-2">
             <Activity className="h-3 w-3" />
             Cédula
           </Label>
@@ -92,18 +92,17 @@ export const PersonnelFormFields = ({ hook, roles, departments }: PersonnelFormF
             name="cedula" 
             value={cedula} 
             onChange={setCedula}
-            className="bg-background/50 backdrop-blur-sm border-muted-foreground/20 hover:border-primary/50 transition-colors"
           />
         </div>
 
         {/* Sexo */}
         <div className="space-y-2">
-          <Label htmlFor="sex" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+          <Label htmlFor="sex" className="text-xs font-semibold uppercase text-muted-foreground flex items-center gap-2">
             <User className="h-3 w-3" />
             Sexo
           </Label>
           <Select value={sex} onValueChange={(v) => setSex(v as 'M' | 'F' | 'none')}>
-            <SelectTrigger id="sex" name="sex" className="bg-background/50 backdrop-blur-sm border-muted-foreground/20 hover:border-primary/50 transition-colors">
+            <SelectTrigger id="sex" name="sex">
               <SelectValue placeholder="Seleccionar sexo..." />
             </SelectTrigger>
             <SelectContent>
@@ -119,41 +118,19 @@ export const PersonnelFormFields = ({ hook, roles, departments }: PersonnelFormF
           </Select>
         </div>
 
-        {/* Cargo Formal */}
-        <div className="space-y-2">
-          <Label htmlFor="role">Cargo Institucional</Label>
-          <Select value={role_id} onValueChange={setrole_id}>
-            <SelectTrigger id="role" name="role">
-              <SelectValue placeholder="Seleccionar cargo..." />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">
-                <span className="text-muted-foreground italic">Sin cargo asignado</span>
-              </SelectItem>
-              {roles
-                .filter((role) => !role.is_status)
-                .map((role) => (
-                  <SelectItem key={role.name} value={role.name}>
-                    {role.name}
-                  </SelectItem>
-                ))}
-            </SelectContent>
-          </Select>
-        </div>
-
         {/* Departamento */}
         <div className="space-y-2">
-          <Label htmlFor="department" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+          <Label htmlFor="department" className="text-xs font-semibold uppercase text-muted-foreground flex items-center gap-2">
             <Building className="h-3 w-3" />
             Departamento
           </Label>
           <Select value={department} onValueChange={setDepartment}>
-            <SelectTrigger id="department" name="department" className="bg-background/50 backdrop-blur-sm border-muted-foreground/20 hover:border-primary/50 transition-colors">
+            <SelectTrigger id="department" name="department">
               <SelectValue placeholder="Seleccionar departamento..." />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="none">
-                <span className="text-muted-foreground italic">Sin departamento</span>
+                <span className="text-muted-foreground italic">Sin departamento (Cargos globales)</span>
               </SelectItem>
               {departments.map((dept) => (
                 <SelectItem key={dept.id} value={dept.id}>
@@ -164,14 +141,47 @@ export const PersonnelFormFields = ({ hook, roles, departments }: PersonnelFormF
           </Select>
         </div>
 
+        {/* Cargo Formal (filtrado por Departamento) */}
+        <div className="space-y-2">
+          <Label htmlFor="role" className="text-xs font-semibold uppercase text-muted-foreground flex items-center gap-2">
+            <Briefcase className="h-3 w-3" />
+            Cargo Institucional
+          </Label>
+          <Select value={role_id} onValueChange={setrole_id}>
+            <SelectTrigger id="role" name="role">
+              <SelectValue placeholder="Seleccionar cargo..." />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">
+                <span className="text-muted-foreground italic">Sin cargo asignado</span>
+              </SelectItem>
+              {role_id !== 'none' && !availableRoles.some((r) => r.name === role_id) && (
+                <SelectItem value={role_id}>
+                  {role_id}
+                </SelectItem>
+              )}
+              {availableRoles.map((role) => (
+                <SelectItem key={role.name} value={role.name}>
+                  {role.name}
+                </SelectItem>
+              ))}
+              {availableRoles.length === 0 && (
+                <div className="px-2 py-2 text-xs text-muted-foreground text-center">
+                  No hay cargos asignados a este departamento
+                </div>
+              )}
+            </SelectContent>
+          </Select>
+        </div>
+
         {/* Estado */}
         <div className="space-y-2">
-          <Label htmlFor="status" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+          <Label htmlFor="status" className="text-xs font-semibold uppercase text-muted-foreground flex items-center gap-2">
             <Activity className="h-3 w-3" />
             Estado
           </Label>
           <Select value={status} onValueChange={(v) => setStatus(v as PersonnelStatus)}>
-            <SelectTrigger id="status" name="status" className="bg-background/50 backdrop-blur-sm border-muted-foreground/20 hover:border-primary/50 transition-colors">
+            <SelectTrigger id="status" name="status">
               <SelectValue placeholder="Seleccionar estado..." />
             </SelectTrigger>
             <SelectContent>
@@ -186,7 +196,7 @@ export const PersonnelFormFields = ({ hook, roles, departments }: PersonnelFormF
 
         {/* Título */}
         <div className="space-y-2">
-          <Label htmlFor="titulo" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+          <Label htmlFor="titulo" className="text-xs font-semibold uppercase text-muted-foreground flex items-center gap-2">
             <Activity className="h-3 w-3" />
             Título Académico <span className="text-[10px] opacity-70">(opcional)</span>
           </Label>
@@ -197,7 +207,6 @@ export const PersonnelFormFields = ({ hook, roles, departments }: PersonnelFormF
             onChange={(e) => setTitulo(e.target.value)}
             placeholder="Ej. Lcdo., T.S.U., etc."
             autoComplete="off"
-            className="bg-background/50 backdrop-blur-sm border-muted-foreground/20 hover:border-primary/50 transition-colors"
           />
         </div>
       </div>

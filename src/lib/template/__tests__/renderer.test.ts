@@ -292,6 +292,20 @@ describe('Template Renderer - Modifiers', () => {
             '*MUNICIPIO AUTÓNOMO GUANTA*'
         );
     });
+
+    it('should render custom field with :municipios modifier in short or long format according to template', () => {
+        const shortTemplate = 'Lugar: {Municipio del incidente:municipios}';
+        const longTemplate = 'Lugar: {Municipio del incidente:municipios:largo}';
+        const longUpperTemplate = 'LUGAR: {Municipio del incidente:municipios:largo:upper}';
+
+        const dataShort = { 'Municipio del incidente': 'Guanta' };
+        const dataLong = { 'Municipio del incidente': 'Municipio Autónomo Guanta' };
+
+        expect(render(shortTemplate, dataShort)).toBe('Lugar: Guanta');
+        expect(render(longTemplate, dataShort)).toBe('Lugar: Municipio Autónomo Guanta');
+        expect(render(longTemplate, dataLong)).toBe('Lugar: Municipio Autónomo Guanta');
+        expect(render(longUpperTemplate, dataShort)).toBe('LUGAR: MUNICIPIO AUTÓNOMO GUANTA');
+    });
 });
 
 describe('Template Renderer - Two Field Conditionals', () => {

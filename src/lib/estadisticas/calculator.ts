@@ -1,5 +1,7 @@
 import { DEFAULT_STATISTICS_CATEGORIES } from '@/lib/constants/statistics';
 import { getReportDateTime, findValueInform_data } from '@/lib/report-sorter';
+import { getReportArchiveMeta } from '@/lib/reports/archive';
+import { resolveTemplateForStats } from '@/lib/reports/template-snapshot';
 import type { Report, Template, TemplateConfig, GuardReport, Address } from '@/lib/types';
 import { obtenerCategoriasReporte } from './categories';
 
@@ -32,7 +34,7 @@ export function calcularEstadisticasMensuales(
 
   const parseDateSafe = (ts: string) => {
     if (!ts) return new Date(NaN);
-    let d = new Date(ts);
+    const d = new Date(ts);
     if (!isNaN(d.getTime())) return d;
 
     const match = ts.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:,\s*(\d{1,2}):(\d{1,2}))?/);
@@ -56,7 +58,17 @@ export function calcularEstadisticasMensuales(
     return new Date(NaN);
   };
 
+  // Rastrear IDs de reportes y guardias archivadas para evitar doble conteo con guard_history
+  const existingReportIds = new Set<string>();
+  const archivedGuardReportIds = new Set<string>();
+
   reports.forEach((report) => {
+    if (report.id) existingReportIds.add(report.id);
+    const archiveMeta = getReportArchiveMeta(report);
+    if (archiveMeta?.guard_report_id) {
+      archivedGuardReportIds.add(archiveMeta.guard_report_id);
+    }
+
     if (report.status !== 'Finalizado') return;
 
     // Usar getReportDateTime para extraer la fecha lógica (de los campos Fecha/Hora)
@@ -87,10 +99,9 @@ export function calcularEstadisticasMensuales(
     // Filtrado final por mes/año (basado en la fecha lógica)
     if (statsMonth !== month || statsYear !== year) return;
 
-    const template = templates.find((t) => t.id === report.template_id);
+    const { template, config } = resolveTemplateForStats(report, templates, configs);
 
     // 1. Procesar todas las categorías para este reporte (General, Sub, Reglas, Secciones)
-    const config = configs[report.template_id];
     const reportCategories = obtenerCategoriasReporte(report, template, config, predefinedValues, addresses);
     reportCategories.forEach(category => {
       if (!stats.has(category)) {
@@ -101,10 +112,22 @@ export function calcularEstadisticasMensuales(
     });
   });
 
-  // 4. Procesar Estadísticas Guardadas (Archivadas) de Reportes de Guardia
+  // 4. Procesar Estadísticas Guardadas (solo para guardias heredadas cuyos reportes individuales fueron eliminados)
   savedReports.forEach((report) => {
     if (!report.statistics) return;
-    
+
+    // Si los reportes individuales de esta guardia están respaldados en `reports`,
+    // ya fueron contabilizados con fecha/hora exacta en el paso anterior -> evitar doble conteo.
+    if (report.has_archived_reports === true) return;
+    if (archivedGuardReportIds.has(report.id)) return;
+    if (
+      Array.isArray(report.report_ids) &&
+      report.report_ids.length > 0 &&
+      report.report_ids.some((id) => existingReportIds.has(id))
+    ) {
+      return;
+    }
+
     // Usar la fecha en que se generó el reporte (fecha de archivo)
     const date = new Date(report.date);
     if (isNaN(date.getTime())) return;
@@ -159,8 +182,7 @@ export function calcularEstadisticasDia(
   reports.forEach((report) => {
     if (report.status !== 'Finalizado') return;
     
-    const template = templates.find((t) => t.id === report.template_id);
-    const config = configs[report.template_id];
+    const { template, config } = resolveTemplateForStats(report, templates, configs);
     const reportCategories = obtenerCategoriasReporte(report, template, config, predefinedValues, addresses);
     
     reportCategories.forEach(category => {
@@ -344,8 +366,7 @@ export function calcularEstadisticasPeriodo(
       }
     }
 
-    const template = templates.find((t) => t.id === report.template_id);
-    const config = configs[report.template_id];
+    const { template, config } = resolveTemplateForStats(report, templates, configs);
     const reportCategories = obtenerCategoriasReporte(report, template, config, predefinedValues, addresses);
 
     reportCategories.forEach((category) => {
